@@ -1,0 +1,432 @@
+/* =====================================================================
+   tools/test.js — CHECKS THAT THE GAME RULES WORK (no screen needed)
+   ---------------------------------------------------------------------
+   Run it from the project folder with the JavaScript engine that comes
+   with every Mac:
+     /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/test.js
+   (or `node tools/test.js` if you install Node.js).
+   Each check prints PASS or FAIL; a pacing summary follows.
+   ===================================================================== */
+
+// Load the game files the same way in jsc (load) or Node (require).
+if (typeof require === 'undefined') {
+  ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
+   'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/mergers.js', 'js/items.js'].forEach(f => load(f));
+} else {
+  global.GameData = require('../js/data.js');
+  global.Economy = require('../js/economy.js');
+  require('../js/biz/leveled.js'); require('../js/biz/fleet.js');
+  require('../js/biz/construction.js'); require('../js/biz/dealership.js');
+  require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
+  require('../js/biz/clothing.js'); require('../js/biz/programme.js');
+  global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
+}
+const say = typeof print !== 'undefined' ? print : console.log;
+const E = Economy, H = E.HOUR, D = E.D;
+let fails = 0;
+function check(name, ok) { say((ok ? 'PASS ' : 'FAIL ') + name); if (!ok) fails++; }
+const near = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+
+const L = E.mechanics.leveled, F = E.mechanics.fleet;
+let t = 1_000_000_000_000;
+
+/* ---- Shop: buy, earn, upgrade on a timer ---- */
+let s = E.newGame(t);
+const shop = E.startCompany(s, 'shop', 'local', t);
+check('shop costs $4,899', near(s.cash, 10_000 - 4_899));
+check('shop is named "Local shop A"', shop.name === 'Local shop A');
+E.advance(s, t += H);
+check('shop earns $7,200 in its first hour', near(shop.earned, 7_200));
+check('tax debt is 4% of that', near(shop.taxDebt, 288));
+const plan = L.upgradePlan(s, shop);
+check('upgrade is affordable', plan.affordable);
+L.upgrade(s, shop, t);
+check('still level 1 while the timer runs', shop.level === 1 && shop.busyUntil > t);
+const r = E.advance(s, t += 10 * 60 * 1000);
+check('level 2 after 10 minutes', shop.level === 2 && r.events.length === 1);
+
+/* ---- Slots ---- */
+E.startCompany(s, 'shop', 'local', t);
+s.cash = 1e6;
+E.startCompany(s, 'taxi', null, t);
+check('3 free slots now used', E.slotsFree(s) === 0);
+check('4th company refused without a slot', E.canStart(s, 'shop', 'local') === 'no-slot');
+check('buy slot 4 for $25K', E.buySlot(s) && E.slotsFree(s) === 1);
+
+/* ---- Taxi: buy cars, they earn, then wear out ---- */
+const taxi = s.companies.find(c => c.type === 'taxi');
+check('buy 5 Corollas', F.buy(s, taxi, 'corolla', 5, t));
+check('a 6th does not fit', !F.buy(s, taxi, 'corolla', 1, t));
+check('taxi earns $10,000/hr', near(E.incomePerHr(taxi, t), 10_000));
+const before = taxi.earned;
+const rep = E.advance(s, t += 50 * H);    // Corolla lasts 48h
+check('cars earned for exactly 48h', near(taxi.earned - before, 10_000 * 48));
+check('worn-out event reported', rep.events.some(e => e.warn));
+check('worn cars still take their places', F.free(taxi) === 0 && F.wornCount(taxi, t) === 5);
+check('replace all', F.replaceAll(s, taxi, t) === 1 && F.activeCount(taxi, t) === 5);
+check('expansion starts, places not ready yet', F.expand(s, taxi, 0, t) && taxi.capacity === 5 && !F.canExpand(s, taxi, 1));
+E.advance(s, t + 21 * 60e3);
+check('+5 places after 20 min', taxi.capacity === 10 && !taxi.expandUntil);
+
+/* ---- Tax deadline: unpaid tax freezes income after 72h ---- */
+let s2 = E.newGame(t);
+const sh2 = E.startCompany(s2, 'shop', 'local', t);
+E.advance(s2, t + 80 * H);
+check('frozen after 72h of unpaid tax', E.isFrozen(sh2, t + 80 * H));
+check('earned only 72h worth', near(sh2.earned, 7_200 * 72));
+check('pay the tax', E.payTax(s2, sh2.uid, t + 80 * H) && !E.isFrozen(sh2, t + 80 * H));
+E.advance(s2, t + 81 * H);
+check('earning again after paying', near(sh2.earned, 7_200 * 73));
+
+/* ---- Safety net: stuck with no money and everything frozen ---- */
+let s3 = E.newGame(t);
+const sh3 = E.startCompany(s3, 'shop', 'local', t);
+E.advance(s3, t + 80 * H);
+s3.cash = 1;
+check('can settle when stuck', E.canSettle(s3, t + 80 * H) && E.payAllTaxes(s3, t + 80 * H) === 1);
+
+/* ---- Developer fast-forward: shifting clocks back = time passing ---- */
+let s4 = E.newGame(t);
+s4.cash = 1e6;
+const tx4 = E.startCompany(s4, 'taxi', null, t);
+F.buy(s4, tx4, 'corolla', 5, t);
+E.shiftTime(s4, 10 * H);
+E.advance(s4, t);
+check('fast-forward 10h pays 10h of income', near(tx4.earned, 10_000 * 10));
+check('cars have 38h left after fast-forward', near(tx4.batches[0].endsAt - t, 38 * H));
+
+/* ---- Construction: buy materials, build, sell ---- */
+const C = E.mechanics.construction;
+let s5 = E.newGame(t);
+s5.cash = 1e6;
+const co = E.startCompany(s5, 'construction', null, t);
+check('house needs materials first', !C.canBuild(s5, co, 'house', false));
+C.buyResource(s5, co, 'builders', 4); C.buyResource(s5, co, 'metal', 10);
+C.buyResource(s5, co, 'wood', 30); C.buyResource(s5, co, 'concrete', 240);
+check('house can be built with exact materials', C.build(s5, co, 'house', t, false));
+check('materials used up, builders busy', co.stock.metal === 0 && C.freeBuilders(co) === 0 && co.stock.builders === 4);
+check('office locked until 3 houses', !C.isUnlocked(co, C.building('office')));
+const cashBefore = s5.cash;
+check('refill & build buys the missing (+7%)', C.build(s5, co, 'house', t, true) && s5.cash < cashBefore);
+const r5 = E.advance(s5, t + 3 * H);
+check('houses finish after 3h', C.readyCount(co) === 2 && r5.events.length === 2 && C.freeBuilders(co) === 8);
+const c5 = s5.cash;
+C.sellAll(s5, co, t + 3 * H);
+check('selling pays $59.2K each + 4% tax', near(s5.cash - c5, 2 * 59_200) && near(co.taxDebt, 2 * 59_200 * 0.04) && co.sales === 118_400);
+
+C.togglePin(co, 'house');
+check('pin a favourite', co.pins.includes('house'));
+const pl = C.plan(s5, co, 'house', 3);
+const cb = s5.cash;
+check('plan 3 houses: uses free builders, buys the rest', pl.count === 3 && pl.cost > 0 && s5.cash === cb);
+check('build 3 at once', C.buildMany(s5, co, 'house', 3, t + 3 * H) === 3 && near(cb - s5.cash, pl.cost));
+E.advance(s5, t + 6 * H); C.sellAll(s5, co, t + 6 * H);
+
+/* ---- Sales while frozen are held until the tax is paid ---- */
+C.build(s5, co, 'house', t + 3 * H, true);
+E.advance(s5, t + 3 * H + 73 * H);
+check('company frozen 72h after the sale', E.isFrozen(co, t + 76 * H));
+const c6 = s5.cash;
+check('sale while frozen is held', C.sell(s5, co, 0, t + 76 * H) === 'held' && s5.cash === c6 && co.held === 59_200);
+const owed = co.taxDebt;
+E.payTax(s5, co.uid, t + 76 * H);
+check('paying the tax releases held money', co.held === 0 && near(s5.cash, c6 - owed + 59_200));
+
+/* ---- Car dealership: buy, diagnose, repair, sell — never at a loss ---- */
+const K = E.mechanics.dealership;
+let s6 = E.newGame(t);
+s6.cash = 10e6;
+const dl = E.startCompany(s6, 'dealership', null, t);
+const offers = K.market(dl, t);
+check('6 offers on the market', offers.length === 6);
+check('asking price is below the worst-case value', offers.every(o => o.price <= K.valueRange(o)[0]));
+let worst = Infinity, tt = t;
+for (let round = 0; round < 40; round++) {       // 40 cars: diagnose, fix what pays, sell
+  const before6 = dl.profit;
+  K.market(dl, tt);
+  const car = K.buy(s6, dl, 0, tt);
+  K.diagnoseAll(s6, dl, car.id);
+  const fix = K.repairCost ? [0,1,2,3,4,5].filter(i => K.worthRepairing(car, i)) : [];
+  if (fix.length) { K.repair(s6, dl, car.id, fix, tt); E.advance(s6, tt += 61 * 60e3); }
+  K.list(s6, dl, car.id, tt);
+  E.advance(s6, tt += 31 * 60e3);
+  worst = Math.min(worst, dl.profit - before6);   // this car's profit
+}
+check('40 cars sold', dl.sold === 40);
+check('every single car made a profit', worst > 0);
+say('   dealership: 40 cars, profit $' + Math.round(dl.profit).toLocaleString() + ', worst car $' + Math.round(worst).toLocaleString());
+check('repairs raised skills', Object.values(dl.skills).some(n => n >= 5));
+check('bay upgrade takes 50 min', K.upgrade(s6, dl, 'bay', tt) && (E.advance(s6, tt + 51 * 60e3), K.baySize(dl) === 10));
+
+/* ---- IT company: interviews, teams, speed, wages, out of cash ---- */
+const IT = E.mechanics.it;
+let s7 = E.newGame(t);
+s7.cash = 6e6;
+const it = E.startCompany(s7, 'it', null, t);
+check('IT starts with 10 desks', IT.freeSeats(it) === 10);
+const c7a = s7.cash;
+check('interviews cost a fee each and hire', IT.interview(s7, it, 'middle', 2) === 2 && near(c7a - s7.cash, 60_000));
+// Exact staff so the test knows the numbers.
+it.staff = [];
+const P = (r, sk, w) => ({ id: it.nextId++, r: E.D.it.roles.findIndex(x => x.id === r), s: sk, w, p: 0 });
+it.staff.push(P('middle', 12, 2000), P('middle', 11, 2000), P('designer', 12, 1500), P('lead', 30, 4000), P('junior', 9, 500), P('junior', 10, 500));
+check('waste-free pick: need 10, have 11 & 12 → 11', IT.pickFrom([{ s: 11 }, { s: 12 }], 10).out[0].s === 11);
+check('waste-free pick: need 10, have 9 & 10 → 10', IT.pickFrom([{ s: 9 }, { s: 10 }], 10).out[0].s === 10);
+it.devPref = 'cheap';
+const tmC = IT.team(it, 'layout');      // juniors first: 9 + 10 = 19, then a middle (11)
+check('cheap: juniors first, then the smallest middle that fits', tmC.ok && tmC.people === 5);
+it.devPref = 'fast';
+const tmF = IT.team(it, 'layout');      // middles: 12 + 11 = 23 ≥ 20
+check('fast: middles before juniors, quicker', tmF.ok && tmF.hours < tmC.hours && near(tmF.hours, 1));
+check('extra developers do not speed it up', near(IT.hoursFor(IT.project('layout'), it.staff.filter(x => x.r === 1)), 1));
+const wages = IT.wagesPerHr(it);
+check('project starts', IT.start(s7, it, 'layout', t));
+check('busy staff cannot be fired', !IT.fire(it, it.jobs[0].staff[0]));
+check('only one Interface layout fits now', IT.maxStarts(it, 'layout') === 0);
+const c7 = s7.cash;
+E.advance(s7, t + 2 * H);
+check('project paid $30K minus 2h of wages', near(s7.cash - c7, 30_000 - 2 * wages) && it.done === 1 && it.staff.every(x => !x.p));
+check('6% tax on the payout', near(it.taxDebt, 30_000 * 0.06));
+IT.togglePin(it, 'layout');
+check('pin a favourite project', it.pins.includes('layout'));
+IT.start(s7, it, 'layout', t + 2 * H);
+const hrs7 = (it.jobs[0].doneAt - (t + 2 * H)) / H;
+s7.cash = wages * 0.5;                            // half an hour of wages left
+E.advance(s7, t + 3 * H);
+check('out of cash: staff stop, cash stays at $0', it.strike > 0 && s7.cash === 0 && near(it.strike, t + 2.5 * H));
+check('stopped project waits', it.jobs.length === 1 && IT.costPerHr(it) === 0);
+s7.cash = 1e8;
+check('pay staff & resume', IT.resume(s7, it, t + 5 * H) && !it.strike);
+E.advance(s7, t + 5 * H + hrs7 * H - 0.5 * H + 1000);
+check('project finishes after the pause', it.done === 2);
+check('fire all juniors below skill 10', IT.fireWhere(it, 'junior', 'skill', 10) === 1);
+check('fire all middles above $1,999/hr', IT.matches(it, 'middle', 'wage', 1999).length === 2);
+check('advanced hiring costs more, gives what you asked', (() => {
+  const plain = IT.interviewCost('senior', 3), adv = IT.advancedCost('senior', 40, 9000, 3);
+  const n = IT.advancedHire(s7, it, 'senior', 40, 9000, 3);
+  const got = it.staff.filter(x => x.r === 2);
+  return adv > plain && n === 3 && got.length === 3 && got.every(x => x.s >= 40 && x.w <= 9000);
+})());
+check('impossible wishes are refused', IT.advancedCost('junior', 10, 400, 1) === Infinity);
+check('desks take time to add', IT.expand(s7, it, 0, t + 20 * H) && it.seats === 10 && (E.advance(s7, t + 21 * H), it.seats === 25));
+
+/* ---- Bank: vault fills, income follows, upgrades grow it ---- */
+const BK = E.mechanics.bank;
+let s8 = E.newGame(t);
+s8.cash = 100e6;
+const bk = E.startCompany(s8, 'bank', null, t);
+check('vault starts empty, $15M size', bk.vault === 0 && near(BK.cap(bk), 15e6));
+const full = (BK.fullAt(bk) - t) / H;
+const c8 = s8.cash;
+E.advance(s8, BK.fullAt(bk));
+const inc = 15e6 * (bk.loan - bk.dep) / 100 * E.D.bank.incomeK;
+check('vault fills in a straight line, paying half the full rate meanwhile', near(s8.cash - c8, inc * full / 2));
+check('full vault pays the full rate', near(E.incomePerHr(bk, BK.fullAt(bk) + H), inc));
+check('reversed dials fill faster but earn nothing', BK.preview(bk, 8.5, 7.2).fillHours < 2 && BK.preview(bk, 8.5, 7.2).incomeFull === 0);
+check('widest gap earns the most', BK.preview(bk, 6.3, 10.8).incomeFull > inc);
+check('upgrade takes 30 min', BK.upgrade(s8, bk, BK.fullAt(bk)) && near(bk.busyUntil - BK.fullAt(bk), 30 * 60e3));
+E.advance(s8, BK.fullAt(bk) + H);
+check('level 2: bigger vault', bk.level === 2 && BK.cap(bk) > 15e6 && BK.vaultNow(bk, BK.fullAt(bk) + H) < BK.cap(bk) + 1);
+check('level 35 vault is $520B', near(BK.capacity(35), 520e9));
+check('bank time fields move with fast-forward', (() => { const v = bk.vaultAt; E.shiftTime(s8, H); return bk.vaultAt === v - H; })());
+
+/* ---- Oil & Gas: wells, drilling, contracts ---- */
+const OG = E.mechanics.oil;
+(() => {
+  const g = E.newGame(0); g.cash = 1e12; let t = 0;
+  const c = E.startCompany(g, 'oil', null, t);
+  check('oil company comes with 1 gas well and no income', c.wells.gas === 1 && E.incomePerHr(c, t) === 0);
+  check('62 contracts, each paying more', OG.CONTRACTS.length === 62 && OG.CONTRACTS.every((x, i) => !i || x.pay > OG.CONTRACTS[i - 1].pay));
+  check('first contract can be signed with the starter well', OG.canSign(c) && OG.sign(c, t));
+  check('only one contract at a time', !OG.sign(c, t));
+  E.advance(g, t += 5 * 60 * 1000);
+  check('after 4 minutes it pays $1.2M/hr', c.done === 1 && near(E.incomePerHr(c, t), 1.2e6));
+  // Drill exactly what contract 7 needs (several contracts ahead).
+  while (OG.meets(c)) { OG.sign(c, t); E.advance(g, t += 9 * H); }
+  const miss = OG.shortfall(c);
+  check('a contract needs more wells eventually', miss.oil + miss.gas > 0 && !OG.canSign(c));
+  const cash0 = g.cash;
+  check('drilling charges for the wells', OG.drillOrder(g, c, miss.oil, miss.gas, t) && near(cash0 - g.cash, OG.drillCost(miss.oil, miss.gas)));
+  check('one drilling order at a time', !OG.drillOrder(g, c, 1, 0, t));
+  check('wells are not pumping while drilled', !OG.meets(c));
+  E.advance(g, t += OG.drillMinutes(miss.oil + miss.gas) * 60 * 1000 + 1);
+  check('drilled wells meet the next contract', OG.meets(c) && !c.drill);
+  check('drilling + contract timers can be finished early', (() => { OG.drillOrder(g, c, 1, 1, t); OG.sign(c, t); return E.timers(c, t).length === 2; })());
+  check('oil times move with fast-forward', (() => { const a = c.signing, b = c.drill.until; E.shiftTime(g, H); return c.signing === a - H && c.drill.until === b - H; })());
+})();
+
+/* ---- Airline: licences, planes, flights, maintenance ---- */
+const AL = E.mechanics.airline;
+(() => {
+  const g = E.newGame(0); g.cash = 1e13; g.slotsBought = 5; let t = 0;
+  const c = E.startCompany(g, 'airline', null, t);
+  check('112 domestic + 21 long-haul flights', AL.DOMESTIC === 112 && AL.FLIGHTS.length === 133);
+  check('LHR → CDG is about 350 km', Math.abs(AL.flight('LHR-CDG').km - 347) < 10);
+  check('airline starts with 1 small plane', c.planes.S === 1 && E.incomePerHr(c, t) === 0);
+  check('no licence, no launch', AL.blocker(g, c, 'LHR-CDG') === 'licence');
+  check('buy the Europe licence', AL.buyLicence(g, c, 'eu') && AL.hasLicence(c, 'eu'));
+  check('not enough planes yet', AL.blocker(g, c, 'LHR-CDG') === 'planes');
+  AL.buyPlanes(g, c, 'S', 1);
+  const f = AL.flight('LHR-CDG');
+  check('launch takes the planes', AL.launch(g, c, 'LHR-CDG', t) && c.planes.S === 2 - f.planes);
+  check('no income while launching', E.incomePerHr(c, t + 1000) === 0);
+  E.advance(g, t += f.hours * H + 1000);
+  check('flying flight earns its income', near(E.incomePerHr(c, t), f.income));
+  check('International licence locked before all domestic flights', !AL.canBuyLicence(g, c, 'intl'));
+  E.advance(g, t = 49 * H);
+  check('no maintenance for 48h → no income', E.incomePerHr(c, t) === 0 && c.grounded);
+  const before = c.earned;
+  check('maintenance restores income', AL.service(g, c, t) && near(E.incomePerHr(c, t), f.income));
+  E.advance(g, t += H);
+  check('…and it earns again', near(c.earned - before, f.income));
+  check('airline times move with fast-forward', (() => { const a = c.serviceDue; E.shiftTime(g, H); return c.serviceDue === a - H; })());
+})();
+
+/* ---- Stars: milestones, boosts, finish now ---- */
+let s9 = E.newGame(0), t9 = 0;
+const sh9 = E.startCompany(s9, 'shop', 'local', t9);
+const got = E.checkMilestones(s9, t9);
+check('first company pays the "1 company" milestone', got.length === 1 && s9.stars === 5);
+check('a milestone pays only once', E.checkMilestones(s9, t9).length === 0 && s9.stars === 5);
+s9.stars = 100;
+const base9 = E.incomePerHr(sh9, t9, s9);
+check('company boost costs its Stars', E.buyBoost(s9, sh9.uid, 'c1', t9) && s9.stars === 90);
+check('+50% company boost shows in income', near(E.incomePerHr(sh9, t9, s9), base9 * 1.5));
+check('all-business boost stacks on top', E.buyBoost(s9, 0, 'g1', t9) && near(E.incomePerHr(sh9, t9, s9), base9 * 1.6));
+E.advance(s9, t9 += 2 * H);
+check('boosted earnings: 1h at +60%, 1h at +50%', near(sh9.earned, base9 * 1.6 + base9 * 1.5));
+check('used-up boost is forgotten', s9.boosts.length === 1);
+s9.stars = 60;
+check('boost too dear is refused', !E.buyBoost(s9, sh9.uid, 'c3', t9) && s9.stars === 60);
+check('boost ends move with fast-forward', (() => { const v = s9.boosts[0].endsAt; E.shiftTime(s9, H); return s9.boosts[0].endsAt === v - H; })());
+t9 = s9.lastTick;
+L.upgrade(s9, sh9, t9);
+const left9 = sh9.busyUntil - t9;
+check('upgrade timer is listed for "Finish now"', E.timers(sh9, t9).length === 1);
+check('finish now costs 1 Star per 10 minutes', E.rushCost(left9) === Math.ceil(left9 / 600000));
+const st9 = s9.stars, lv9 = sh9.level;
+check('finish now spends Stars', E.rush(s9, sh9, 'up', t9) && s9.stars === st9 - E.rushCost(left9));
+E.advance(s9, t9 + 1);
+check('…and the upgrade is done', sh9.level === lv9 + 1 && !sh9.busyUntil);
+s9.stars = 0;
+L.upgrade(s9, sh9, t9 + 1);
+check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUntil > t9 + 1);
+
+// Every kind of timer can be finished early.
+(() => {
+  const g = E.newGame(0); g.cash = 1e15; g.stars = 1e6; g.slotsBought = 20;
+  const tx = E.startCompany(g, 'taxi', null, 0); F.expand(g, tx, 0, 0);
+  const itc = E.startCompany(g, 'it', null, 0); E.mechanics.it.expand(g, itc, 0, 0);
+  const bkc = E.startCompany(g, 'bank', null, 0);
+  const ok = [tx, itc].every(c => E.timers(c, 0).length === 1 && E.rushAll(g, c, 0) > 0);
+  E.advance(g, 1);
+  check('taxi places and IT desks finish early', ok && !tx.expandUntil && !itc.deskUntil);
+  check('a bank with no upgrade has no timers', E.timers(bkc, 1).length === 0);
+})();
+
+/* ---- Mergers: requirements, merging, the merged companies ---- */
+(() => {
+  const g = E.newGame(0); g.cash = 1e12; g.slotsBought = 10; let t = 0;
+  const m = Mergers.byId('clothing');
+  check('clothing brand not ready with no companies', Mergers.blocker(g, m, t) === 'needs');
+  const shop = E.startCompany(g, 'shop', 'large', t);
+  const fac = E.startCompany(g, 'factory', 'small', t);
+  const ship = E.startCompany(g, 'shipping', null, t);
+  const other = E.startCompany(g, 'shop', 'local', t);
+  shop.level = 10; fac.level = 19;
+  F.expand(g, ship, 0, t); E.advance(g, t += H);
+  F.buy(g, ship, 'daf', 2, t); F.buy(g, ship, 'transit', 8, t);
+  check('factory one stage short → not ready', !Mergers.ready(g, m, t));
+  check('progress bar of the factory is 19/20', near(Mergers.progress(g, m, t)[1].frac, 19 / 20));
+  fac.level = 20;
+  check('all three requirements met', Mergers.ready(g, m, t));
+  const before = E.netWorth(g, t), n = g.companies.length, owed = Mergers.inputs(g, m, t).reduce((a, c) => a + c.taxDebt, 0);
+  check('merge costs fee + their unpaid tax', near(Mergers.cost(g, m, t), m.fee + owed));
+  const cb = Mergers.merge(g, 'clothing', t);
+  check('merging opens a Clothing brand', cb && cb.type === 'clothing' && cb.name === 'Clothing brand A');
+  check('the three companies are used up, others stay', g.companies.length === n - 2 && g.companies.includes(other));
+  check('fortune drops only by the unpaid tax', Math.abs(E.netWorth(g, t) - (before - owed)) < 1);
+  check('clothing brand earns its base income', near(E.incomePerHr(cb, t), D.clothing.base));
+
+  // Collections
+  const CL = E.mechanics.clothing, tr = CL.trends(cb, t)[0];
+  check('three trends at a time', CL.trends(cb, t).length === 3);
+  check('same save, same trends', CL.trends(cb, t)[1].id === CL.trends(cb, t + 1000)[1].id);
+  const right = {}; CL.KEYS.forEach((k, i) => { right[k] = tr.a[i]; });
+  check('investment outside the range is refused', !CL.launch(g, cb, tr.id, right, tr.min / 2, t));
+  const x = CL.launch(g, cb, tr.id, right, tr.min, t);
+  check('all 4 right → ×1.9', x && x.right === 4 && x.mult === 1.9);
+  check('collection adds income', near(E.incomePerHr(cb, t), D.clothing.base + tr.min * 1.9 / 48));
+  check('one launch per 8 hours', CL.blocker(g, cb, CL.trends(cb, t)[1], tr.min * 2, t) === 'cooldown');
+  const e0 = cb.earned;
+  E.advance(g, t += 48 * H);
+  check('collection pays back invest × 1.9 over 48h', near(cb.earned - e0, D.clothing.base * 48 + tr.min * 1.9));
+  check('…then it is gone', CL.active(cb, t).length === 0 && cb.collections.length === 0);
+
+  // Staged programme (Space agency)
+  const sp = E.startCompany(g, 'space', null, t);
+  const PRG = E.mechanics.programme, st0 = PRG.next(sp);
+  check('space agency earns its base', near(E.incomePerHr(sp, t), D.programmes.space.base));
+  check('stage 1 starts and charges', PRG.startStage(g, sp, t) && sp.busyUntil === t + st0.hours * H);
+  check('one stage at a time', !PRG.canStart(g, sp));
+  E.advance(g, t += st0.hours * H);
+  check('stage done → more income', sp.stage === 1 && near(E.incomePerHr(sp, t), D.programmes.space.base + st0.gain));
+  check('12 stages', PRG.count(sp) === 12);
+
+  // Holding: the fortune requirement uses nothing up
+  const hm = Mergers.byId('holding');
+  check('holding needs a bank', Mergers.progress(g, hm, t)[0].ok === false);
+})();
+
+/* ---- Items: buy, options, unique paintings, sell, fortune ---- */
+(() => {
+  const g = E.newGame(0); g.cash = 1e10; let t = 0;
+  const nw = E.netWorth(g, t);
+  check('Performance engine + Premium adds 75%', Items.price('car', 'sf90', { engine: 2, equip: 1 }) === Math.round(520_000 * 1.75));
+  const car = Items.buy(g, 'car', 'sf90', { engine: 2, equip: 1 }, t);
+  check('bought car is in the garage', car && Items.owned(g, 'car').length === 1);
+  check('buying keeps your fortune the same', near(E.netWorth(g, t), nw));
+  Items.buy(g, 'art', 'starry', {}, t);
+  check('a painting can only be bought once', !Items.canBuy(g, 'art', 'starry', {}) && !Items.buy(g, 'art', 'starry', {}, t));
+  const cash = g.cash;
+  check('selling gives back 70%', near(Items.sell(g, car.n), car.price * 0.7) && near(g.cash - cash, car.price * 0.7));
+  check('items count in milestones', E.checkMilestones(g, t).some(x => x.m.id === 'items'));
+})();
+
+/* ---- Pacing: a simple robot that checks in every 30 min while awake ---- */
+function robot(hoursToRun) {
+  let st = E.newGame(0), now = 0, marks = {};
+  const goals = [[1e5, '$100K'], [1e6, '$1M'], [1e7, '$10M']];
+  while (now < hoursToRun * H) {
+    const awake = (now / H) % 24 < 16;
+    now += awake ? 0.5 * H : 8 * H;
+    E.advance(st, now);
+    E.payAllTaxes(st, now);
+    // Spend: replace worn cars, upgrade, fill fleets, buy companies/slots.
+    for (let spent = true; spent;) {
+      spent = false;
+      for (const c of st.companies) {
+        if (c.batches) {
+          if (F.replaceAll(st, c, now)) spent = true;
+          const best = c.type === 'taxi' ? 'corolla' : 'transit';
+          const n = F.maxBuyable(st, c, best);
+          if (n > 0 && F.buy(st, c, best, n, now)) spent = true;
+          if (F.free(c) === 0 && F.expand(st, c, 0, now)) spent = true;
+        } else if (L.upgrade(st, c, now)) spent = true;
+      }
+      const wishes = [['shop', 'local'], ['taxi'], ['shipping'], ['shop', 'small'], ['factory', 'small'], ['shop', 'large'], ['factory', 'large']];
+      for (const [ty, v] of wishes) {
+        if (!st.companies.some(c => c.type === ty && (!v || c.variant === v)) && E.startCompany(st, ty, v, now)) spent = true;
+      }
+      if (E.slotsFree(st) === 0 && st.cash > 3 * (E.nextSlotPrice(st) || Infinity) && E.buySlot(st)) spent = true;
+    }
+    const nw = E.netWorth(st, now);
+    for (const [g, label] of goals) if (!marks[label] && nw >= g) marks[label] = (now / H).toFixed(1) + 'h';
+  }
+  say('Robot reached: ' + JSON.stringify(marks) + '  companies: ' + st.companies.length +
+      '  income/hr: $' + Math.round(E.totalIncomePerHr(st, now)).toLocaleString());
+}
+robot(72);
+
+say(fails ? `\n${fails} FAILED` : '\nAll checks passed');

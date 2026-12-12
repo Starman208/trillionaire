@@ -1,0 +1,71 @@
+/* =====================================================================
+   sw.js — OFFLINE SUPPORT ("service worker")
+   The first time the game loads, the phone keeps a copy of every file
+   listed below. After that the game opens even with no internet.
+
+   IMPORTANT: when you change any game file and re-upload, bump the
+   version number below (v2-1 → v2-2). That tells phones to fetch the
+   new files instead of using their old copies.
+   ===================================================================== */
+
+const CACHE = 'trillionaire-v2-7';
+const PHOTOS = 'trillionaire-photos';   // real photos; kept across versions
+const FILES = [
+  './', 'index.html', 'css/style.css', 'manifest.webmanifest',
+  'js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
+  'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
+  'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/mergers.js', 'js/items.js',
+  'js/icons.js', 'js/format.js', 'js/media.js', 'js/ui.js',
+  'js/screens/common.js', 'js/screens/business.js', 'js/screens/leveled.js',
+  'js/screens/fleet.js', 'js/screens/construction.js', 'js/screens/dealership.js',
+  'js/screens/it.js', 'js/screens/bank.js', 'js/screens/oil.js', 'js/screens/airline.js', 'js/screens/mergers.js', 'js/screens/items.js', 'js/screens/stars.js',
+  'js/screens/profile.js', 'js/main.js',
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+];
+
+// Install: download and store all files.
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+// Activate: delete copies from older versions (but keep the photos).
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PHOTOS).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+
+  // Photos from Wikimedia never change: use the stored copy if we have
+  // one, otherwise download and store it.
+  if (url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org') {
+    e.respondWith(
+      caches.open(PHOTOS).then(c => c.match(e.request).then(hit => hit ||
+        fetch(e.request).then(res => {
+          // Keep good answers only ('opaque' = a photo from another site).
+          if (res.ok || res.type === 'opaque') c.put(e.request, res.clone());
+          return res;
+        })))
+    );
+    return;
+  }
+  // Other websites (the Wikipedia look-up): leave alone.
+  if (url.origin !== location.origin) return;
+
+  // Game files: try the internet first (so updates arrive), fall back
+  // to the stored copy when offline.
+  e.respondWith(
+    fetch(e.request)
+      .then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});

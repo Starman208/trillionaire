@@ -1,0 +1,853 @@
+/* =====================================================================
+   data.js — ALL THE GAME'S NUMBERS AND NAMES (v2)
+   ---------------------------------------------------------------------
+   No logic here, only lists. To change a price, rename a car or add a
+   truck, this is the file to edit. After changing numbers, run the
+   balance test (see CLAUDE.md → "Testing").
+
+   Units used in this file:
+     - money is in dollars (10_000 = $10,000; the underscores are only
+       for readability, JavaScript ignores them)
+     - income is in dollars PER HOUR (like the game shows it)
+     - upgrade timers are in SECONDS
+     - vehicle lifespans are in HOURS (trucks: km, see kmPerHour)
+
+   Numbers started from docs/Full_Game_Breakdown.pdf but were raised:
+   that game lets you tap for money early on, ours doesn't, so early
+   businesses here pay back in roughly 1–3 hours instead of days.
+
+   THE PRICE LADDER: each business type costs about 3× the one before
+   (Shop $4.9K → Taxi $20K → Shipping $60K → Factory $200K →
+   Construction $600K → Car dealership $1.5M → IT $5M → Bank $20M →
+   Oil & Gas $64M → Airline $13B), so opening the next one is a goal.
+   Factory income was raised ×3 to go with its ×8 price.
+   ===================================================================== */
+
+const GameData = {
+
+  startingCash: 10_000,
+
+  /* ------------------------------------------------------------------
+     BUSINESS SLOTS ("My companies 3/3")
+     Every company you own takes one slot. The first 3 are free; each
+     next slot costs the price below (slot 4 costs $25K, and so on).
+     ------------------------------------------------------------------ */
+  freeSlots: 3,
+  slotPrices: [
+    25e3, 150e3, 1e6, 5e6, 25e6, 100e6, 500e6, 2e9,      // slots 4–11
+    8e9, 20e9, 40e9, 60e9, 80e9, 1.5e12, 5e12, 20e12,    // slots 12–19
+    80e12, 300e12, 1e15, 5e15, 20e15, 100e15,             // slots 20–25
+  ],
+
+  /* ------------------------------------------------------------------
+     TAXES (the "Basic" scheme from the PDF)
+     Each company builds up tax debt as it earns. The rate depends on
+     that company's own hourly income. You must pay by hand at least
+     once every 72 hours; after that a company with unpaid tax stops
+     earning until you pay it.
+     ------------------------------------------------------------------ */
+  taxDeadlineHours: 72,
+  taxWarnHours: 12,          // show the amber warning this long before
+  taxRates: [                // first band whose upTo covers the income
+    { upToPerHour: 200e3,    rate: 0.04 },
+    { upToPerHour: 1e6,      rate: 0.06 },
+    { upToPerHour: 20e6,     rate: 0.08 },
+    { upToPerHour: 100e6,    rate: 0.11 },
+    { upToPerHour: 1e9,      rate: 0.13 },
+    { upToPerHour: Infinity, rate: 0.16 },
+  ],
+
+  /* ------------------------------------------------------------------
+     BUSINESS TYPES (the "Start a business" grid)
+     mechanic: which rule set runs it (see js/biz/*.js)
+       'leveled' – buy, then open stages/levels on a timer (Shop, Factory)
+       'fleet'   – buy vehicles that earn and wear out (Taxi, Shipping)
+       'construction' – buy materials, build, sell the building
+       'dealership'   – buy used cars, inspect, repair, sell
+       'soon'    – not built yet; shown greyed out
+     accent: colour of the header band on its screen
+     icon:   name of a flat icon in js/icons.js
+     ------------------------------------------------------------------ */
+  businessTypes: [
+    { id: 'shop',         name: 'Shop',             icon: 'store',     accent: '#e0699a', mechanic: 'leveled', from: 4_899 },
+    { id: 'taxi',         name: 'Taxi company',     icon: 'taxi',      accent: '#e3b341', mechanic: 'fleet',   from: 20_000 },
+    { id: 'shipping',     name: 'Shipping company', icon: 'truck',     accent: '#e38a4f', mechanic: 'fleet',   from: 60_000 },
+    { id: 'factory',      name: 'Factory',          icon: 'factory',   accent: '#5b8def', mechanic: 'leveled', from: 199_999 },
+    { id: 'construction', name: 'Construction',     icon: 'crane',     accent: '#c9a24a', mechanic: 'construction', from: 600_000 },
+    { id: 'dealership',   name: 'Car dealership',   icon: 'key',       accent: '#4fb5a5', mechanic: 'dealership', from: 1_500_000 },
+    { id: 'it',           name: 'IT company',       icon: 'laptop',    accent: '#9b7bea', mechanic: 'it',      from: 5e6 },
+    { id: 'bank',         name: 'Bank',             icon: 'bank',      accent: '#3fb67b', mechanic: 'bank',    from: 20e6 },
+    { id: 'oil',          name: 'Oil & Gas',        icon: 'droplet',   accent: '#2fa6a0', mechanic: 'oil',    from: 64e6 },
+    { id: 'airline',      name: 'Airline',          icon: 'plane',     accent: '#4ba3e3', mechanic: 'airline',    from: 13e9 },
+    // Merged companies: never on the "Start a business" grid, only made
+    // on the Mergers screen (merger: true). `from` = the opening fee.
+    { id: 'clothing',     name: 'Clothing brand',   icon: 'shirt',     accent: '#d4729b', mechanic: 'clothing',  from: 25e6, merger: true },
+    { id: 'space',        name: 'Space agency',     icon: 'rocket',    accent: '#7b8cf0', mechanic: 'programme', from: 2e9, merger: true },
+    { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
+  ],
+
+  /* ------------------------------------------------------------------
+     LEVELED BUSINESSES: Shop and Factory
+     Each comes in variants you pick when buying (e.g. Local shop).
+     A variant has:
+       price      – what it costs to open
+       maxLevel   – last level / stage
+       income1    – income per hour at level 1
+       incomeMax  – income per hour at the max level
+                    (levels in between grow by the same % each step)
+       upCost1    – price of the first upgrade (level 1 → 2)
+       upGrowth   – each next upgrade costs this many times the last
+       timer1 / timerMax – seconds the first / last upgrade takes
+                    (also grows evenly in between)
+     While an upgrade timer runs, the business keeps earning at its
+     old level.
+     ------------------------------------------------------------------ */
+  leveled: {
+    shop: {
+      stageWord: 'Level',
+      variants: [
+        { id: 'local', name: 'Local shop',  price: 4_899,  maxLevel: 10,
+          income1: 7_200,  incomeMax: 72_000,
+          upCost1: 4_900,  upGrowth: 1.40, timer1: 120, timerMax: 3600 },
+        { id: 'small', name: 'Small chain', price: 12_999, maxLevel: 10,
+          income1: 16_500,  incomeMax: 210_000,
+          upCost1: 13_000,  upGrowth: 1.40, timer1: 120, timerMax: 2 * 3600 },
+        { id: 'large', name: 'Large chain', price: 54_999, maxLevel: 10,
+          income1: 60_000, incomeMax: 900_000,
+          upCost1: 55_000, upGrowth: 1.42, timer1: 120, timerMax: 4.3 * 3600 },
+      ],
+    },
+    factory: {
+      stageWord: 'Stage',   // "Opening of new workshops"
+      variants: [
+        // Price ×8 vs before (the ladder), income and upgrades ×3: each
+        // upgrade pays back as fast as before, the factory itself is a
+        // bigger step (pays back in ~4h instead of ~1.5h).
+        { id: 'small', name: 'Small factory', price: 199_999,  maxLevel: 20,
+          income1: 54_000,  incomeMax: 1_200_000,
+          upCost1: 56_250, upGrowth: 1.20, timer1: 180, timerMax: 3 * 3600 },
+        { id: 'large', name: 'Large factory', price: 1_499_999, maxLevel: 50,
+          income1: 360_000, incomeMax: 93e6,
+          upCost1: 207_000, upGrowth: 1.135, timer1: 300, timerMax: 3 * 3600 },
+      ],
+    },
+  },
+
+  /* ------------------------------------------------------------------
+     FLEET BUSINESSES: Taxi and Shipping
+     The company comes with `startCapacity` parking places. Expansion
+     packs add more places (fixed prices, like the mockups) up to
+     `maxCapacity`. Vehicles earn a fixed income per hour until their
+     lifespan runs out; then they must be replaced.
+     ------------------------------------------------------------------ */
+  fleet: {
+    taxi: {
+      price: 20_000,
+      vehicleWord: 'car',
+      startCapacity: 5,
+      maxCapacity: 500,
+      // minutes: how long the builders take to add the places
+      packs: [ { add: 5, price: 17_500, minutes: 20 }, { add: 10, price: 50_000, minutes: 60 }, { add: 20, price: 140_000, minutes: 180 } ],
+      // Car classes: cheaper cars return more per dollar and last longer;
+      // pricier cars earn more per parking place.
+      classes: [
+        { id: 'economy',  name: 'Economy'  },
+        { id: 'comfort',  name: 'Comfort'  },
+        { id: 'comfortp', name: 'Comfort+' },
+        { id: 'business', name: 'Business' },
+        { id: 'premier',  name: 'Premier'  },
+        { id: 'elite',    name: 'Elite'    },
+      ],
+      // wiki = exact Wikipedia article title, used to load a real photo.
+      models: [
+        { id: 'corolla',  cls: 'economy',  name: 'Toyota Corolla',        wiki: 'Toyota_Corolla',        price: 6_000,   incomeHr: 2_000,  lifeHr: 48 },
+        { id: 'elantra',  cls: 'economy',  name: 'Hyundai Elantra',       wiki: 'Hyundai_Elantra',       price: 5_500,   incomeHr: 2_000,  lifeHr: 40 },
+        { id: 'polo',     cls: 'economy',  name: 'Volkswagen Polo',       wiki: 'Volkswagen_Polo',       price: 6_600,   incomeHr: 2_000,  lifeHr: 56 },
+        { id: 'camry',    cls: 'comfort',  name: 'Toyota Camry',          wiki: 'Toyota_Camry',          price: 14_000,  incomeHr: 4_000,  lifeHr: 44 },
+        { id: 'octavia',  cls: 'comfort',  name: 'Škoda Octavia',         wiki: 'Škoda_Octavia',         price: 13_000,  incomeHr: 4_000,  lifeHr: 38 },
+        { id: 'accord',   cls: 'comfort',  name: 'Honda Accord',          wiki: 'Honda_Accord',          price: 15_500,  incomeHr: 4_000,  lifeHr: 50 },
+        { id: 'passat',   cls: 'comfortp', name: 'Volkswagen Passat',     wiki: 'Volkswagen_Passat',     price: 24_000,  incomeHr: 6_000,  lifeHr: 40 },
+        { id: 'sonata',   cls: 'comfortp', name: 'Hyundai Sonata',        wiki: 'Hyundai_Sonata',        price: 22_000,  incomeHr: 6_000,  lifeHr: 34 },
+        { id: 'model3',   cls: 'comfortp', name: 'Tesla Model 3',         wiki: 'Tesla_Model_3',         price: 27_000,  incomeHr: 6_000,  lifeHr: 46 },
+        { id: 'eclass',   cls: 'business', name: 'Mercedes-Benz E-Class', wiki: 'Mercedes-Benz_E-Class', price: 60_000,  incomeHr: 12_000,  lifeHr: 36 },
+        { id: 'bmw5',     cls: 'business', name: 'BMW 5 Series',          wiki: 'BMW_5_Series',          price: 56_000,  incomeHr: 12_000,  lifeHr: 32 },
+        { id: 'a6',       cls: 'business', name: 'Audi A6',               wiki: 'Audi_A6',               price: 64_000,  incomeHr: 12_000,  lifeHr: 40 },
+        { id: 'sclass',   cls: 'premier',  name: 'Mercedes-Benz S-Class', wiki: 'Mercedes-Benz_S-Class', price: 150_000, incomeHr: 25_000, lifeHr: 32 },
+        { id: 'bmw7',     cls: 'premier',  name: 'BMW 7 Series',          wiki: 'BMW_7_Series',          price: 140_000, incomeHr: 25_000, lifeHr: 28 },
+        { id: 'lexusls',  cls: 'premier',  name: 'Lexus LS',              wiki: 'Lexus_LS',              price: 160_000, incomeHr: 25_000, lifeHr: 36 },
+        { id: 'ghost',    cls: 'elite',    name: 'Rolls-Royce Ghost',     wiki: 'Rolls-Royce_Ghost',     price: 400_000, incomeHr: 60_000, lifeHr: 24 },
+        { id: 'spur',     cls: 'elite',    name: 'Bentley Flying Spur',   wiki: 'Bentley_Flying_Spur',   price: 380_000, incomeHr: 60_000, lifeHr: 22 },
+        { id: 'phantom',  cls: 'elite',    name: 'Rolls-Royce Phantom',   wiki: 'Rolls-Royce_Phantom',   price: 440_000, incomeHr: 60_000, lifeHr: 28 },
+      ],
+    },
+
+    shipping: {
+      price: 60_000,
+      vehicleWord: 'truck',
+      startCapacity: 5,
+      maxCapacity: 1_000,
+      packs: [ { add: 5, price: 30_000, minutes: 20 }, { add: 10, price: 80_000, minutes: 60 }, { add: 20, price: 200_000, minutes: 180 } ],
+      classes: [
+        { id: 'city', name: 'City' },
+        { id: 'long', name: 'Long distance' },
+      ],
+      // Trucks wear out by distance. They drive day and night, so a
+      // truck's lifespan in hours = lifeKm ÷ kmPerHour of its class.
+      kmPerHour: { city: 15_000, long: 25_000 },
+      models: [
+        { id: 'transit',  cls: 'city', name: 'Ford Transit',            wiki: 'Ford_Transit',            price: 24_000,  incomeHr: 5_600,  lifeKm: 750_000 },
+        { id: 'daily',    cls: 'city', name: 'Iveco Daily',             wiki: 'Iveco_Daily',             price: 27_000,  incomeHr: 6_400,  lifeKm: 850_000 },
+        { id: 'crafter',  cls: 'city', name: 'Volkswagen Crafter',      wiki: 'Volkswagen_Crafter',      price: 31_000,  incomeHr: 7_200,  lifeKm: 950_000 },
+        { id: 'sprinter', cls: 'city', name: 'Mercedes-Benz Sprinter',  wiki: 'Mercedes-Benz_Sprinter',  price: 35_000,  incomeHr: 8_000,  lifeKm: 1_050_000 },
+        { id: 'elf',      cls: 'city', name: 'Isuzu Elf',               wiki: 'Isuzu_Elf',               price: 40_000,  incomeHr: 9_000,  lifeKm: 1_200_000 },
+        { id: 'daf',      cls: 'long', name: 'DAF XF',                  wiki: 'DAF_XF',                  price: 90_000,  incomeHr: 16_000,  lifeKm: 1_200_000 },
+        { id: 'tgx',      cls: 'long', name: 'MAN TGX',                 wiki: 'MAN_TGX',                 price: 100_000, incomeHr: 18_000,  lifeKm: 1_400_000 },
+        { id: 'actros',   cls: 'long', name: 'Mercedes-Benz Actros',    wiki: 'Mercedes-Benz_Actros',    price: 115_000, incomeHr: 20_400, lifeKm: 1_600_000 },
+        { id: 'volvofh',  cls: 'long', name: 'Volvo FH',                wiki: 'Volvo_FH',                price: 130_000, incomeHr: 23_000, lifeKm: 1_800_000 },
+        { id: 'scania',   cls: 'long', name: 'Scania R-series',         wiki: 'Scania_R-series',         price: 150_000, incomeHr: 26_000, lifeKm: 2_000_000 },
+        { id: 'cascadia', cls: 'long', name: 'Freightliner Cascadia',   wiki: 'Freightliner_Cascadia',   price: 160_000, incomeHr: 28_000, lifeKm: 2_100_000 },
+      ],
+    },
+  },
+
+  /* ------------------------------------------------------------------
+     CONSTRUCTION — crafting
+     Buy materials and hire builders, then start a building. Materials
+     are used up; builders are hired once and come back when a building
+     is finished. Finished buildings are sold by you (tap Sell).
+     Any number of buildings can go up at the same time.
+     Bigger buildings unlock after you've finished enough of the one
+     before (`unlock: ['hotel', 25]` = finish 25 hotels first).
+     "Buy what's missing & build" buys the shortfall with a 7% fee.
+     ------------------------------------------------------------------ */
+  construction: {
+    price: 600_000,
+    lumpTaxRate: 0.04,       // tax on each sale
+    refillFee: 0.07,
+    resources: [
+      { id: 'builders', name: 'Builders', unit: '',   icon: 'users', price: 2_650, reusable: true },
+      { id: 'metal',    name: 'Metal',    unit: 't',  icon: 'box',   price: 1_710 },
+      { id: 'wood',     name: 'Wood',     unit: 'm³', icon: 'layers', price: 324 },
+      { id: 'concrete', name: 'Concrete', unit: 'm³', icon: 'grid',  price: 47 },
+    ],
+    buildings: [
+      { id: 'house',     name: 'Private house',     hours: 3,  sale: 59_200,
+        needs: { builders: 4,      metal: 10,     wood: 30,      concrete: 240 } },
+      { id: 'office',    name: 'Office building',   hours: 10, sale: 385_000,   unlock: ['house', 3],
+        needs: { builders: 12,     metal: 60,     wood: 175,     concrete: 1_450 } },
+      { id: 'trade',     name: 'Trade center',      hours: 12, sale: 644_000,   unlock: ['office', 3],
+        needs: { builders: 20,     metal: 97,     wood: 285,     concrete: 2_350 } },
+      { id: 'apartment', name: 'Apartment block',   hours: 20, sale: 4.16e6,    unlock: ['trade', 5],
+        needs: { builders: 80,     metal: 608,    wood: 1_785,   concrete: 14_750 } },
+      { id: 'tower',     name: 'Skyscraper',        hours: 35, sale: 20.5e6,    unlock: ['apartment', 5],
+        needs: { builders: 300,    metal: 2_916,  wood: 8_550,   concrete: 70_700 } },
+      { id: 'hotel',     name: 'Five-star hotel',   hours: 24, sale: 115.4e6,   unlock: ['tower', 5],
+        needs: { builders: 2_900,  metal: 15_735, wood: 46_135,  concrete: 381_640 } },
+      { id: 'tower68',   name: '68-floor skyscraper', hours: 16, sale: 328.9e6, unlock: ['hotel', 25],
+        needs: { builders: 6_000,  metal: 45_553, wood: 133_565, concrete: 1_104_894 } },
+      { id: 'district',  name: 'Business district', hours: 36, sale: 624e6,     unlock: ['tower68', 40],
+        needs: { builders: 12_000, metal: 84_211, wood: 246_914, concrete: 2_042_553 } },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     CAR DEALERSHIP — buy, inspect, repair, sell
+     The market offers used cars. Each car has 6 parts, each in some
+     condition from 0% to 100%. You only see a RANGE for each part
+     (e.g. 40–75%); paying for diagnostics shows the exact number.
+     A car's sale value = value × (valueFloor + (1 − valueFloor) × average
+     condition), so a perfect car sells for its full value.
+     Asking prices are set from the WORST case of the ranges you see, so
+     a car is never worth less than you paid: profit is certain, only
+     its size varies. Repairing a part brings it to 100%; it costs a fixed
+     labour charge + `rate` × value × (how broken it is). Repairs on parts
+     that are already good can cost more than they add: diagnose first.
+     Repairing a part type 5 times levels up that skill, which makes the
+     ranges you see on new offers narrower.
+     ------------------------------------------------------------------ */
+  dealership: {
+    price: 1_500_000,
+    lumpTaxRate: 0.03,
+    marketSize: 6,          // offers on the market at once
+    marketMinutes: 30,      // a fresh set of offers every 30 minutes
+    sellMinutes: 30,        // a listed car sells after 30 minutes
+    repairMinutes: 10,      // per part repaired
+    switchHours: 1,         // changing specialisation closes the market this long
+    valueFloor: 0.3,
+    askDiscount: 0.95,      // asking price = worst-case value × this
+    labour: 0.01,           // fixed charge per part repair (× car value)
+    diagnose: 0.002,        // diagnostics per part (× car value); all 6 cost less than the 5% discount
+    condMin: 0.1,           // parts on offered cars are between 10% and 100%
+    skillEvery: 5,
+    rangeWidth: [0.40, 0.33, 0.26, 0.20, 0.14, 0.09, 0.05],  // by skill level 0–6
+    parts: [
+      { id: 'engine',       name: 'Engine',       icon: 'cog',      rate: 0.09 },
+      { id: 'transmission', name: 'Transmission', icon: 'sliders',  rate: 0.08 },
+      { id: 'chassis',      name: 'Chassis',      icon: 'link',     rate: 0.05 },
+      { id: 'body',         name: 'Body',         icon: 'shield',   rate: 0.05 },
+      { id: 'electrics',    name: 'Electrics',    icon: 'zap',      rate: 0.04 },
+      { id: 'interior',     name: 'Interior',     icon: 'seat',     rate: 0.03 },
+    ],
+    // Service bay = cars you own that aren't for sale yet.
+    // Showroom = cars listed for sale. Upgrades take 50 minutes.
+    bay:      { start: 5, upgrades: [{ to: 10, price: 30_000 }, { to: 40, price: 120_000 }, { to: 100, price: 1.3e6 }] },
+    showroom: { start: 5, upgrades: [{ to: 10, price: 20_000 }, { to: 40, price: 80_000 },  { to: 100, price: 1e6 }] },
+    upgradeMinutes: 50,
+    // value = what the car sells for in perfect condition.
+    specialisations: [
+      { id: 'mass', name: 'Mass market', models: [
+        { id: 'clio',    name: 'Renault Clio',       wiki: 'Renault_Clio',        value: 17_000 },
+        { id: 'focus',   name: 'Ford Focus',         wiki: 'Ford_Focus',          value: 20_000 },
+        { id: 'corolla', name: 'Toyota Corolla',     wiki: 'Toyota_Corolla',      value: 22_000 },
+        { id: 'mazda3',  name: 'Mazda3',             wiki: 'Mazda3',              value: 23_000 },
+        { id: 'civic',   name: 'Honda Civic',        wiki: 'Honda_Civic',         value: 24_000 },
+        { id: 'golf',    name: 'Volkswagen Golf',    wiki: 'Volkswagen_Golf',     value: 26_000 },
+        { id: 'sportage', name: 'Kia Sportage',      wiki: 'Kia_Sportage',        value: 27_000 },
+        { id: 'tucson',  name: 'Hyundai Tucson',     wiki: 'Hyundai_Tucson',      value: 28_000 },
+      ] },
+      { id: 'luxury', name: 'Luxury & sport', models: [
+        { id: 'm3',       name: 'BMW M3',             wiki: 'BMW_M3',              value: 75_000 },
+        { id: 'corvette', name: 'Chevrolet Corvette', wiki: 'Chevrolet_Corvette',  value: 80_000 },
+        { id: 'ftype',    name: 'Jaguar F-Type',      wiki: 'Jaguar_F-Type',       value: 90_000 },
+        { id: 'lc',       name: 'Lexus LC',           wiki: 'Lexus_LC',            value: 100_000 },
+        { id: 'rangerover', name: 'Range Rover',      wiki: 'Range_Rover',         value: 120_000 },
+        { id: 'amggt',    name: 'Mercedes-AMG GT',    wiki: 'Mercedes-AMG_GT',     value: 150_000 },
+        { id: 'r8',       name: 'Audi R8',            wiki: 'Audi_R8',             value: 160_000 },
+        { id: 'p911',     name: 'Porsche 911',        wiki: 'Porsche_911',         value: 180_000 },
+      ] },
+      { id: 'premium', name: 'Premium & collector', models: [
+        { id: '300sl',    name: 'Mercedes-Benz 300 SL', wiki: 'Mercedes-Benz_300_SL', value: 1.5e6 },
+        { id: 'p918',     name: 'Porsche 918 Spyder',   wiki: 'Porsche_918_Spyder',   value: 1.8e6 },
+        { id: 'veyron',   name: 'Bugatti Veyron',       wiki: 'Bugatti_Veyron',       value: 2e6 },
+        { id: 'f40',      name: 'Ferrari F40',          wiki: 'Ferrari_F40',          value: 3e6 },
+        { id: 'huayra',   name: 'Pagani Huayra',        wiki: 'Pagani_Huayra',        value: 3e6 },
+        { id: 'chiron',   name: 'Bugatti Chiron',       wiki: 'Bugatti_Chiron',       value: 3.2e6 },
+        { id: 'laferrari', name: 'LaFerrari',           wiki: 'LaFerrari',            value: 3.5e6 },
+        { id: 'mclarenf1', name: 'McLaren F1',          wiki: 'McLaren_F1',           value: 15e6 },
+      ] },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     IT COMPANY
+     Hire staff by holding interviews: each interview costs a fee and
+     brings in one person with a random skill and hourly wage. Advanced
+     hiring lets you set a minimum skill and a maximum wage; it costs
+     more per hire, and the pickier you are, the more it costs.
+     Projects need a minimum total skill in Development, Design and
+     Testing, plus ONE team lead with at least the lead skill shown.
+     Extra people don't make a project faster; what decides the time
+     is WHICH developers do it: seniors work fastest (speed 1.6),
+     juniors slowest (0.6). `hours` is the time for middle developers.
+     Wages are paid every hour whether staff are busy or not. If your
+     cash runs out, staff stop working until you pay them.
+     ------------------------------------------------------------------ */
+  it: {
+    price: 5e6,
+    lumpTaxRate: 0.06,           // tax on project payouts
+    seatsStart: 10,              // desks in the first office
+    seatsMax: 5000,
+    // minutes: how long fitting out the new desks takes (one at a time)
+    seatPacks: [ { add: 15, price: 150e3, minutes: 30 }, { add: 70, price: 1.5e6, minutes: 120 }, { add: 250, price: 15e6, minutes: 360 } ],
+    advancedFactor: 4,           // advanced hiring: fee × 4 ÷ √(chance a random person qualifies)
+    advancedMinChance: 0.002,    // stricter than this is refused ("nobody like that applies")
+    areas: [
+      { id: 'dev',    name: 'Development', icon: 'laptop' },
+      { id: 'design', name: 'Design',      icon: 'palette' },
+      { id: 'lead',   name: 'Team lead',   icon: 'crown' },
+      { id: 'test',   name: 'Testing',     icon: 'search' },
+    ],
+    // skill and wage ($/hour) are random within these ranges (a better
+    // hire usually asks for more, with some luck either way).
+    // interview: the fee for one interview (= one hire).
+    // speed (developers only): how fast they work. Seniors cost much
+    // more per skill point, but finish sooner and use fewer desks.
+    roles: [
+      { id: 'junior',   name: 'Junior developer', area: 'dev',    skill: [4, 10],  wage: [400, 900],      interview: 8_000,  speed: 0.6 },
+      { id: 'middle',   name: 'Middle developer', area: 'dev',    skill: [10, 22], wage: [1_500, 3_400],  interview: 30_000, speed: 1 },
+      { id: 'senior',   name: 'Senior developer', area: 'dev',    skill: [22, 45], wage: [5_000, 11_000], interview: 100_000, speed: 1.6 },
+      { id: 'designer', name: 'Designer',         area: 'design', skill: [6, 25],  wage: [900, 3_800],    interview: 25_000 },
+      { id: 'lead',     name: 'Team lead',        area: 'lead',   skill: [5, 60],  wage: [1_000, 9_000],  interview: 60_000 },
+      { id: 'tester',   name: 'Tester',           area: 'test',   skill: [5, 20],  wage: [600, 2_600],    interview: 18_000 },
+    ],
+    // need: total skill per area (lead = the one team lead's own skill)
+    // hours: time with middle developers (seniors ÷1.6, juniors ÷0.6).
+    projects: [
+      { id: 'layout',  name: 'Interface layout',  hours: 1,  pay: 30e3,   need: { dev: 20,    design: 10,   lead: 5,  test: 0 } },
+      { id: 'landing', name: 'Landing page',      hours: 2,  pay: 140e3,  need: { dev: 40,    design: 25,   lead: 8,  test: 10 } },
+      { id: 'store',   name: 'Online store',      hours: 4,  pay: 620e3,  need: { dev: 120,   design: 40,   lead: 12, test: 40 } },
+      { id: 'app',     name: 'Mobile app',        hours: 6,  pay: 2.2e6,  need: { dev: 300,   design: 100,  lead: 18, test: 120 } },
+      { id: 'crm',     name: 'CRM system',        hours: 10, pay: 7.6e6,  need: { dev: 700,   design: 150,  lead: 25, test: 300 } },
+      { id: 'game',    name: 'Video game',        hours: 16, pay: 28e6,   need: { dev: 1_500, design: 500,  lead: 32, test: 800 } },
+      { id: 'cloud',   name: 'Cloud platform',    hours: 30, pay: 137e6,  need: { dev: 4_000, design: 900,  lead: 40, test: 2_500 } },
+      { id: 'search',  name: 'Search engine',     hours: 48, pay: 500e6,  need: { dev: 9_000, design: 2_000, lead: 48, test: 6_000 } },
+      { id: 'os',      name: 'Operating system',  hours: 90, pay: 2.2e9,  need: { dev: 20_000, design: 5_000, lead: 55, test: 15_000 } },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     BANK
+     Customers put deposits in your vault; you lend them out. Your
+     income is the vault's money × the gap between the loan rate and
+     the deposit rate. Two dials:
+       - a higher DEPOSIT rate attracts savers: the vault fills faster
+       - a lower LOAN rate makes loans popular: the vault fills faster
+     So a wide gap earns the most per dollar but fills slowly; a
+     reversed gap earns nothing but fills fast (handy before a merger
+     that needs a big vault).
+     35 levels; each makes the vault bigger, from $15M to $520B.
+     ------------------------------------------------------------------ */
+  bank: {
+    price: 20e6,
+    levels: 35,
+    vault1: 15e6,                // vault size at level 1
+    vaultMax: 520e9,             // …and at level 35
+    // An upgrade costs a share of the new vault size: 25% for level 2,
+    // rising evenly to 100% for level 35 (balance pass, Dec 2026: before,
+    // it was always 25%, and a maxed bank paid back in ~12h, far faster
+    // than Oil & Gas or the Airline).
+    upCostShare: 0.25,
+    upCostShareMax: 1.0,
+    timer1: 30 * 60,             // upgrade timers grow from 30 minutes…
+    timerMax: 8.75 * 3600,       // …to 8h45m (seconds)
+    deposit: { min: 6.3, max: 8.5, start: 7.0 },   // % per year, shown on the dial
+    loan:    { min: 7.2, max: 10.8, start: 9.5 },
+    step: 0.1,
+    incomeK: 1.8,                // income/hr = vault × gap% × this
+    fillBase: 0.04,              // share of the vault filled per hour at the widest gap
+  },
+
+  /* ------------------------------------------------------------------
+     MERGERS. Merging USES UP the companies listed (they disappear) and
+     opens one exclusive company that earns far more. You pay the
+     opening fee plus any tax the merged companies still owe.
+     Kinds of requirement (worked out in js/biz/mergers.js):
+       level   a company of `type`/`variant` at `level` or higher
+       trucks  a shipping company with `long` + `city` trucks running
+       earned  a company of `type` that has earned `amount` in total
+       vault   a bank with `amount` in its vault
+       networth  your fortune is at least `amount` (nothing is used up)
+     The Holding company should need a $40B share portfolio; shares
+     come in a later round, so for now it needs a $2T fortune instead.
+     ------------------------------------------------------------------ */
+  mergers: [
+    { id: 'clothing', type: 'clothing', fee: 25e6,
+      effect: 'Earns $5M/hr from the start, more than the three companies it replaces. Launch a clothing collection every 8 hours: guess the trend right and it pays back up to nearly twice what you put in.',
+      needs: [
+        { kind: 'level', type: 'shop', variant: 'large', level: 10, label: 'Large chain shop at level 10' },
+        { kind: 'level', type: 'factory', variant: 'small', level: 20, label: 'Small factory at stage 20' },
+        { kind: 'trucks', type: 'shipping', long: 2, city: 8, label: 'Shipping company: 2 long-distance + 8 city trucks' },
+      ] },
+    { id: 'space', type: 'space', fee: 2e9,
+      effect: 'Earns $250M/hr from the start. A 12-stage space programme (research, licences, rockets, launches…) raises it to about $20B/hr.',
+      needs: [
+        { kind: 'level', type: 'factory', variant: 'large', level: 50, label: 'Large factory at stage 50' },
+        { kind: 'earned', type: 'construction', amount: 1e9, label: 'Construction company that has earned $1B' },
+        { kind: 'trucks', type: 'shipping', long: 250, city: 100, label: 'Shipping company: 250 long-distance + 100 city trucks' },
+      ] },
+    { id: 'holding', type: 'holding', fee: 100e9,
+      effect: 'Earns $60B/hr from the start. 12 stages of acquisitions raise it to about $2T/hr.',
+      needs: [
+        { kind: 'vault', type: 'bank', amount: 420e9, label: 'Bank with $420B in the vault' },
+        { kind: 'networth', amount: 2e12, label: 'A fortune of $2T (stands in for shares for now)' },
+      ] },
+  ],
+
+  /* ------------------------------------------------------------------
+     CLOTHING BRAND (merger). Earns `base` per hour. Every `trendHours`
+     three new fashion trends appear. Launch a collection for one trend
+     (at most one launch per `cooldownHours`): pick a style, quality,
+     audience and price, and how much to invest (between the trend's
+     min and max, which are hours of base income). The collection then
+     sells for `sellHours`: it pays back invest × mult, spread evenly
+     over those hours. mult depends on how many of the 4 choices match
+     the trend (0…4 right). An analyst tells you 2 of the 4 answers.
+     ------------------------------------------------------------------ */
+  clothing: {
+    base: 5e6,
+    trendHours: 12,
+    cooldownHours: 8,
+    sellHours: 48,
+    mult: [0.5, 0.8, 1.1, 1.45, 1.9],
+    choices: {
+      style:    { name: 'Style',    options: ['Classic', 'Casual', 'Sporty', 'Bold'] },
+      quality:  { name: 'Quality',  options: ['Budget', 'Standard', 'Premium', 'Luxury'] },
+      audience: { name: 'Audience', options: ['Teens', 'Students', 'Professionals', 'Families'] },
+      price:    { name: 'Price',    options: ['Low', 'Mid', 'High', 'Exclusive'] },
+    },
+    // Each trend: the right answers (style, quality, audience, price as
+    // option numbers 0…3), invest range in hours of base income.
+    trends: [
+      { name: "Rock 'n' roll", desc: 'Leather jackets and band T-shirts are back. Loud, young and not too expensive.', a: [3, 1, 0, 1], min: 2, max: 20 },
+      { name: 'Quiet luxury', desc: 'No logos, perfect cashmere, beige everything. People pay for what they can feel.', a: [0, 3, 2, 3], min: 4, max: 30 },
+      { name: 'Athleisure', desc: 'Leggings to the office, trainers everywhere. Comfort is the new smart.', a: [2, 2, 1, 1], min: 2, max: 24 },
+      { name: 'Streetwear drop', desc: 'Limited runs, long queues, resale prices through the roof.', a: [3, 2, 0, 2], min: 3, max: 24 },
+      { name: 'Back to school', desc: 'Parents are shopping for the new term. Sturdy, simple and good value.', a: [1, 1, 3, 0], min: 1, max: 16 },
+      { name: 'Old money', desc: 'Blazers, loafers and tennis whites. Looking rich without trying.', a: [0, 2, 2, 2], min: 3, max: 26 },
+      { name: 'Y2K revival', desc: 'Low-rise jeans and tiny sunglasses: the early 2000s are cool again.', a: [3, 0, 0, 0], min: 1, max: 14 },
+      { name: 'Coastal summer', desc: 'Linen shirts and sandals for holidays by the sea.', a: [1, 2, 3, 1], min: 2, max: 20 },
+      { name: 'Techwear', desc: 'Waterproof, lots of pockets, all black. For city commuters.', a: [2, 3, 1, 2], min: 3, max: 22 },
+      { name: 'Workwear chic', desc: 'Canvas jackets and boots built to last, worn by people who never lift a hammer.', a: [1, 2, 2, 1], min: 2, max: 20 },
+      { name: 'Festival season', desc: 'Bright prints, glitter and bucket hats for the summer festivals.', a: [3, 0, 1, 0], min: 1, max: 16 },
+      { name: 'Red carpet', desc: 'Award season. Gowns and tailored suits that get photographed.', a: [3, 3, 2, 3], min: 5, max: 36 },
+      { name: 'Retro running', desc: '80s tracksuits and vintage trainers are everywhere.', a: [2, 1, 1, 1], min: 2, max: 18 },
+      { name: 'Family holidays', desc: 'Matching jumpers and warm coats for the winter break.', a: [0, 1, 3, 1], min: 2, max: 18 },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     ITEMS (the Items tab). Things you buy to show off: they earn
+     nothing, but count toward your fortune at the price you paid.
+     Selling gives back `sellBack` (70%) of that.
+     Each category has a shop and a place where your things live
+     (Garage, Hangar…). `options` are the configurator's choices: each
+     choice adds a % to the price. Paintings are one of a kind
+     (unique: true): once bought, they leave the market.
+     wiki = Wikipedia article whose lead photo is shown.
+     ------------------------------------------------------------------ */
+  items: {
+    sellBack: 0.7,
+    cats: [
+      { id: 'car', name: 'Cars', shop: 'Car showroom', place: 'Garage', icon: 'car', color: '#4b8df0',
+        options: [
+          { key: 'engine', name: 'Engine', choices: [['Standard', 0], ['Sport', 0.15], ['Performance', 0.35]] },
+          { key: 'equip', name: 'Equipment', choices: [['Standard', 0], ['Premium', 0.40]] },
+        ],
+        list: [
+          { id: 'supra',     brand: 'Toyota',        name: 'Toyota GR Supra',         wiki: 'Toyota_Supra',            price: 58_000 },
+          { id: 'lc',        brand: 'Toyota',        name: 'Toyota Land Cruiser',     wiki: 'Toyota_Land_Cruiser',     price: 90_000 },
+          { id: 'models',    brand: 'Tesla',         name: 'Tesla Model S',           wiki: 'Tesla_Model_S',           price: 85_000 },
+          { id: 'cyber',     brand: 'Tesla',         name: 'Tesla Cybertruck',        wiki: 'Tesla_Cybertruck',        price: 100_000 },
+          { id: 'm5',        brand: 'BMW',           name: 'BMW M5',                  wiki: 'BMW_M5',                  price: 120_000 },
+          { id: 'x7',        brand: 'BMW',           name: 'BMW X7',                  wiki: 'BMW_X7',                  price: 85_000 },
+          { id: 'm8',        brand: 'BMW',           name: 'BMW 8 Series',            wiki: 'BMW_8_Series',            price: 105_000 },
+          { id: 'gclass',    brand: 'Mercedes-Benz', name: 'Mercedes-Benz G-Class',   wiki: 'Mercedes-Benz_G-Class',   price: 180_000 },
+          { id: 'amggt',     brand: 'Mercedes-Benz', name: 'Mercedes-AMG GT',         wiki: 'Mercedes-AMG_GT',         price: 140_000 },
+          { id: 'rr',        brand: 'Land Rover',    name: 'Range Rover',             wiki: 'Range_Rover',             price: 110_000 },
+          { id: '911',       brand: 'Porsche',       name: 'Porsche 911',             wiki: 'Porsche_911',             price: 125_000 },
+          { id: 'taycan',    brand: 'Porsche',       name: 'Porsche Taycan',          wiki: 'Porsche_Taycan',          price: 100_000 },
+          { id: 'cayenne',   brand: 'Porsche',       name: 'Porsche Cayenne',         wiki: 'Porsche_Cayenne',         price: 90_000 },
+          { id: 'db12',      brand: 'Aston Martin',  name: 'Aston Martin DB12',       wiki: 'Aston_Martin_DB12',       price: 250_000 },
+          { id: 'contgt',    brand: 'Bentley',       name: 'Bentley Continental GT',  wiki: 'Bentley_Continental_GT',  price: 240_000 },
+          { id: '296',       brand: 'Ferrari',       name: 'Ferrari 296',             wiki: 'Ferrari_296',             price: 330_000 },
+          { id: 'sf90',      brand: 'Ferrari',       name: 'Ferrari SF90 Stradale',   wiki: 'Ferrari_SF90_Stradale',   price: 520_000 },
+          { id: 'purosangue', brand: 'Ferrari',      name: 'Ferrari Purosangue',      wiki: 'Ferrari_Purosangue',      price: 400_000 },
+          { id: 'huracan',   brand: 'Lamborghini',   name: 'Lamborghini Huracán',     wiki: 'Lamborghini_Huracán',     price: 250_000 },
+          { id: 'urus',      brand: 'Lamborghini',   name: 'Lamborghini Urus',        wiki: 'Lamborghini_Urus',        price: 240_000 },
+          { id: 'revuelto',  brand: 'Lamborghini',   name: 'Lamborghini Revuelto',    wiki: 'Lamborghini_Revuelto',    price: 610_000 },
+          { id: '720s',      brand: 'McLaren',       name: 'McLaren 720S',            wiki: 'McLaren_720S',            price: 300_000 },
+          { id: 'p1',        brand: 'McLaren',       name: 'McLaren P1',              wiki: 'McLaren_P1',              price: 1.5e6 },
+          { id: 'cullinan',  brand: 'Rolls-Royce',   name: 'Rolls-Royce Cullinan',    wiki: 'Rolls-Royce_Cullinan',    price: 350_000 },
+          { id: 'spectre',   brand: 'Rolls-Royce',   name: 'Rolls-Royce Spectre',     wiki: 'Rolls-Royce_Spectre',     price: 420_000 },
+          { id: 'jesko',     brand: 'Koenigsegg',    name: 'Koenigsegg Jesko',        wiki: 'Koenigsegg_Jesko',        price: 3e6 },
+          { id: 'huayra',    brand: 'Pagani',        name: 'Pagani Huayra',           wiki: 'Pagani_Huayra',           price: 3.2e6 },
+          { id: 'chiron',    brand: 'Bugatti',       name: 'Bugatti Chiron',          wiki: 'Bugatti_Chiron',          price: 3.3e6 },
+          { id: 'divo',      brand: 'Bugatti',       name: 'Bugatti Divo',            wiki: 'Bugatti_Divo',            price: 5.8e6 },
+        ] },
+      { id: 'plane', name: 'Aircraft', shop: 'Aircraft shop', place: 'Hangar', icon: 'plane', color: '#4ba3e3',
+        options: [
+          { key: 'cabin', name: 'Cabin', choices: [['Standard', 0], ['VIP', 0.40]] },
+          { key: 'livery', name: 'Paint', choices: [['Factory', 0], ['Custom livery', 0.10]] },
+        ],
+        list: [
+          { id: 'bell505',   name: 'Bell 505 Jet Ranger X',   wiki: 'Bell_505_Jet_Ranger_X',     price: 1.3e6 },
+          { id: 'sf50',      name: 'Cirrus Vision SF50',      wiki: 'Cirrus_Vision_SF50',        price: 3.2e6 },
+          { id: 'hondajet',  name: 'HondaJet',                wiki: 'Honda_HA-420_HondaJet',     price: 7e6 },
+          { id: 'phenom',    name: 'Embraer Phenom 300',      wiki: 'Embraer_Phenom_300',        price: 11e6 },
+          { id: 's76',       name: 'Sikorsky S-76',           wiki: 'Sikorsky_S-76',             price: 13e6 },
+          { id: 'aw139',     name: 'AgustaWestland AW139',    wiki: 'AgustaWestland_AW139',      price: 15e6 },
+          { id: 'ch300',     name: 'Bombardier Challenger 300', wiki: 'Bombardier_Challenger_300', price: 27e6 },
+          { id: 'longitude', name: 'Cessna Citation Longitude', wiki: 'Cessna_Citation_Longitude', price: 30e6 },
+          { id: 'falcon',    name: 'Dassault Falcon 7X',      wiki: 'Dassault_Falcon_7X',        price: 55e6 },
+          { id: 'g650',      name: 'Gulfstream G650',         wiki: 'Gulfstream_G650',           price: 70e6 },
+          { id: 'g7500',     name: 'Bombardier Global 7500',  wiki: 'Bombardier_Global_7500',    price: 78e6 },
+          { id: 'bbj',       name: 'Boeing Business Jet',     wiki: 'Boeing_Business_Jet',       price: 100e6 },
+          { id: 'acj',       name: 'Airbus ACJ320neo',        wiki: 'Airbus_Corporate_Jets',     price: 110e6 },
+        ] },
+      { id: 'yacht', name: 'Yachts', shop: 'Yacht shop', place: 'Harbour', icon: 'anchor', color: '#2fa6a0',
+        options: [
+          { key: 'interior', name: 'Interior', choices: [['Standard', 0], ['Designer', 0.40]] },
+          { key: 'toys', name: 'Water toys', choices: [['None', 0], ['Tender and jet skis', 0.15]] },
+        ],
+        list: [
+          { id: 'cruiser',   name: 'Bavaria Cruiser 45',          wiki: 'Yacht',            price: 450_000 },
+          { id: 'racer',     name: 'Racing sailboat',             wiki: 'Sailing_yacht',    price: 900_000 },
+          { id: 'princess',  name: 'Princess flybridge yacht',    wiki: 'Princess_Yachts',  price: 4.5e6 },
+          { id: 'azimut',    name: 'Azimut Grande',               wiki: 'Azimut_Yachts',    price: 14e6 },
+          { id: 'wally',     name: 'Wally sailing superyacht',    wiki: 'Wally_Yachts',     price: 55e6 },
+          { id: 'huisman',   name: 'Royal Huisman sailing yacht', wiki: 'Royal_Huisman',    price: 120e6 },
+          { id: 'superyacht', name: 'Sailing superyacht (106 m)', wiki: 'Superyacht',       price: 350e6 },
+          { id: 'giga',      name: 'Lürssen gigayacht',           wiki: 'Lürssen',          price: 650e6 },
+        ] },
+      { id: 'home', name: 'Residences', shop: 'Estate agent', place: 'Residences', icon: 'home', color: '#c9a24a',
+        options: [
+          { key: 'furnish', name: 'Furnishing', choices: [['Unfurnished', 0], ['Designer furnished', 0.25]] },
+        ],
+        list: [
+          { id: 'cotswolds', name: 'Cottage in the Cotswolds',     wiki: 'Cotswolds',                price: 1.2e6 },
+          { id: 'mumbai',    name: 'Sea-view flat in Mumbai',      wiki: 'Marine_Drive,_Mumbai',     price: 2e6 },
+          { id: 'soho',      name: 'Loft in SoHo, New York',       wiki: 'SoHo,_Manhattan',          price: 6e6 },
+          { id: 'kyoto',     name: 'Townhouse in Kyoto',           wiki: 'Kyoto',                    price: 8e6 },
+          { id: 'gstaad',    name: 'Chalet in Gstaad',             wiki: 'Gstaad',                   price: 18e6 },
+          { id: 'malibu',    name: 'Beach house in Malibu',        wiki: 'Malibu,_California',       price: 25e6 },
+          { id: 'jackson',   name: 'Ranch in Jackson Hole',        wiki: 'Jackson_Hole',             price: 30e6 },
+          { id: 'mayfair',   name: 'Townhouse in Mayfair, London', wiki: 'Mayfair',                  price: 45e6 },
+          { id: 'amalfi',    name: 'Villa on the Amalfi Coast',    wiki: 'Amalfi_Coast',             price: 55e6 },
+          { id: 'monaco',    name: 'Penthouse in Monte Carlo',     wiki: 'Monte_Carlo',              price: 90e6 },
+          { id: 'loire',     name: 'Château in the Loire Valley',  wiki: 'Loire_Valley',             price: 120e6 },
+          { id: 'belair',    name: 'Estate in Bel Air',            wiki: 'Bel_Air,_Los_Angeles',     price: 250e6 },
+          { id: 'palm',      name: 'Mansion on Palm Jumeirah',     wiki: 'Palm_Jumeirah',            price: 300e6 },
+          { id: 'borabora',  name: 'Private island, Bora Bora',    wiki: 'Bora_Bora',                price: 600e6 },
+        ] },
+      // Paintings: real, public-domain works (the photos are public domain
+      // too). In real life they hang in museums; here they're for sale.
+      { id: 'art', name: 'Paintings', shop: 'Art market', place: 'My collection', icon: 'image', color: '#a274f5', unique: true,
+        options: [],
+        list: [
+          { id: 'hokusai',   name: 'The Great Wave off Kanagawa', by: 'Hokusai, 1831',              wiki: 'The_Great_Wave_off_Kanagawa', price: 3e6 },
+          { id: 'swing',     name: 'The Swing',                   by: 'Fragonard, 1767',            wiki: 'The_Swing_(Fragonard)', price: 35e6 },
+          { id: 'gleaners',  name: 'The Gleaners',                by: 'Millet, 1857',               wiki: 'The_Gleaners',          price: 40e6 },
+          { id: 'haywain',   name: 'The Hay Wain',                by: 'Constable, 1821',            wiki: 'The_Hay_Wain',          price: 50e6 },
+          { id: 'wanderer',  name: 'Wanderer above the Sea of Fog', by: 'Friedrich, 1818',          wiki: 'Wanderer_above_the_Sea_of_Fog', price: 60e6 },
+          { id: 'alyscamps', name: 'Les Alyscamps',               by: 'Van Gogh, 1888',             wiki: 'Les_Alyscamps',         price: 70e6 },
+          { id: 'arnolfini', name: 'Arnolfini Portrait',          by: 'Van Eyck, 1434',             wiki: 'Arnolfini_Portrait',    price: 75e6 },
+          { id: 'temeraire', name: 'The Fighting Temeraire',      by: 'Turner, 1839',               wiki: 'The_Fighting_Temeraire', price: 80e6 },
+          { id: 'liberty',   name: 'Liberty Leading the People',  by: 'Delacroix, 1830',            wiki: 'Liberty_Leading_the_People', price: 90e6 },
+          { id: 'parasol',   name: 'Woman with a Parasol',        by: 'Monet, 1875',                wiki: 'Woman_with_a_Parasol_–_Madame_Monet_and_Her_Son', price: 95e6 },
+          { id: 'bedroom',   name: 'Bedroom in Arles',            by: 'Van Gogh, 1888',             wiki: 'Bedroom_in_Arles',      price: 100e6 },
+          { id: 'haystacks', name: 'Haystacks',                   by: 'Monet, 1890',                wiki: 'Haystacks_(Monet_series)', price: 110e6 },
+          { id: 'lilies',    name: 'Water Lilies',                by: 'Monet, 1906',                wiki: 'Water_Lilies_(Monet_series)', price: 115e6 },
+          { id: 'irises',    name: 'Irises',                      by: 'Van Gogh, 1889',             wiki: 'Irises_(painting)',     price: 120e6 },
+          { id: 'scream',    name: 'The Scream',                  by: 'Munch, 1893',                wiki: 'The_Scream',            price: 130e6 },
+          { id: 'crows',     name: 'Wheatfield with Crows',       by: 'Van Gogh, 1890',             wiki: 'Wheatfield_with_Crows', price: 150e6 },
+          { id: 'moulin',    name: 'Bal du moulin de la Galette', by: 'Renoir, 1876',               wiki: 'Bal_du_moulin_de_la_Galette', price: 160e6 },
+          { id: 'cafe',      name: 'Café Terrace at Night',       by: 'Van Gogh, 1888',             wiki: 'Café_Terrace_at_Night', price: 180e6 },
+          { id: 'impression', name: 'Impression, Sunrise',        by: 'Monet, 1872',                wiki: 'Impression,_Sunrise',   price: 200e6 },
+          { id: 'gauguin',   name: 'Where Do We Come From?',      by: 'Gauguin, 1898',              wiki: 'Where_Do_We_Come_From?_What_Are_We?_Where_Are_We_Going?', price: 210e6 },
+          { id: 'sunflowers', name: 'Sunflowers',                 by: 'Van Gogh, 1888',             wiki: 'Sunflowers_(Van_Gogh_series)', price: 250e6 },
+          { id: 'cards',     name: 'The Card Players',            by: 'Cézanne, 1893',              wiki: 'The_Card_Players',      price: 260e6 },
+          { id: 'jatte',     name: 'A Sunday on La Grande Jatte', by: 'Seurat, 1886',               wiki: 'A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte', price: 280e6 },
+          { id: 'milkmaid',  name: 'The Milkmaid',                by: 'Vermeer, 1658',              wiki: 'The_Milkmaid_(Vermeer)', price: 300e6 },
+          { id: 'kiss',      name: 'The Kiss',                    by: 'Klimt, 1908',                wiki: 'The_Kiss_(Klimt)',      price: 400e6 },
+          { id: 'pearl',     name: 'Girl with a Pearl Earring',   by: 'Vermeer, 1665',              wiki: 'Girl_with_a_Pearl_Earring', price: 500e6 },
+          { id: 'starry',    name: 'The Starry Night',            by: 'Van Gogh, 1889',             wiki: 'The_Starry_Night',      price: 700e6 },
+          { id: 'venus',     name: 'The Birth of Venus',          by: 'Botticelli, 1485',           wiki: 'The_Birth_of_Venus',    price: 800e6 },
+          { id: 'nightwatch', name: 'The Night Watch',            by: 'Rembrandt, 1642',            wiki: 'The_Night_Watch',       price: 1e9 },
+          { id: 'monalisa',  name: 'Mona Lisa',                   by: 'Leonardo da Vinci, 1503',    wiki: 'Mona_Lisa',             price: 5e9 },
+        ] },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     STAGED PROGRAMMES (Space agency, Holding company). The company earns
+     `base` per hour. Each stage costs money and time and adds income
+     for good. Stage k costs cost1 × growth^k; it pays itself back in
+     payback1 hours at first, rising to paybackLast for the last stage.
+     Timers grow evenly from hours1 to hoursLast.
+     ------------------------------------------------------------------ */
+  programmes: {
+    space: {
+      base: 250e6, cost1: 2e9, growth: 1.6, payback1: 15, paybackLast: 60, hours1: 1, hoursLast: 24,
+      stages: ['Research centre', 'Launch licence', 'Engine test stand', 'First rocket', 'Orbital launch', 'Satellite network',
+        'Reusable boosters', 'Crewed capsule', 'Space station module', 'Moon lander', 'Moon base', 'Mars mission'],
+    },
+    holding: {
+      base: 60e9, cost1: 200e9, growth: 1.6, payback1: 15, paybackLast: 60, hours1: 1, hoursLast: 24,
+      stages: ['Market research', 'Board of directors', 'Stake in a car maker', 'Media group', 'Pharma takeover', 'Hotel chain',
+        'Telecom network', 'Port operator', 'Chip maker', 'Global insurer', 'Sovereign partnerships', 'World conglomerate'],
+    },
+  },
+
+  /* ------------------------------------------------------------------
+     BADGES — checked automatically (see Economy.checkBadges).
+     ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------
+     OIL & GAS ($64M). Buy oil and gas wells (drilling takes time), then
+     sign supply contracts one after another. Each contract needs a
+     minimum daily production; once it has run its course it pays its
+     amount every hour, for good. The company comes with 1 gas well.
+     The 62 contracts are worked out by the formula below (oilContracts):
+       pay      starts at $1.2M/hr and grows 12% per contract
+       payback  the wells a contract needs cost about 25h of its pay at
+                first, rising to 150h by the last one
+       time     4 minutes for the first, up to 8 hours for the last
+     All 62 together pay about $11B/hr (the PDF says $13B).
+     ------------------------------------------------------------------ */
+  oil: {
+    price: 64e6,
+    startWells: { oil: 0, gas: 1 },
+    wells: {
+      oil: { name: 'Oil well', price: 180e6, perDay: 1_184,   unit: 'bbl', icon: 'barrel' },
+      gas: { name: 'Gas well', price: 64e6,  perDay: 215_000, unit: 'm³',  icon: 'flame' },
+    },
+    // Drilling n wells takes drillMinutes × (1 + log2 n): 20 min for one,
+    // about 2.5h for 100, about 6.5h for 500,000. One order at a time.
+    drillMinutes: 20,
+    contracts: { count: 62, pay1: 1.2e6, growth: 1.12, payback1: 25, paybackLast: 150, minutes1: 4, minutesLast: 480 },
+    // Made-up customers (the list repeats with "II", "III"…).
+    customers: ['Northwind Power', 'Bluewater Utilities', 'Coastal Grid Co.', 'Ironridge Steelworks', 'Meridian Chemicals',
+      'Harbor City Gas', 'Summit Refining', 'Polar Freight Lines', 'Redstone Cement', 'Silverline Energy Trading',
+      'Eastgate Fertilizers', 'Atlas Plastics', 'Greenfield Heating', 'Orion Shipping', 'Crescent Airports Fuel',
+      'Highland Glassworks', 'Pacific Rail Freight', 'Union Power Exchange', 'Sterling Aluminium', 'Global Energy Holdings'],
+  },
+
+  /* ------------------------------------------------------------------
+     AIRLINE ($13B). Buy a domestic licence for a region, buy planes, and
+     launch flights between the region's real airports. A launch takes
+     the planes for good and runs a timer; after that the flight earns
+     every hour. Launch all 112 domestic flights to unlock the
+     International licence ($82.8B) and 21 long-haul flights between
+     the regions' main hubs.
+     Flight numbers come from the real distance between the airports:
+       plane size  under 1,200 km small, 3,000 medium, 6,000 large, else XL
+       planes      2 + 1 per 800 km (2…10); long-haul 3 + 1 per 2,500 km (4…10)
+       launch fee  10% of the planes' price
+       income      planes + fee pay back in 40h (long-haul 50h)
+       launch time 1h + 1h per 1,500 km (long-haul 4h + 1h per 2,000 km)
+     Fleet maintenance at least every 48h, or flights stop earning.
+     It costs 0.5% of what the fleet is worth.
+     ------------------------------------------------------------------ */
+  airline: {
+    price: 13e9,
+    startPlanes: { S: 1 },
+    serviceHours: 48,
+    serviceShare: 0.005,
+    payback: 40, paybackIntl: 50,
+    feeShare: 0.10,
+    intlLicence: 82.8e9,
+    planes: [
+      { size: 'S', name: 'Embraer ERJ 145', sizeName: 'Small',       price: 90e6,   wiki: 'Embraer_ERJ_family' },
+      { size: 'M', name: 'Boeing 737-700',  sizeName: 'Medium',      price: 270e6,  wiki: 'Boeing_737_Next_Generation' },
+      { size: 'L', name: 'Airbus A330-900', sizeName: 'Large',       price: 900e6,  wiki: 'Airbus_A330neo' },
+      { size: 'XL', name: 'Boeing 747-8',   sizeName: 'Extra large', price: 1.26e9, wiki: 'Boeing_747-8' },
+    ],
+    // Each region: licence price and its airports (IATA code, city,
+    // position for working out distances, Wikipedia article for a photo)
+    // Where an airport's Wikipedia picture is only its logo, the city's
+    // article is used instead (a skyline photo).
+    regions: [
+      { id: 'na', name: 'North America', licence: 4e9, airports: [
+        ['LAX', 'Los Angeles', 33.94, -118.41, 'Los_Angeles'],
+        ['JFK', 'New York', 40.64, -73.78, 'John_F._Kennedy_International_Airport'],
+        ['ORD', 'Chicago', 41.97, -87.91, "O'Hare_International_Airport"],
+        ['ATL', 'Atlanta', 33.64, -84.43, 'Hartsfield–Jackson_Atlanta_International_Airport'],
+        ['DFW', 'Dallas', 32.90, -97.04, 'Dallas_Fort_Worth_International_Airport'],
+        ['SFO', 'San Francisco', 37.62, -122.38, 'San_Francisco_International_Airport'],
+        ['YYZ', 'Toronto', 43.68, -79.63, 'Toronto_Pearson_International_Airport'],
+        ['MEX', 'Mexico City', 19.44, -99.07, 'Mexico_City']] },
+      { id: 'eu', name: 'Europe', licence: 3e9, airports: [
+        ['LHR', 'London', 51.47, -0.45, 'Heathrow_Airport'],
+        ['CDG', 'Paris', 49.01, 2.55, 'Paris'],
+        ['FRA', 'Frankfurt', 50.03, 8.57, 'Frankfurt'],
+        ['AMS', 'Amsterdam', 52.31, 4.76, 'Amsterdam'],
+        ['MAD', 'Madrid', 40.47, -3.56, 'Madrid'],
+        ['FCO', 'Rome', 41.80, 12.25, 'Rome_Fiumicino_Airport'],
+        ['IST', 'Istanbul', 41.26, 28.74, 'Istanbul_Airport']] },
+      { id: 'as', name: 'Asia', licence: 2.5e9, airports: [
+        ['HND', 'Tokyo', 35.55, 139.78, 'Haneda_Airport'],
+        ['PEK', 'Beijing', 40.08, 116.58, 'Beijing_Capital_International_Airport'],
+        ['PVG', 'Shanghai', 31.14, 121.81, 'Shanghai_Pudong_International_Airport'],
+        ['HKG', 'Hong Kong', 22.31, 113.91, 'Hong_Kong_Island'],
+        ['SIN', 'Singapore', 1.36, 103.99, 'Marina_Bay,_Singapore'],
+        ['DEL', 'Delhi', 28.56, 77.10, 'Indira_Gandhi_International_Airport'],
+        ['BOM', 'Mumbai', 19.09, 72.87, 'Chhatrapati_Shivaji_Maharaj_International_Airport']] },
+      { id: 'sa', name: 'South America', licence: 900e6, airports: [
+        ['GRU', 'São Paulo', -23.43, -46.47, 'São_Paulo/Guarulhos_International_Airport'],
+        ['GIG', 'Rio de Janeiro', -22.81, -43.25, 'Rio_de_Janeiro/Galeão_International_Airport'],
+        ['EZE', 'Buenos Aires', -34.82, -58.54, 'Ministro_Pistarini_International_Airport'],
+        ['SCL', 'Santiago', -33.39, -70.79, 'Arturo_Merino_Benítez_International_Airport'],
+        ['LIM', 'Lima', -12.02, -77.11, 'Lima'],
+        ['BOG', 'Bogotá', 4.70, -74.15, 'El_Dorado_International_Airport']] },
+      { id: 'af', name: 'Africa', licence: 300e6, airports: [
+        ['JNB', 'Johannesburg', -26.14, 28.24, 'O._R._Tambo_International_Airport'],
+        ['CAI', 'Cairo', 30.12, 31.41, 'Cairo_International_Airport'],
+        ['LOS', 'Lagos', 6.58, 3.32, 'Lagos'],
+        ['NBO', 'Nairobi', -1.32, 36.93, 'Jomo_Kenyatta_International_Airport'],
+        ['ADD', 'Addis Ababa', 8.98, 38.80, 'Addis_Ababa_Bole_International_Airport'],
+        ['CMN', 'Casablanca', 33.37, -7.59, 'Mohammed_V_International_Airport']] },
+      { id: 'me', name: 'Middle East', licence: 600e6, airports: [
+        ['DXB', 'Dubai', 25.25, 55.36, 'Dubai'],
+        ['DOH', 'Doha', 25.27, 51.61, 'Hamad_International_Airport'],
+        ['RUH', 'Riyadh', 24.96, 46.70, 'King_Khalid_International_Airport'],
+        ['TLV', 'Tel Aviv', 32.01, 34.89, 'Ben_Gurion_Airport']] },
+      { id: 'oc', name: 'Australia & Oceania', licence: 500e6, airports: [
+        ['SYD', 'Sydney', -33.94, 151.18, 'Sydney_Airport'],
+        ['MEL', 'Melbourne', -37.67, 144.84, 'Melbourne_Airport'],
+        ['BNE', 'Brisbane', -27.38, 153.12, 'Brisbane'],
+        ['AKL', 'Auckland', -37.01, 174.79, 'Auckland_Airport']] },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     STARS — the premium currency. Earned from milestones (below), never
+     bought. Spend them to finish a timer right away or to boost income.
+     Boosts stack: two +50% boosts on a company = +100%.
+     A company boost is big and long; an all-business boost is smaller
+     and shorter, but it covers every company.
+     ------------------------------------------------------------------ */
+  stars: {
+    devStars: 100_000,           // the developer test game gets plenty
+    minutesPerStar: 10,          // "finish now" costs 1 star per 10 minutes left
+    companyBoosts: [
+      { id: 'c1', pct: 0.5, hours: 4,  stars: 10 },
+      { id: 'c2', pct: 1.0, hours: 8,  stars: 25 },
+      { id: 'c3', pct: 2.0, hours: 24, stars: 70 },
+    ],
+    globalBoosts: [
+      { id: 'g1', pct: 0.10, hours: 1, stars: 15 },
+      { id: 'g2', pct: 0.25, hours: 3, stars: 45 },
+    ],
+    /* Milestones: each line is a ladder; every step pays its stars once.
+       measure (worked out in economy.js → MEASURES) is compared with
+       each step's goal. */
+    milestones: [
+      { id: 'networth',  icon: 'coins',    name: 'Net worth',            money: true,
+        steps: [[1e5, 5], [1e6, 10], [1e7, 15], [1e8, 20], [1e9, 30], [1e10, 40], [1e11, 50], [1e12, 75], [1e13, 100]] },
+      { id: 'companies', icon: 'briefcase', name: 'Companies owned',
+        steps: [[1, 5], [3, 5], [5, 10], [10, 20], [25, 40]] },
+      { id: 'shoplevel', icon: 'store',    name: 'Highest shop level',
+        steps: [[5, 5], [10, 15]] },
+      { id: 'factory',   icon: 'factory',  name: 'Highest factory stage',
+        steps: [[10, 5], [20, 15], [35, 25], [50, 50]] },
+      { id: 'vehicles',  icon: 'taxi',     name: 'Vehicles on the road',
+        steps: [[10, 5], [50, 10], [100, 20], [250, 40], [500, 60]] },
+      { id: 'buildings', icon: 'crane',    name: 'Buildings sold',
+        steps: [[1, 5], [10, 10], [50, 20], [200, 40]] },
+      { id: 'cars',      icon: 'key',      name: 'Used cars sold',
+        steps: [[1, 5], [25, 15], [100, 30], [500, 50]] },
+      { id: 'projects',  icon: 'laptop',   name: 'IT projects delivered',
+        steps: [[1, 5], [25, 15], [100, 30], [500, 50]] },
+      { id: 'banklevel', icon: 'bank',     name: 'Highest bank level',
+        steps: [[5, 10], [15, 20], [25, 40], [35, 80]] },
+      { id: 'contracts', icon: 'droplet',  name: 'Oil & gas contracts',
+        steps: [[1, 5], [10, 15], [30, 30], [62, 80]] },
+      { id: 'flights',   icon: 'plane',    name: 'Flights launched',
+        steps: [[1, 10], [25, 20], [112, 60], [133, 100]] },
+      { id: 'mergers',   icon: 'merge',    name: 'Mergers completed',
+        steps: [[1, 50], [2, 75], [3, 100]] },
+      { id: 'items',     icon: 'gem',      name: 'Items owned',
+        steps: [[1, 5], [5, 10], [20, 20], [50, 40]] },
+      { id: 'taxes',     icon: 'receipt',  name: 'Tax bills paid',
+        steps: [[10, 10], [50, 20], [200, 40]] },
+    ],
+  },
+
+  badges: [
+    { id: 'first',    icon: 'key',      name: 'Open for business', desc: 'Own your first company' },
+    { id: 'million',  icon: 'coins',    name: 'Rich',              desc: 'Net worth of $1 million' },
+    { id: 'billion',  icon: 'coins',    name: 'Billionaire',       desc: 'Net worth of $1 billion' },
+    { id: 'trillion', icon: 'crown',    name: 'Trillionaire',      desc: 'Net worth of $1 trillion' },
+    { id: 'fleet50',  icon: 'taxi',     name: 'Fleet owner',       desc: '50 vehicles on the road at once' },
+    { id: 'maxed',    icon: 'trophy',   name: 'Top of the line',   desc: 'Any shop or factory at max level' },
+    { id: 'taxes',    icon: 'receipt',  name: 'Model citizen',     desc: 'Pay your taxes 10 times' },
+    { id: 'slots10',  icon: 'grid',     name: 'Conglomerate',      desc: 'Own 10 companies at once' },
+    { id: 'merger',   icon: 'merge',    name: 'Deal maker',        desc: 'Complete a merger' },
+    { id: 'allmerge', icon: 'crown',    name: 'Empire',            desc: 'Own a Clothing brand, Space agency and Holding company' },
+    { id: 'garage',   icon: 'car',      name: 'Car collector',     desc: '10 cars in your garage' },
+    { id: 'jetset',   icon: 'plane',    name: 'Jet set',           desc: 'Own a private aircraft and a yacht' },
+    { id: 'art',      icon: 'image',    name: 'Patron of the arts', desc: '10 paintings in your collection' },
+  ],
+};
+
+// Lets test tools (Node or macOS jsc) load this file too.
+if (typeof module !== 'undefined') module.exports = GameData;

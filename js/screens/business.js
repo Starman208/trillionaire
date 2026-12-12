@@ -1,0 +1,311 @@
+/* =====================================================================
+   screens/business.js — THE BUSINESS TAB
+   ---------------------------------------------------------------------
+   business    the tab's home: total income, buttons, your companies
+   start       "Choose a business" grid
+   variants    pick a shop/factory size before opening
+   company     a company's own screen (hands over to the screen for its
+               mechanic: screens/leveled.js or screens/fleet.js)
+   taxes       what you owe and when it's due
+   Plus the "Business slots" sheet.
+   ===================================================================== */
+
+(() => {
+  const E = Economy, D = E.D, HOUR = E.HOUR;
+
+  // Mechanic screens register themselves here (see screens/leveled.js).
+  window.CompanyScreens = {};
+
+  /* ---------- Warning banner for taxes ---------- */
+  function taxBanner(s, t) {
+    const frozen = s.companies.filter(c => E.isFrozen(c, t));
+    if (frozen.length) {
+      return `<button class="banner red" data-act="open" data-to="taxes">${Icon('alert')}
+        <div class="grow"><b>${frozen.length} ${frozen.length > 1 ? 'companies are' : 'company is'} not earning</b>Tax is overdue. Tap to pay.</div>${Icon('chevron-right')}</button>`;
+    }
+    const due = E.closestTaxDue(s);
+    if (due - t < D.taxWarnHours * HOUR) {
+      return `<button class="banner" data-act="open" data-to="taxes">${Icon('receipt')}
+        <div class="grow"><b>Tax due in <span data-live="b:due">${Fmt.time((due - t) / 1000)}</span></b>Pay before then or income stops.</div>${Icon('chevron-right')}</button>`;
+    }
+    return '';
+  }
+
+  /* ---------- Home of the Business tab ---------- */
+  UI.screen('business', {
+    title: 'Business',
+    big: true,
+    render(p, s, t) {
+      const list = s.companies.length
+        ? `<div class="list">${s.companies.map(c => View.companyRow(c, t)).join('')}</div>`
+        : `<div class="card empty">${Icon('briefcase', 36)}<div>No companies yet.<br>Start with a shop: you have ${Fmt.money(s.cash)}.</div></div>`;
+      return `${taxBanner(s, t)}
+        <div class="card">
+          <div class="big-money green" data-live="h:income">${Fmt.money(E.totalIncomePerHr(s, t))}</div>
+          <div class="big-label">Total income per hour</div>
+          ${E.totalCostPerHr(s, t) ? `<div class="kv" style="padding-bottom:0"><span class="k">Wages</span><span class="v red" data-live="h:wages">−${Fmt.perHr(E.totalCostPerHr(s, t))}</span></div>` : ''}
+        </div>
+        <div class="btns">
+          <button class="btn primary" data-act="open" data-to="start">${Icon('plus', 18)} Start a business</button>
+          <button class="btn" data-act="open" data-to="mergers">${Icon('merge', 18)} Mergers</button>
+        </div>
+        <div class="section"><h3>My companies</h3>
+          <button class="pill blue" data-act="slots">${Icon('grid', 12)} ${s.companies.length}/${E.slotsTotal(s)} slots</button></div>
+        ${list}`;
+    },
+    live(p, s, t) {
+      const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'b:due': Fmt.time((E.closestTaxDue(s) - t) / 1000) };
+      return View.companyRowLive(s, t, out);
+    },
+    actions: { slots: () => openSlots() },
+  });
+
+  /* ---------- Business slots sheet ---------- */
+  function openSlots() {
+    UI.sheet({
+      render(p, s) {
+        const total = E.slotsTotal(s), price = E.nextSlotPrice(s);
+        const upcoming = D.slotPrices.slice(s.slotsBought, s.slotsBought + 4)
+          .map((pr, i) => View.kv(`Slot ${total + i + 1}`, Fmt.money(pr))).join('');
+        return `<div class="center"><div class="badge-ic lg">${Icon('grid', 28)}</div>
+            <h2>Business slots</h2>
+            <p>Every company takes one slot. You're using ${s.companies.length} of ${total}.</p></div>
+          ${price === null ? '<p class="center">You own every slot there is.</p>' : `
+          <div class="card tight">${upcoming}</div>
+          <button class="btn primary" data-act="buy" data-dis="sl:no">Buy slot ${total + 1} · ${Fmt.money(price)}</button>`}
+          <button class="btn" data-act="close-sheet">Done</button>`;
+      },
+      live: (p, s) => ({ 'sl:no': E.nextSlotPrice(s) === null || s.cash < E.nextSlotPrice(s) }),
+      actions: {
+        buy: () => {
+          const s = UI.state();
+          if (E.buySlot(s)) UI.toast('grid', 'New slot unlocked', `You can now own ${E.slotsTotal(s)} companies`);
+          return 'keep';
+        },
+      },
+    });
+  }
+  window.openSlots = openSlots;
+
+  /* ---------- Choose a business ---------- */
+  UI.screen('start', {
+    title: 'Start a business',
+    render(p, s) {
+      const tiles = D.businessTypes.filter(ty => !ty.merger).map(ty => {
+        const soon = ty.mechanic === 'soon';
+        return `<button class="tile" data-act="pick" data-arg="${ty.id}" ${soon ? 'disabled' : ''}>
+          ${View.typeIcon(ty.id)}
+          <div><div class="name">${ty.name}</div>
+          <div class="sub">${soon ? 'Coming soon' : 'From ' + Fmt.money(ty.from)}</div></div>
+        </button>`;
+      }).join('');
+      return `<p class="hint">You have ${E.slotsFree(s)} free slot${E.slotsFree(s) === 1 ? '' : 's'}. You can own the same kind of business more than once.</p>
+        <div class="tiles">${tiles}</div>`;
+    },
+    actions: {
+      pick(typeId) {
+        const s = UI.state(), ty = E.type(typeId);
+        if (E.slotsFree(s) <= 0) return noSlot();
+        if (D.leveled[typeId]) return UI.open('variants', { type: typeId });
+        openConfirmStart(typeId, null);
+      },
+    },
+  });
+
+  function noSlot() {
+    const s = UI.state();
+    UI.confirm({
+      icon: 'grid', title: 'No free slot',
+      body: `All ${E.slotsTotal(s)} company slots are in use. Buy another slot to open a new company.`,
+      ok: 'See slots', onOk: () => setTimeout(openSlots),
+    });
+  }
+
+  /* ---------- Pick a size (Shop / Factory) ---------- */
+  UI.screen('variants', {
+    title: p => 'Choose a ' + E.type(p.type).name.toLowerCase(),
+    render(p, s) {
+      const L = E.mechanics.leveled;
+      const cards = D.leveled[p.type].variants.map(v => `
+        <div class="card">
+          <div class="item" style="padding:0 0 10px">${View.typeIcon(p.type)}
+            <div class="grow"><div class="name">${v.name}</div>
+            <div class="sub">${v.maxLevel} ${D.leveled[p.type].stageWord.toLowerCase()}s</div></div></div>
+          ${View.kv('Income at start', `<span class="green">${Fmt.perHr(v.income1)}</span>`)}
+          ${View.kv('Income at max', `<span class="green">${Fmt.perHr(v.incomeMax)}</span>`)}
+          ${View.kv('Pays for itself in', Fmt.time(v.price / v.income1 * 3600))}
+          <button class="btn primary" data-act="buy" data-arg="${v.id}" data-dis="v:${v.id}">Open for ${Fmt.money(v.price)}</button>
+        </div>`).join('');
+      return cards;
+    },
+    live(p, s) {
+      const out = {};
+      D.leveled[p.type].variants.forEach(v => { out['v:' + v.id] = E.canStart(s, p.type, v.id) !== 'ok'; });
+      return out;
+    },
+    actions: { buy: (variantId, el, p) => startNow(p.type, variantId) },
+  });
+
+  // What each kind of business says before you open it.
+  function intro(typeId) {
+    const f = D.fleet[typeId];
+    if (f) return {
+      text: `Comes with ${f.startCapacity} parking places. Buy ${f.vehicleWord}s to start earning; each one wears out after a while and must be replaced.`,
+      rows: View.kv('Places to start', f.startCapacity) + View.kv(`Cheapest ${f.vehicleWord}`, Fmt.money(Math.min(...f.models.map(m => m.price)))),
+    };
+    if (typeId === 'construction') {
+      const h = D.construction.buildings[0];
+      return {
+        text: 'Buy materials and hire builders, put up buildings, then sell them. Any number can go up at once; bigger buildings unlock as you finish smaller ones.',
+        rows: View.kv('First building', `${h.name}, ${h.hours}h`) + View.kv('Sells for', Fmt.money(h.sale)),
+      };
+    }
+    if (typeId === 'dealership') {
+      const k = D.dealership;
+      return {
+        text: 'Buy used cars, inspect their parts, repair what pays off, and sell them from your showroom. Asking prices are based on the worst case, so a car is never worth less than you paid.',
+        rows: View.kv('Service bay / showroom', `${k.bay.start} / ${k.showroom.start} cars`) + View.kv('A listed car sells in', `${k.sellMinutes} min`),
+      };
+    }
+    if (typeId === 'it') {
+      const k = D.it;
+      return {
+        text: 'Hire developers, designers, testers and team leads, then put teams on projects that pay when they are done. Wages are paid every hour, busy or not: keep your team working.',
+        rows: View.kv('Desks to start', k.seatsStart) + View.kv('First project pays', Fmt.money(k.projects[0].pay)),
+      };
+    }
+    if (typeId === 'bank') {
+      const k = D.bank;
+      return {
+        text: 'Savers fill your vault; you earn on the gap between your loan rate and deposit rate. A wider gap earns more but fills the vault slower.',
+        rows: View.kv('Vault at level 1', Fmt.money(k.vault1)) + View.kv('Levels', k.levels),
+      };
+    }
+    if (typeId === 'oil') {
+      const k = D.oil;
+      return {
+        text: 'Drill oil and gas wells, then sign supply contracts one after another. Each contract needs a minimum daily production and, once concluded, pays every hour for good.',
+        rows: View.kv('Comes with', '1 gas well') + View.kv('First contract pays', Fmt.perHr(k.contracts.pay1)),
+      };
+    }
+    if (typeId === 'airline') {
+      const k = D.airline;
+      return {
+        text: 'Buy a licence for a region, buy planes and launch flights between real airports. Each flight earns every hour once launched. Service the fleet every 48 hours or flights stop earning.',
+        rows: View.kv('Comes with', '1 small plane') + View.kv('Cheapest licence', Fmt.money(Math.min(...k.regions.map(r => r.licence)))),
+      };
+    }
+    return { text: '', rows: '' };
+  }
+
+  function openConfirmStart(typeId, variantId) {
+    const ty = E.type(typeId), price = E.startPrice(typeId, variantId), info = intro(typeId);
+    UI.sheet({
+      render: () => `<div class="center">${View.typeIcon(typeId, 28, 'lg')}
+          <h2>${ty.name}</h2><p>${info.text}</p></div>
+        <div class="card tight">${View.kv('Price', Fmt.money(price))}${info.rows}</div>
+        <button class="btn primary" data-act="go" data-dis="st:no">Open for ${Fmt.money(price)}</button>
+        <button class="btn" data-act="close-sheet">Cancel</button>`,
+      live: (p, s) => ({ 'st:no': E.canStart(s, typeId, variantId) !== 'ok' }),
+      actions: { go: () => startNow(typeId, variantId) },
+    });
+  }
+
+  function startNow(typeId, variantId) {
+    const s = UI.state();
+    const why = E.canStart(s, typeId, variantId);
+    if (why === 'no-slot') return noSlot();
+    const c = E.startCompany(s, typeId, variantId, UI.now());
+    if (!c) return UI.toast('alert', 'Not enough cash', '', true);
+    UI.toast(E.type(typeId).icon, `${c.name} is open`, 'Welcome to the family');
+    // Go straight to the new company's screen.
+    UI.openIn('business', 'company', { uid: c.uid });
+  }
+
+  /* ---------- A company's own screen ---------- */
+  UI.screen('company', {
+    valid: (p, s) => !!E.byUid(s, p.uid),
+    title: (p, s) => E.byUid(s, p.uid).name,
+    render(p, s, t) {
+      const c = E.byUid(s, p.uid);
+      return CompanyScreens[E.type(c.type).mechanic].render(c, s, t);
+    },
+    live(p, s, t) {
+      const c = E.byUid(s, p.uid);
+      if (!c) return {};
+      return Object.assign({ 'c:income': Fmt.perHr(E.incomePerHr(c, t, s)) },
+        CompanyScreens[E.type(c.type).mechanic].live(c, s, t));
+    },
+    // A tap is handed to the actions of this company's own mechanic,
+    // which receive the company itself as the first argument.
+    get actions() {
+      const s = UI.state(), all = {};
+      for (const m of Object.values(CompanyScreens)) {
+        for (const k of Object.keys(m.actions || {})) {
+          all[k] = (arg, el, p) => {
+            const c = E.byUid(s, p.uid);
+            const fn = c && CompanyScreens[E.type(c.type).mechanic].actions[k];
+            return fn ? fn(c, arg, el, p) : undefined;
+          };
+        }
+      }
+      all['close-co'] = arg => View.askClose(Number(arg));
+      all['pay-tax-here'] = arg => View.payTaxHere(Number(arg));
+      all['boost-co'] = arg => View.openBoost(Number(arg));
+      all['rush-co'] = arg => View.openRush(Number(arg));
+      return all;
+    },
+  });
+
+  /* ---------- Taxes ---------- */
+  UI.screen('taxes', {
+    title: 'Taxes',
+    render(p, s, t) {
+      const owing = s.companies.filter(c => c.taxDebt > 0).sort((a, b) => E.taxDueAt(a) - E.taxDueAt(b));
+      const rows = owing.map(c => {
+        const frozen = E.isFrozen(c, t);
+        return `<div class="card tight">
+          <div class="item" style="padding:0 0 8px">${View.typeIcon(c.type)}<div class="grow"><div class="name">${c.name}</div>
+            <div class="sub">${frozen ? '<span class="pill red">Not earning</span>' : `Rate ${Fmt.pct(E.taxRate(E.incomePerHr(c, t)))}`}</div></div></div>
+          ${View.kv('To pay', Fmt.money(c.taxDebt), 'tx:' + c.uid)}
+          ${View.kv('Payment term', frozen ? '<span class="red">Overdue</span>' : Fmt.time((E.taxDueAt(c) - t) / 1000), frozen ? null : 'td:' + c.uid)}
+          <button class="btn small" style="margin-top:6px;width:100%" data-act="pay" data-arg="${c.uid}">Pay ${c.name}</button>
+        </div>`;
+      }).join('');
+      const due = E.closestTaxDue(s);
+      return `<div class="card">
+          <div class="big-money" data-live="t:debt">${Fmt.money(E.totalTaxDebt(s))}</div>
+          <div class="big-label">Tax debt</div>
+          <div style="margin-top:12px">${View.kv('Closest payment', due === Infinity ? '—' : Fmt.time((due - t) / 1000), 't:due')}</div>
+          <button class="btn primary" style="margin-top:8px" data-act="payall" data-dis="t:none">${Icon('receipt', 18)} Pay all taxes</button>
+        </div>
+        <p class="hint">Each company owes tax on what it earns. Pay at least every ${D.taxDeadlineHours} hours. If you don't, a company with unpaid tax stops earning until you pay.</p>
+        ${owing.length ? View.section('Businesses') + rows : `<div class="card empty">${Icon('check', 32)}<div>All paid up.</div></div>`}
+        ${View.section('Tax rates')}
+        <div class="card tight">${D.taxRates.map((b, i) => View.kv(
+          i === 0 ? `Up to ${Fmt.money(b.upToPerHour, true)}/hr` : b.upToPerHour === Infinity ? `Over ${Fmt.money(D.taxRates[i - 1].upToPerHour, true)}/hr` : `Up to ${Fmt.money(b.upToPerHour, true)}/hr`,
+          Fmt.pct(b.rate))).join('')}</div>
+        <p class="hint">The rate depends on each company's own hourly income.</p>`;
+    },
+    live(p, s, t) {
+      const out = { 't:debt': Fmt.money(E.totalTaxDebt(s)), 't:none': E.totalTaxDebt(s) <= 0 };
+      const due = E.closestTaxDue(s);
+      out['t:due'] = due === Infinity ? '—' : due <= t ? 'Overdue' : Fmt.time((due - t) / 1000);
+      for (const c of s.companies) {
+        out['tx:' + c.uid] = Fmt.money(c.taxDebt);
+        out['td:' + c.uid] = Fmt.time((E.taxDueAt(c) - t) / 1000);
+      }
+      return out;
+    },
+    actions: {
+      pay: uid => View.payTaxHere(Number(uid)),
+      payall() {
+        const s = UI.state(), owed = s.companies.filter(c => c.taxDebt > 0).length;
+        const paid = E.payAllTaxes(s, UI.now());
+        if (paid === owed) UI.toast('receipt', 'All taxes paid', 'The 72-hour clock starts again');
+        else if (paid) UI.toast('receipt', `Paid ${paid} of ${owed}`, 'Not enough cash for the rest', true);
+        else UI.toast('alert', 'Not enough cash', '', true);
+      },
+    },
+  });
+})();

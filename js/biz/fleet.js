@@ -1,0 +1,170 @@
+/* =====================================================================
+   biz/fleet.js — RULES FOR TAXI AND SHIPPING COMPANIES
+   ---------------------------------------------------------------------
+   The company has parking places ("capacity"). You buy vehicles to fill
+   them. Each vehicle earns a fixed amount per hour until its lifespan
+   runs out; then it's "worn out", earns nothing, and still takes up its
+   place until you replace it (pay its price again) or scrap it.
+
+   Vehicles bought together are stored as one "batch" so that 500 taxis
+   don't mean 500 separate timers:
+     { model: 'corolla', n: 20, boughtAt: <time>, endsAt: <time> }
+   ===================================================================== */
+
+(() => {
+  const E = (typeof Economy !== 'undefined') ? Economy : require('../economy.js');
+  const D = E.D;
+  const HOUR = E.HOUR;
+
+  const cfg = c => D.fleet[c.type];
+  const model = (typeId, modelId) => D.fleet[typeId].models.find(m => m.id === modelId);
+
+  // Lifespan of a model in hours. Trucks: km ÷ km driven per hour.
+  function lifeHours(typeId, m) {
+    if (m.lifeHr) return m.lifeHr;
+    return m.lifeKm / D.fleet[typeId].kmPerHour[m.cls];
+  }
+
+  const isActive = (b, t) => b.endsAt > t;
+  const used = c => c.batches.reduce((a, b) => a + b.n, 0);
+  const free = c => c.capacity - used(c);
+  const activeCount = (c, t, cls) => c.batches
+    .filter(b => isActive(b, t) && (!cls || model(c.type, b.model).cls === cls))
+    .reduce((a, b) => a + b.n, 0);
+  const wornCount = (c, t) => c.batches.filter(b => !isActive(b, t)).reduce((a, b) => a + b.n, 0);
+
+  // Fleet health: how much life is left on average (worn out = 0%).
+  function health(c, t) {
+    let sum = 0, n = 0;
+    for (const b of c.batches) {
+      const life = b.endsAt - b.boughtAt;
+      sum += b.n * Math.max(0, (b.endsAt - t) / life);
+      n += b.n;
+    }
+    return n ? sum / n : 1;
+  }
+
+  // Everything a model returns over its life, as a multiple of its price
+  // (2.0 = it earns back twice what it cost). Shown on the buy screen.
+  const lifetimeReturn = (typeId, m) => m.incomeHr * lifeHours(typeId, m) / m.price;
+
+  function buy(s, c, modelId, n, now) {
+    const m = model(c.type, modelId);
+    n = Math.floor(n);
+    if (!m || n < 1 || n > free(c) || s.cash < m.price * n) return false;
+    s.cash -= m.price * n;
+    const endsAt = now + lifeHours(c.type, m) * HOUR;
+    // Same model bought at the same moment → join the batch.
+    const same = c.batches.find(b => b.model === modelId && b.boughtAt === now);
+    if (same) same.n += n;
+    else c.batches.push({ model: modelId, n, boughtAt: now, endsAt });
+    return true;
+  }
+
+  // Most of a model you can afford and park right now.
+  const maxBuyable = (s, c, modelId) =>
+    Math.max(0, Math.min(free(c), Math.floor(s.cash / model(c.type, modelId).price)));
+
+  const replaceCost = (c, b) => model(c.type, b.model).price * b.n;
+
+  // Replace a worn-out batch with brand-new vehicles of the same model.
+  function replace(s, c, index, now) {
+    const b = c.batches[index];
+    if (!b || isActive(b, now) || s.cash < replaceCost(c, b)) return false;
+    s.cash -= replaceCost(c, b);
+    b.boughtAt = now;
+    b.endsAt = now + lifeHours(c.type, model(c.type, b.model)) * HOUR;
+    return true;
+  }
+
+  // Replace every worn-out batch you can afford, cheapest first.
+  function replaceAll(s, c, now) {
+    const worn = c.batches.map((b, i) => i).filter(i => !isActive(c.batches[i], now))
+      .sort((i, j) => replaceCost(c, c.batches[i]) - replaceCost(c, c.batches[j]));
+    let done = 0;
+    for (const i of worn) if (replace(s, c, i, now)) done++;
+    return done;
+  }
+
+  // Scrap a worn-out batch (frees its places, no money back).
+  function scrap(s, c, index, now) {
+    const b = c.batches[index];
+    if (!b || isActive(b, now)) return false;
+    c.batches.splice(index, 1);
+    return true;
+  }
+
+  // Buy an expansion pack (+5 / +10 / +20 places). The places take a
+  // while to build (pack.minutes) and only one expansion runs at a time.
+  function canExpand(s, c, packIndex) {
+    const p = cfg(c).packs[packIndex];
+    return !!p && !c.expandUntil && c.capacity + p.add <= cfg(c).maxCapacity && s.cash >= p.price;
+  }
+  function expand(s, c, packIndex, now) {
+    if (!canExpand(s, c, packIndex)) return false;
+    const p = cfg(c).packs[packIndex];
+    s.cash -= p.price;
+    c.invested += p.price;
+    c.expandAdd = p.add;
+    c.expandUntil = now + p.minutes * 60e3;
+    return true;
+  }
+
+  E.register('fleet', {
+    create(typeId) {
+      const f = D.fleet[typeId];
+      return {
+        price: f.price,
+        baseName: E.type(typeId).name,
+        fields: { capacity: f.startCapacity, batches: [], expandUntil: 0, expandAdd: 0 },
+      };
+    },
+    incomePerHr(c, t) {
+      let sum = 0;
+      for (const b of c.batches) if (isActive(b, t)) sum += b.n * model(c.type, b.model).incomeHr;
+      return sum;
+    },
+    nextEvent(c, t) {
+      let next = Infinity;
+      for (const b of c.batches) if (b.endsAt > t && b.endsAt < next) next = b.endsAt;
+      if (c.expandUntil > t && c.expandUntil < next) next = c.expandUntil;
+      return next;
+    },
+    applyEvents(c, t, report) {
+      if (c.expandUntil && c.expandUntil <= t) {
+        c.capacity += c.expandAdd;
+        report.events.push({ uid: c.uid, icon: 'parking', text: `${c.name}: +${c.expandAdd} places ready`, sub: `Capacity ${c.capacity}` });
+        c.expandUntil = 0; c.expandAdd = 0;
+      }
+      for (const b of c.batches) {
+        if (b.endsAt === t) {
+          const m = model(c.type, b.model);
+          const word = cfg(c).vehicleWord + (b.n > 1 ? 's' : '');
+          report.events.push({ uid: c.uid, icon: 'wrench', warn: true,
+            text: `${c.name}: ${b.n} ${m.name} ${word} wore out` });
+        }
+      }
+    },
+    // Company + expansions, plus what's left of each vehicle's value.
+    value(c, t) {
+      let v = c.invested;
+      for (const b of c.batches) {
+        if (!isActive(b, t)) continue;
+        const left = (b.endsAt - t) / (b.endsAt - b.boughtAt);
+        v += b.n * model(c.type, b.model).price * left;
+      }
+      return v;
+    },
+
+    // Running timers, for "Finish now" (Stars). See Economy.timers.
+    timers: c => (c.expandUntil ? [{ key: 'exp', label: `+${c.expandAdd} places`, endsAt: c.expandUntil, set: t => { c.expandUntil = t; } }] : []),
+    shift(c, back) {
+      for (const b of c.batches) { b.boughtAt = back(b.boughtAt); b.endsAt = back(b.endsAt); }
+      c.expandUntil = back(c.expandUntil);
+    },
+
+    // Extra helpers the screens use:
+    cfg, model, lifeHours, lifetimeReturn, isActive, used, free, activeCount, wornCount,
+    health, buy, maxBuyable, replaceCost, replace, replaceAll, scrap, canExpand, expand,
+  });
+})();

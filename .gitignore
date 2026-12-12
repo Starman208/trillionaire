@@ -1,0 +1,10 @@
+# Files git should NOT upload to GitHub (the repository is public).
+
+# Screenshots of another game, used only as a reference: they stay on this Mac.
+Reference Images/
+# The original PDF game breakdown: stays on this Mac.
+docs/Full_Game_Breakdown.pdf
+
+# Mac and editor clutter
+.DS_Store
+.claude/settings.local.json

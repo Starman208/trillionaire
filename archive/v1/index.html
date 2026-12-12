@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     index.html — THE SKELETON OF THE PAGE
+     This file only sets up the empty "boxes" (header, content area, tab
+     bar). The actual cards are drawn into #screen by js/ui.js.
+     ===================================================================== -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+
+  <!-- Phone setup: fill the whole screen (including behind the notch)
+       and stop the page from zooming when you double-tap buttons. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+
+  <!-- These make "Add to Home Screen" on iPhone open the game full-screen,
+       like an app, with its own name and icon. -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Trillionaire">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <title>Trillionaire</title>
+  <meta name="claude:search" content="A business tycoon idle game: start with $10K, open businesses up a ladder, upgrade them, merge them into exclusive companies and buy luxury items on the way to a trillion. Dark, phone-first interface with gold money counters and a bottom tab bar. Similar to idle clicker and empire-builder games.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Top bar: your money. Numbers are filled in by ui.js every frame. -->
+  <header id="top">
+    <div class="top-row">
+      <div>
+        <div class="label">Cash</div>
+        <div id="cash" class="cash">$0</div>
+      </div>
+      <div class="networth">
+        <div class="label">Net worth</div>
+        <div id="networth">$0</div>
+      </div>
+    </div>
+    <div class="rate-row">
+      <span id="rate" class="rate">+$0/sec</span>
+      <span id="rate-hr" class="rate-hr">$0/hr</span>
+    </div>
+  </header>
+
+  <!-- Each tab's content gets drawn in here. -->
+  <main id="screen"></main>
+
+  <!-- Bottom tab bar. data-tab tells ui.js which screen to show. -->
+  <nav id="tabs">
+    <button data-tab="empire" class="active"><span>🏢</span>Empire</button>
+    <button data-tab="mergers"><span>🔗</span>Mergers<i id="merge-dot" class="dot" hidden></i></button>
+    <button data-tab="luxury"><span>💎</span>Luxury</button>
+    <button data-tab="profile"><span>🏆</span>Profile<i id="badge-dot" class="dot" hidden></i></button>
+  </nav>
+
+  <!-- Pop-ups (confirmations, "welcome back") and toasts go here. -->
+  <div id="modal-root"></div>
+  <div id="toasts"></div>
+  <canvas id="confetti"></canvas>
+
+  <!-- Order matters: data first, then rules, then screen, then start-up. -->
+  <script src="js/data.js"></script>
+  <script src="js/economy.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

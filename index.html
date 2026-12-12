@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     index.html — THE SKELETON OF THE PAGE (v2)
+     Only empty "boxes": the top bar, the scrolling screen, the tab bar,
+     and layers for pop-up sheets and toasts. Everything inside them is
+     drawn by the files in js/.
+     ===================================================================== -->
+<html lang="en" data-theme="graphite">
+<head>
+  <meta charset="utf-8">
+
+  <!-- Phone setup: fill the whole screen (including behind the notch)
+       and stop the page from zooming when you double-tap buttons. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+
+  <!-- These make "Add to Home Screen" on iPhone open the game full-screen,
+       like an app, with its own name and icon. -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Trillionaire">
+  <meta name="theme-color" content="#0a0a0b">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <title>Trillionaire</title>
+  <meta name="claude:search" content="A business tycoon idle game for iPhone: start with $10K, run shops, factories, taxi fleets and trucking companies with real car and truck models, pay taxes every 72 hours, and grow to a trillion. Dark minimalist interface with themes and flat line icons. Similar to idle tycoon and empire-builder games.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Top bar: back arrow, title, your cash. -->
+  <header id="bar"></header>
+
+  <!-- The current screen is drawn in here. -->
+  <main id="screen"></main>
+
+  <!-- Bottom tab bar (filled in by ui.js). -->
+  <nav id="tabs"></nav>
+
+  <!-- Pop-up sheets and toasts. -->
+  <div id="sheet-root"></div>
+  <div id="toasts"></div>
+
+  <!-- Order matters: numbers → rules → business rules → helpers → screens → start-up. -->
+  <script src="js/data.js"></script>
+  <script src="js/economy.js"></script>
+  <script src="js/biz/leveled.js"></script>
+  <script src="js/biz/fleet.js"></script>
+  <script src="js/biz/construction.js"></script>
+  <script src="js/biz/dealership.js"></script>
+  <script src="js/biz/it.js"></script>
+  <script src="js/biz/bank.js"></script>
+  <script src="js/biz/oil.js"></script>
+  <script src="js/biz/airline.js"></script>
+  <script src="js/biz/clothing.js"></script>
+  <script src="js/biz/programme.js"></script>
+  <script src="js/biz/mergers.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/media.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/screens/common.js"></script>
+  <script src="js/screens/business.js"></script>
+  <script src="js/screens/leveled.js"></script>
+  <script src="js/screens/fleet.js"></script>
+  <script src="js/screens/construction.js"></script>
+  <script src="js/screens/dealership.js"></script>
+  <script src="js/screens/it.js"></script>
+  <script src="js/screens/bank.js"></script>
+  <script src="js/screens/oil.js"></script>
+  <script src="js/screens/airline.js"></script>
+  <script src="js/screens/mergers.js"></script>
+  <script src="js/screens/items.js"></script>
+  <script src="js/screens/stars.js"></script>
+  <script src="js/screens/profile.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

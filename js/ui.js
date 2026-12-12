@@ -1,0 +1,287 @@
+/* =====================================================================
+   ui.js — THE SCREEN MACHINERY
+   ---------------------------------------------------------------------
+   This file doesn't draw any particular screen. It provides the tools
+   every screen uses:
+
+   SCREENS — each screen is defined once with UI.screen(id, {...}):
+       title(p)            text in the top bar
+       big                 true = large title (tab home screens)
+       render(p, s, t)     returns the screen's HTML
+       live(p, s, t)       returns numbers that change every moment
+       actions: { name(arg, el, p) }  what buttons do
+     (p = the screen's parameters, e.g. which company; s = game state;
+      t = the current time)
+
+   STACKS — each bottom tab keeps its own pile of screens. Opening a
+   company pushes its screen on top; the back arrow pops it off.
+
+   LIVE NUMBERS — the screen HTML is only rebuilt after you tap
+   something. Five times a second we just update the text of elements
+   marked with data-live="key" (and data-w="key" for bar widths,
+   data-dis="key" to enable/disable buttons). Rebuilding buttons under a
+   finger makes iPhones lose taps, so we never do that on a timer.
+
+   BUTTONS — write <button data-act="upgrade" data-arg="3">. A tap runs
+   the current screen's actions.upgrade('3', button). Built-in actions:
+       data-act="open" data-to="screenId" (+ data-uid etc.) → push a screen
+       data-act="back"                                      → go back
+   ===================================================================== */
+
+const UI = (() => {
+  let S, saveFn;
+  const screens = {};
+  const TABS = [
+    // Order on the bottom bar (Tushar: Investing first, then Business).
+    // The game still opens on Business.
+    { id: 'investing', label: 'Investing', icon: 'trending-up' },
+    { id: 'business',  label: 'Business',  icon: 'briefcase' },
+    { id: 'items',     label: 'Items',     icon: 'gem' },
+    { id: 'profile',   label: 'Profile',   icon: 'user' },
+  ];
+  const stacks = Object.fromEntries(TABS.map(t => [t.id, [{ id: t.id, p: {} }]]));
+  let tab = 'business';
+  let sheet = null;           // the open bottom sheet, if any
+
+  const $ = id => document.getElementById(id);
+  const now = () => Date.now();
+  const top = () => stacks[tab][stacks[tab].length - 1];
+
+  function screen(id, def) { screens[id] = def; }
+
+  /* ---------- Navigation ---------- */
+  function open(id, p = {}) {
+    top().scroll = $('screen').scrollTop;        // remember where we were
+    stacks[tab].push({ id, p });
+    render(0);
+  }
+  function back() {
+    if (stacks[tab].length > 1) stacks[tab].pop();
+    render(top().scroll || 0);
+  }
+  function goTab(id) {
+    if (id === tab) stacks[id].length = 1;       // tapping the active tab = go to its home
+    else top().scroll = $('screen').scrollTop;
+    tab = id;
+    render(top().scroll || 0);
+  }
+  // Jump to a screen in another tab (e.g. Taxes lives under Profile).
+  function openIn(tabId, id, p = {}) {
+    tab = tabId;
+    stacks[tabId].length = 1;
+    if (id !== tabId) stacks[tabId].push({ id, p });
+    render(0);
+  }
+
+  /* ---------- Drawing ---------- */
+  // scrollTo: number = jump there; undefined = keep current position.
+  function render(scrollTo) {
+    const entry = top(), def = screens[entry.id];
+    // A screen can refuse to show (e.g. the company was closed).
+    if (def.valid && !def.valid(entry.p, S)) { stacks[tab].pop(); return render(0); }
+    const t = now();
+    const depth = stacks[tab].length;
+    const title = typeof def.title === 'function' ? def.title(entry.p, S) : def.title;
+
+    $('bar').innerHTML =
+      (depth > 1 ? `<button class="icon-btn" data-act="back" aria-label="Back">${Icon('arrow-left', 20)}</button>` : '') +
+      `<div class="${depth > 1 ? 'title' : 'title-big'}">${title}</div>` +
+      (S.dev ? `<button class="pill amber" data-act="open-dev">DEV</button>` : '') +
+      `<button class="cash-chip star-chip" data-act="open-stars" aria-label="Stars">${Icon('star', 15)}<span data-live="g:stars">${starsShort()}</span></button>` +
+      `<div class="cash-chip">${Icon('coins', 16)}<span data-live="g:cash">${Fmt.money(S.cash)}</span></div>`;
+
+    const keep = $('screen').scrollTop;
+    $('screen').innerHTML = def.render(entry.p, S, t);
+    $('screen').scrollTop = scrollTo === undefined ? keep : scrollTo;
+
+    $('tabs').innerHTML = TABS.map(x =>
+      `<button data-act="tab" data-arg="${x.id}" class="${x.id === tab ? 'active' : ''}">` +
+      `${Icon(x.icon, 24)}${x.label}<i class="dot" data-show="g:dot-${x.id}" hidden></i></button>`).join('');
+
+    Media.fill($('screen'));
+    if (sheet) renderSheet();
+    refresh();
+  }
+
+  // Values shown on every screen (cash, red dots on tabs).
+  function globalLive(t) {
+    const due = Economy.closestTaxDue(S);
+    return {
+      'g:cash': Fmt.money(S.cash),
+      'g:stars': starsShort(),
+      'g:dot-profile': due - t < Economy.D.taxWarnHours * Economy.HOUR,
+    };
+  }
+
+  // Update the changing numbers without rebuilding anything.
+  function refresh() {
+    const t = now(), entry = top(), def = screens[entry.id];
+    const vals = Object.assign(globalLive(t),
+      def.live ? def.live(entry.p, S, t) : {},
+      sheet && sheet.def.live ? sheet.def.live(sheet.p, S, t) : {});
+    document.querySelectorAll('[data-live]').forEach(el => {
+      const v = vals[el.dataset.live];
+      if (v !== undefined && el.textContent !== String(v)) el.textContent = v;
+    });
+    document.querySelectorAll('[data-w]').forEach(el => {
+      const v = vals[el.dataset.w];
+      if (v !== undefined) el.style.width = Math.max(0, Math.min(100, v * 100)) + '%';
+    });
+    document.querySelectorAll('[data-dis]').forEach(el => {
+      const v = vals[el.dataset.dis];
+      if (v !== undefined) el.disabled = !!v;
+    });
+    document.querySelectorAll('[data-show]').forEach(el => {
+      const v = vals[el.dataset.show];
+      if (v !== undefined) el.hidden = !v;
+    });
+  }
+
+  /* ---------- Bottom sheets (pop-ups) ----------
+     UI.sheet({ render(p,s,t), live?, actions? }, p) opens one.
+     Inside, data-act buttons run the sheet's actions; return 'keep'
+     from an action to leave the sheet open (e.g. a +/- stepper). */
+  function openSheet(def, p = {}) {
+    sheet = { def, p };
+    // The frame slides up once; later updates only replace what's inside.
+    $('sheet-root').innerHTML = `<div class="backdrop" data-act="close-sheet"></div>
+      <div class="sheet"><div class="grab"></div><div id="sheet-body"></div></div>`;
+    $('sheet-root').classList.add('open');
+    renderSheet();
+    refresh();
+  }
+  function renderSheet() {
+    $('sheet-body').innerHTML = sheet.def.render(sheet.p, S, now());
+    Media.fill($('sheet-body'));
+  }
+  function closeSheet() {
+    sheet = null;
+    $('sheet-root').classList.remove('open');
+    $('sheet-root').innerHTML = '';
+  }
+
+  // A simple yes/no sheet.
+  function confirm({ icon, color, title, body, ok, danger, onOk }) {
+    openSheet({
+      render: () => `<div class="center">
+          ${icon ? `<div class="badge-ic lg" style="--c:${color || 'var(--accent)'}">${Icon(icon, 28)}</div>` : ''}
+          <h2>${title}</h2>${body ? `<p>${body}</p>` : ''}</div>
+        <button class="btn ${danger ? 'warn' : 'primary'}" data-act="ok">${ok || 'OK'}</button>
+        <button class="btn" data-act="close-sheet">Cancel</button>`,
+      actions: { ok: () => { onOk && onOk(); } },
+    });
+  }
+
+  // An information sheet with one button.
+  function notice({ icon, color, title, body, ok }) {
+    openSheet({
+      render: () => `<div class="center">
+          ${icon ? `<div class="badge-ic lg" style="--c:${color || 'var(--accent)'}">${Icon(icon, 28)}</div>` : ''}
+          <h2>${title}</h2>${body || ''}</div>
+        <button class="btn primary" data-act="close-sheet">${ok || 'OK'}</button>`,
+    });
+  }
+
+  /* ---------- Toasts (little banners at the top) ---------- */
+  function toast(icon, title, sub, warn) {
+    const el = document.createElement('div');
+    el.className = 'toast' + (warn ? ' warn' : '');
+    el.innerHTML = `${Icon(icon, 22)}<div><b>${title}</b>${sub ? `<span class="muted">${sub}</span>` : ''}</div>`;
+    $('toasts').appendChild(el);
+    while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 3200);
+  }
+
+  // Stars in the top bar: "1,250", or "100K" once it gets long (keeps the title visible).
+  const starsShort = () => ((S.stars || 0) < 10000 ? Fmt.count(S.stars || 0) : Fmt.short(S.stars));
+
+  /* ---------- Taps ---------- */
+  function onTap(e) {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    const act = el.dataset.act, arg = el.dataset.arg;
+
+    // Built-in actions
+    if (act === 'tab') { closeSheet(); return goTab(arg); }
+    if (act === 'back') return back();
+    if (act === 'close-sheet') { closeSheet(); return; }
+    if (act === 'open-dev') { closeSheet(); return openIn('profile', 'devmode'); }
+    if (act === 'open-stars') { closeSheet(); return openIn('profile', 'stars'); }
+    if (act === 'setnum') {               // a quick-pick chip of View.numPicker
+      const [key, v] = arg.split(':');
+      numTarget(el)[key] = Number(v);
+      return render();
+    }
+    if (act === 'open') {
+      const p = { ...el.dataset };
+      delete p.act; delete p.to;
+      if (p.uid) p.uid = Number(p.uid);
+      closeSheet();
+      return open(el.dataset.to, p);
+    }
+
+    // Sheet actions first if the tap was inside the sheet
+    const inSheet = sheet && el.closest('#sheet-root');
+    const def = inSheet ? sheet.def : screens[top().id];
+    const fn = def.actions && def.actions[act];
+    if (!fn) return;
+    const res = fn(arg, el, inSheet ? sheet.p : top().p);
+    if (inSheet && res !== 'keep' && sheet && sheet.def === def) closeSheet();
+    saveFn();
+    render();
+  }
+
+  /* ---------- Number pickers (View.numPicker) ----------
+     A slider and a type-in box share one value, p[key] of the screen or
+     sheet they sit in. While you drag or type, only the twin control and
+     the data-live numbers update (rebuilding would drop the slider from
+     under your finger). When you let go / finish typing, the screen
+     rebuilds with the value tidied up to the allowed range. */
+  const numTarget = el => (sheet && el.closest('#sheet-root') ? sheet.p : top().p);
+  // Log sliders (data-log="min:max:step"): position 0…1000 ↔ value.
+  const logPos = (v, min, max) => Math.round(Math.log(v - min + 1) / Math.log(max - min + 1) * 1000);
+  function logValue(el) {
+    const [min, max, step] = el.dataset.log.split(':').map(Number);
+    const v = min + Math.exp(Number(el.value) / 1000 * Math.log(max - min + 1)) - 1;
+    // Round to a tidy number: 1, 2…, 10, 20…, 100, 200… (whole steps).
+    const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v - min))) - 1));
+    const r = Math.round(v / Math.max(step, mag)) * Math.max(step, mag);
+    return Math.max(min, Math.min(max, r));
+  }
+  function tidy(el) {
+    if (el.dataset.log) return logValue(el);
+    const min = Number(el.min), max = Number(el.max), step = Number(el.step) || 1;
+    const v = Math.round(Number(el.value) / step) * step;
+    return isFinite(v) ? Math.max(min, Math.min(max, v)) : min;
+  }
+  function onNumInput(e) {
+    const el = e.target.closest('[data-num]');
+    if (!el || el.value === '') return;
+    const key = el.dataset.num, v = el.type === 'range' && !el.dataset.log ? Number(el.value) : tidy(el);
+    numTarget(el)[key] = v;
+    document.querySelectorAll(`[data-num="${key}"]`).forEach(x => {
+      if (x === el) return;
+      if (x.dataset.log) { const [mn, mx] = x.dataset.log.split(':').map(Number); x.value = logPos(v, mn, mx); } else x.value = v;
+    });
+    refresh();
+  }
+  function onNumChange(e) {
+    const el = e.target.closest('[data-num]');
+    if (!el) return;
+    numTarget(el)[el.dataset.num] = tidy(el);
+    if (sheet && el.closest('#sheet-root')) renderSheet(); else render();
+  }
+
+  function init(state, save) {
+    S = state; saveFn = save;
+    document.addEventListener('click', onTap);
+    document.addEventListener('input', onNumInput);
+    document.addEventListener('change', onNumChange);
+    render(0);
+  }
+  const setState = state => { S = state; };
+  const state = () => S;
+
+  return { screen, init, setState, state, render, refresh, open, back, goTab, openIn, logPos,
+           sheet: openSheet, closeSheet, confirm, notice, toast, now };
+})();

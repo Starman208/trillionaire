@@ -1,0 +1,89 @@
+# Trillionaire v2: build spec
+
+This is the plan for the next version. v1 (in this folder) is a simple linear
+ladder: buy → upgrade → merge. v2 replaces that with **businesses that each work
+differently**, modelled on the mockups (see `MOCKUPS.md` for which screenshot
+shows what) and on `Full_Game_Breakdown.pdf`. All numbers in the PDF are starting
+points; tune them with a simulator like `tools/simulate.js`.
+
+## Decisions from Tushar (do not change without asking)
+
+| Topic | Decision |
+|---|---|
+| Platform | iPhone Home Screen web app (PWA), static files, no server, no accounts |
+| Look | **Dark mode first**: black / dark-grey backgrounds; blue accent (like the mockups' blue) |
+| Themes | Theme picker in Settings with several dark themes (e.g. OLED Black, Graphite, Midnight Blue, Forest, Plum) and optionally one light theme. Implement with CSS variables on `<html data-theme="…">`, saved in the save file |
+| Icons | Minimalist **flat 2D line/solid icons**, no 3D renders. Bundle an open-source SVG set locally (e.g. Tabler Icons or Lucide, MIT) so it works offline. Replace v1's emoji |
+| Real media | **Real names and real photos** for cars (and trucks, planes, airports, paintings where it fits). See "Real-world media" |
+| Taxes | **Tax deadline is ON**: tax accrues per business; must be paid by hand at least every 72 h, or that income stops until paid. Show a Taxes screen like `8D0034C8`. Rates by hourly income like the PDF (4% … 16%). Add a clear warning/notification well before the deadline. Optional "auto-pay" upgrade can be considered later, ask first |
+| Tapping | **No** tap-to-earn screen |
+| Ads | **None.** Where the mockups use "watch ad" (income ×2, speed-ups), either drop the button or replace with a free cooldown-based boost |
+| Offline | Money keeps accruing while the app is closed (subject to the tax rule) |
+| Ending | None. Endless; luxury items / collections are the long tail |
+| Scope this round | New look + **all** detailed businesses (early and late). **Investing tab (shares and real estate; crypto removed by Tushar, Dec 2026) is a later round**: show it as "Coming soon" |
+
+## Navigation (bottom tab bar, 4 tabs)
+1. **Business**: total income/hr card, "Start a business", "Mergers", "My companies x/y" (business slots, buy more slots at rising prices), list of owned companies. Tap a company → its own detail screen.
+2. **Investing**: placeholder "Coming soon".
+3. **Items**: Garage / Hangar / Harbour (owned), Car Showroom / Aircraft Shop / Yacht Shop, Collections (paintings, coins, unique items, retro cars), **Residences** (Tushar, Dec 2026: homes bought purely for show; they earn nothing, unlike Investing → Real estate which pays rent).
+4. **Profile**: fortune with a stacked colour bar by category, statistics, earned-by-source, badges, **Taxes**, Settings (themes, backup/restore, reset, credits for photos).
+
+Screens are a simple stack: header with back arrow + title + balance, like the mockups. Every company can be bought **more than once** (named "Shipping Company A", "B"…), limited by slots.
+
+## Businesses (each has its own mechanic)
+
+Prices below are from the PDF; scale and tune.
+
+1. **Shop** (from $4,899): types Local / Small chain / Large chain; levels with upgrade timers growing from 2 min to ~4 h. Simple income. Merger ingredient.
+2. **Taxi company** ($9,999): car slots (start 5; +5 $17.5K, +10 $50K, +20 $140K). Buy cars in 6 classes using **real car models** (Economy → Elite); each class has fixed income/hr and a lifespan in hours, after which the car must be replaced. Fleet health bar. Show the effective return of each car.
+3. **Shipping company** ($19,899): truck slots (+5 $30K, +10 $80K, +20 $200K); City vs Long-distance **real truck models** (e.g. Ford Transit, VW Crafter, DAF, Scania) with income/h and km lifespan (`05ECD590`, `1D974664`).
+4. **Factory** ($24,999 small / $184,990 large): stages ("Opening of new workshops"): each stage shows required investment and expected profit growth, with a timer (`183A7205`).
+5. **Construction company** ($35,400): crafting. Buy resources (builders, metal t, wood, concrete m³); start buildings that need set resources + time; sell when done. Building ladder from Private House (3 h) to Business District; higher ones unlock after N of the previous (`21F5415C`). Track all-time construction earnings (merger needs it). Unlimited parallel builds.
+6. **Car dealership** ($40,000): buy used cars (real models), each with 6 parts (engine, transmission, chassis, body, electrics, interior) shown as condition ranges; paid diagnostics narrow the range; repair, then list for sale (sells within 30 min). Repair skills level up per part. 3 specialisations by price band. Service bay / showroom slot upgrades.
+7. **IT company**: hire staff in roles (junior/middle/senior dev, designer, team lead, tester) with random skill + salary; sort by salary/skill; fire. Office upgrades add seats. Projects need minimum total skill per role (+1 team lead) and pay on completion after a lead time; wages are paid hourly even when idle (`7EF8BB51`, `A21BAD0D`, `E193893D`, `85249B38`, `55F16833`).
+8. **Bank** ($10M): 35 levels with upgrade timers; vault capacity grows; two sliders (deposit rate, loan rate) whose gap sets profit and how fast the vault fills. Vault size is a merger requirement.
+9. **Football club**: optional; build last if time allows (team rating, leagues, sponsorships).
+10. **Oil & Gas**: buy oil wells ($180M, ~1,184 bbl/day) and gas wells ($64M, ~215,000 m³/day) in quantity; daily production; a chain of **supply contracts** each needing minimum daily production, paying per hour (`2A9D58D1`, `952A291C`, `DD72D84A`).
+11. **Airline** ($13B): 7 regions, each with a domestic licence; hubs are **real airports** (IATA code, city, photo); domestic flights between real airports with duration, cost and required plane size; launching all flights in a region raises coverage %; all 112 domestic flights unlock the International licence ($82.8B). Buy **real aircraft models** in 4 sizes (e.g. Embraer ERJ-145, Boeing 737-700, Airbus A330-900, Boeing 747-8). **Fleet maintenance** at least every 48 h, otherwise flight revenue is suspended (`78130125`, `99B56283`, `16361A58`, `F2F02246`, `78A603DA`, `E2E0D29E`, `248A7163`).
+
+### Mergers (consume the inputs; one detail screen each)
+- **Clothing brand** = Large chain shop (stage 10) + Small factory (stage 20) + Shipping with 2 long-distance + 8 city trucks + opening fee. Mechanic: rotating **trends** (card with description, min/max investment, countdown to next trend); **collection configurator** choosing Style, Quality, Audience, Price; an analyst gives a hint; payout scales with correct choices and amount invested; a collection boosts income for 48 h, one launch per 8 h (`0FE99E8D`, `9063E3CA`, `277D2176`).
+- **Space agency** = Large factory (stage 50) + Construction with $60M all-time earnings + Shipping with 250 long-distance + 100 city trucks. Staged programme (research → licensing → build rocket → launch …), each stage a timer that raises income.
+- **Holding company** = Bank with $420B in the vault + share portfolio worth $40B. Since Investing comes later, temporarily replace the share requirement (e.g. total net worth or another business) and note it in CLAUDE.md. Staged like Space agency (`FDCEDAE3`).
+- Mergers list shows each requirement with a progress bar and checkmark, the opening fee, and an expandable "Potential effect" (`66B84CD7`, `87F2A3B4`).
+
+## Items
+- **Car Showroom**: brand cards (real brands/models with a photo and "Price from"), a configurator with engine tier (+15%, +35%) and equipment (Standard / Premium +40%); bought cars go to the Garage (`6B6B0EF5`, `A8086D64`, `59F62E59`).
+- Aircraft Shop and Yacht Shop: same pattern (real models where sensible).
+- **Collections**: Paintings use real **public-domain** paintings (e.g. Van Gogh, Monet), with a Market and My Collection tab (`DB22FD2A`). Coins, Unique items, Retro cars can follow.
+- Items earn nothing but count toward net worth and statistics.
+
+## Real-world media (how to show real photos)
+- Don't download and bundle random web photos (copyright). Instead load the **lead image of the item's Wikipedia article** at runtime via the Wikipedia REST API:
+  `https://en.wikipedia.org/api/rest_v1/page/summary/<Article_Title>` → `thumbnail.source`. It allows cross-origin requests. Lead images are almost always freely licensed (Wikimedia Commons).
+- Store only the article title per item in data (e.g. `wiki: 'Tesla_Model_S'`). Cache the resolved image URLs in localStorage and the images in the service worker, so they show offline after the first view. Show a flat-icon placeholder while loading or offline.
+- Add a "Photo credits" screen in Settings linking each image to its Wikipedia/Commons page.
+- Public-domain paintings: same method (their Commons images are public domain).
+- **Personal use note:** real brand names and photos are fine for Tushar's own phone. If the game is ever published to an app store, real brand names and some photos may need licences. Flag this to Tushar at that point.
+
+## Design system (minimalist dark)
+- Backgrounds: near-black `#0a0a0b` (OLED theme `#000`), surfaces `#151518` / `#1c1c21`, hairline borders `rgba(255,255,255,.06)`.
+- Accent: blue (~`#3b82f6`), used for primary buttons, active tab, progress bars. Money in white/near-white (or a theme's accent); income in green; warnings (tax due, maintenance) in amber/red.
+- Each business type keeps a recognisable accent colour for its header band (mockups: shipping orange, factory blue, oil teal, airline sky, IT purple, holding brown); keep them muted on dark.
+- Type: system font (SF Pro on iPhone), tabular numbers for all money. Indian-style digit grouping appears in the mockups (₹-style lakhs/crores, e.g. 41,00,199.85). Ask Tushar whether he wants Indian grouping or short form ($4.1M), or make it a setting.
+- Flat icons only; no emoji, no 3D. Cards with 14–18 px radius, generous spacing, very little decoration.
+- Must stay fast on iPhone: re-render only what changes; never rebuild buttons under a finger (see v1 ui.js pattern).
+
+## Suggested build order
+1. Design system + themes + icon set + new navigation/screen stack; port v1 save → v2 save (or reset with a notice, ask Tushar).
+2. Data model for multiple instances per business type, business slots, per-business tax accrual + Taxes screen.
+3. Shop, Factory, Taxi, Shipping (fleet + real vehicles + media loader).
+4. Construction, Car dealership.
+5. IT company, Bank.
+6. Oil & Gas, Airline.
+7. Mergers: Clothing brand, Space agency, Holding company.
+8. Items: Car Showroom + Garage, Aircraft/Yacht shops, Paintings collection.
+9. Profile: fortune bar, statistics, earned-by-source, badges, settings.
+10. Balance pass with a simulator; then Investing in a later round.
+
+Build and show Tushar something playable after each step or two. He tests on his iPhone via Netlify.

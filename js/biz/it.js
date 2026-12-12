@@ -1,0 +1,291 @@
+/* =====================================================================
+   biz/it.js — RULES FOR THE IT COMPANY
+   ---------------------------------------------------------------------
+   Interview & hire staff → the game puts the right team on a project →
+   paid when it's done. Wages are paid every hour (see costPerHr).
+   Numbers are in data.js → it.
+
+   The company stores:
+     staff:  [{ id, r, s, w, p }]   r = role (index into roles), s = skill,
+                                    w = wage per hour, p = id of the
+                                    project they work on (0 = free)
+     jobs:   [{ id, proj, startAt, doneAt, pausedAt, staff: [ids], pay }]
+     seats, deskUntil, deskAdd   desks, and a desk expansion in progress
+     devPref: 'fast' (seniors first) or 'cheap' (juniors first)
+     pins:   favourite projects, shown first
+     strike: when staff stopped because you ran out of cash (0 = working)
+     seed:   for the random skill/wage of new hires (see dealership.js)
+   ===================================================================== */
+
+(() => {
+  const E = (typeof Economy !== 'undefined') ? Economy : require('../economy.js');
+  const D = E.D, T = D.it, HOUR = E.HOUR, MIN = 60e3;
+
+  // Random numbers stored in the save.
+  function rnd(c) {
+    let t = c.seed = (c.seed + 0x6D2B79F5) | 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  const role = id => T.roles.find(r => r.id === id);
+  const roleOf = person => T.roles[person.r];
+  const project = id => T.projects.find(p => p.id === id);
+
+  /* ---------- What a new hire looks like ----------
+     q decides the skill; the wage mostly follows q, plus some luck. */
+  const skillAt = (r, q) => Math.round(r.skill[0] + (r.skill[1] - r.skill[0]) * q);
+  const wageAt = (r, q, u) => {
+    const luck = Math.max(0, Math.min(1, q + (u - 0.5) * 0.5));
+    return Math.round((r.wage[0] + (r.wage[1] - r.wage[0]) * luck) / 10) * 10;
+  };
+  const newPerson = (c, r) => { const q = rnd(c), u = rnd(c); return { s: skillAt(r, q), w: wageAt(r, q, u) }; };
+
+  // Chance that a random applicant has skill ≥ minS and wage ≤ maxW.
+  // Worked out on a 100×100 grid of (q, luck) values: exact enough.
+  function chance(roleId, minS, maxW) {
+    const r = role(roleId), N = 100;
+    let ok = 0;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const q = (i + 0.5) / N, u = (j + 0.5) / N;
+      if (skillAt(r, q) >= minS && wageAt(r, q, u) <= maxW) ok++;
+    }
+    return ok / (N * N);
+  }
+
+  /* ---------- Staff ---------- */
+  const freeSeats = c => c.seats - c.staff.length;
+  const wagesPerHr = c => c.staff.reduce((a, x) => a + x.w, 0);
+  const isIdle = x => !x.p;
+  const add = (c, r, p) => c.staff.push({ id: c.nextId++, r: T.roles.indexOf(r), s: p.s, w: p.w, p: 0 });
+
+  // Normal hiring: n interviews, each brings in one random person.
+  const interviewCost = (roleId, n) => role(roleId).interview * n;
+  function interview(s, c, roleId, n) {
+    n = Math.min(Math.floor(n), freeSeats(c));
+    if (n < 1 || s.cash < interviewCost(roleId, n)) return 0;
+    s.cash -= interviewCost(roleId, n);
+    c.hiringSpent = (c.hiringSpent || 0) + interviewCost(roleId, n);
+    const r = role(roleId);
+    for (let k = 0; k < n; k++) add(c, r, newPerson(c, r));
+    return n;
+  }
+
+  // Advanced hiring: only people with skill ≥ minS and wage ≤ maxW.
+  // The rarer such people are, the more each hire costs.
+  function advancedCost(roleId, minS, maxW, n) {
+    const p = chance(roleId, minS, maxW);
+    if (p < T.advancedMinChance) return Infinity;
+    return Math.round(role(roleId).interview * T.advancedFactor / Math.sqrt(p) / 100) * 100 * n;
+  }
+  function advancedHire(s, c, roleId, minS, maxW, n) {
+    n = Math.min(Math.floor(n), freeSeats(c));
+    const cost = advancedCost(roleId, minS, maxW, n);
+    if (n < 1 || cost === Infinity || s.cash < cost) return 0;
+    s.cash -= cost;
+    c.hiringSpent = (c.hiringSpent || 0) + cost;
+    const r = role(roleId);
+    // Keep meeting applicants until n of them qualify.
+    for (let hired = 0, tries = 0; hired < n && tries < 1e6; tries++) {
+      const p = newPerson(c, r);
+      if (p.s >= minS && p.w <= maxW) { add(c, r, p); hired++; }
+    }
+    return n;
+  }
+
+  function fire(c, id) {
+    const i = c.staff.findIndex(x => x.id === id);
+    if (i < 0 || !isIdle(c.staff[i])) return false;
+    c.staff.splice(i, 1);
+    return true;
+  }
+  // Bulk firing: everyone idle of a role with skill below x
+  // (mode 'skill') or wage above x (mode 'wage').
+  const matches = (c, roleId, mode, x) => {
+    const ri = T.roles.indexOf(role(roleId));
+    return c.staff.filter(p => p.r === ri && isIdle(p) && (mode === 'skill' ? p.s < x : p.w > x));
+  };
+  function fireWhere(c, roleId, mode, x) {
+    const out = matches(c, roleId, mode, x);
+    const ids = new Set(out.map(p => p.id));
+    c.staff = c.staff.filter(p => !ids.has(p.id));
+    return out.length;
+  }
+
+  // Staff in one area (dev / design / lead / test).
+  const inArea = (c, area) => c.staff.filter(x => roleOf(x).area === area);
+  const freeIn = (c, area) => inArea(c, area).filter(isIdle);
+  const skillSum = list => list.reduce((a, x) => a + x.s, 0);
+
+  /* ---------- Desks (office), one expansion at a time ---------- */
+  const canExpand = (s, c, i) => !!T.seatPacks[i] && !c.deskUntil && s.cash >= T.seatPacks[i].price && c.seats + T.seatPacks[i].add <= T.seatsMax;
+  function expand(s, c, i, now) {
+    if (!canExpand(s, c, i)) return false;
+    const p = T.seatPacks[i];
+    s.cash -= p.price;
+    c.invested += p.price;
+    c.deskAdd = p.add;
+    c.deskUntil = now + p.minutes * MIN;
+    return true;
+  }
+
+  /* ---------- Picking a team ----------
+     Goal: reach the skill needed while wasting as little as possible.
+     Rule of thumb, repeated until the need is met:
+       - if someone alone covers what's still missing, take the LEAST
+         skilled such person (need 10, have 11 and 12 → take 11);
+       - otherwise take the most skilled person and keep going.
+     For developers, `devPref` decides which kind goes first: seniors
+     (fastest) or juniors (cheapest per skill point). */
+  function pickFrom(pool, need) {
+    pool = pool.slice();
+    const out = [];
+    let left = need;
+    while (left > 0 && pool.length) {
+      const enough = pool.filter(x => x.s >= left);
+      const pick = enough.length ? enough.reduce((a, b) => (b.s < a.s ? b : a))
+                                 : pool.reduce((a, b) => (b.s > a.s ? b : a));
+      out.push(pick);
+      left -= pick.s;
+      pool.splice(pool.indexOf(pick), 1);
+    }
+    return { out, left };
+  }
+  const DEV_ORDER = { fast: ['senior', 'middle', 'junior'], cheap: ['junior', 'middle', 'senior'] };
+
+  function team(c, projId) {
+    const pr = project(projId), chosen = [], short = {};
+    // Developers: go through the kinds in order of preference.
+    let left = pr.need.dev;
+    for (const rid of DEV_ORDER[c.devPref || 'fast']) {
+      if (left <= 0) break;
+      const ri = T.roles.indexOf(role(rid));
+      const pool = c.staff.filter(x => x.r === ri && isIdle(x));
+      if (skillSum(pool) <= left) { chosen.push(...pool); left -= skillSum(pool); }
+      else { const p = pickFrom(pool, left); chosen.push(...p.out); left = p.left; }
+    }
+    if (left > 0) short.dev = left;
+    const devs = chosen.slice();
+    // Designers and testers.
+    for (const area of ['design', 'test']) {
+      if (!pr.need[area]) continue;
+      const p = pickFrom(freeIn(c, area), pr.need[area]);
+      chosen.push(...p.out);
+      if (p.left > 0) short[area] = p.left;
+    }
+    // One team lead: the least skilled one who is good enough.
+    const lead = freeIn(c, 'lead').filter(x => x.s >= pr.need.lead).sort((a, b) => a.s - b.s)[0];
+    if (lead) chosen.push(lead); else short.lead = pr.need.lead;
+    return {
+      ok: Object.keys(short).length === 0, short,
+      ids: chosen.map(x => x.id), people: chosen.length,
+      hours: hoursFor(pr, devs),
+      wages: chosen.reduce((a, x) => a + x.w, 0),
+    };
+  }
+  // Time = hours ÷ the developers' average speed (weighted by skill).
+  function hoursFor(pr, devs) {
+    const sk = skillSum(devs);
+    if (!pr.need.dev || !sk) return pr.hours;
+    const speed = devs.reduce((a, x) => a + x.s * (roleOf(x).speed || 1), 0) / sk;
+    return pr.hours / speed;
+  }
+
+  function start(s, c, projId, now) {
+    if (c.strike) return false;
+    const tm = team(c, projId);
+    if (!tm.ok) return false;
+    const id = c.nextId++, ids = new Set(tm.ids);
+    c.staff.forEach(x => { if (ids.has(x.id)) x.p = id; });
+    c.jobs.push({ id, proj: projId, startAt: now, doneAt: now + tm.hours * HOUR, pausedAt: 0,
+                  staff: tm.ids, pay: project(projId).pay });
+    return true;
+  }
+  // Several copies of the same project at once.
+  function startMany(s, c, projId, n, now) {
+    let k = 0;
+    while (k < n && start(s, c, projId, now)) k++;
+    return k;
+  }
+  // How many copies your free staff could do right now (tried on a copy).
+  function maxStarts(c, projId, cap = 200) {
+    const copy = JSON.parse(JSON.stringify(c));
+    copy.strike = 0;
+    return startMany({}, copy, projId, cap, 0);
+  }
+  function togglePin(c, projId) {
+    c.pins = c.pins || [];
+    c.pins = c.pins.includes(projId) ? c.pins.filter(x => x !== projId) : [...c.pins, projId];
+  }
+  const pending = c => c.jobs.reduce((a, j) => a + j.pay, 0);
+
+  /* ---------- Out of cash ---------- */
+  function stopWork(c, t) {
+    if (c.strike) return;
+    c.strike = t;
+    c.jobs.forEach(j => { j.pausedAt = t; });
+  }
+  // You need at least one hour of wages in cash to get them back.
+  const canResume = (s, c) => !!c.strike && s.cash >= wagesPerHr(c);
+  function resume(s, c, t) {
+    if (!canResume(s, c)) return false;
+    c.jobs.forEach(j => { j.doneAt += t - j.pausedAt; j.startAt += t - j.pausedAt; j.pausedAt = 0; });
+    c.strike = 0;
+    return true;
+  }
+
+  E.register('it', {
+    lumpTaxRate: T.lumpTaxRate,
+    create: (typeId, variantId, now) => ({
+      price: T.price,
+      baseName: 'IT company',
+      fields: { staff: [], jobs: [], seats: T.seatsStart, deskUntil: 0, deskAdd: 0, strike: 0,
+                devPref: 'fast', pins: [], nextId: 1, done: 0, paid: 0, seed: ((now || 7) * 31) | 0 },
+    }),
+    incomePerHr: () => 0,                  // paid per project, not per hour
+    costPerHr: c => (c.strike ? 0 : wagesPerHr(c)),
+    stopWork,
+    nextEvent(c, t) {
+      let next = c.deskUntil > t ? c.deskUntil : Infinity;
+      if (c.strike) return next;
+      for (const j of c.jobs) if (j.doneAt > t && j.doneAt < next) next = j.doneAt;
+      return next;
+    },
+    applyEvents(c, t, report, earn) {
+      if (c.deskUntil && c.deskUntil <= t) {
+        c.seats += c.deskAdd;
+        report.events.push({ uid: c.uid, icon: 'users', text: `${c.name}: +${c.deskAdd} desks ready`, sub: `${c.seats} desks` });
+        c.deskUntil = 0; c.deskAdd = 0;
+      }
+      if (c.strike) return;
+      for (let i = c.jobs.length - 1; i >= 0; i--) {
+        const j = c.jobs[i];
+        if (j.doneAt > t) continue;
+        c.jobs.splice(i, 1);
+        c.staff.forEach(x => { if (x.p === j.id) x.p = 0; });
+        c.done++;
+        c.paid += j.pay;
+        earn(j.pay);
+        report.events.push({ uid: c.uid, icon: 'laptop', text: `${project(j.proj).name} delivered`, sub: 'Payment received' });
+      }
+    },
+    value: c => c.invested,
+    // Running timers, for "Finish now" (Stars). See Economy.timers.
+    timers(c) {
+      const out = c.strike ? [] : c.jobs.map(j => ({ key: 'j' + j.id, label: project(j.proj).name, endsAt: j.doneAt, set: t => { j.doneAt = t; } }));
+      if (c.deskUntil) out.push({ key: 'desk', label: `+${c.deskAdd} desks`, endsAt: c.deskUntil, set: t => { c.deskUntil = t; } });
+      return out;
+    },
+    shift(c, back) {
+      for (const j of c.jobs) { j.startAt = back(j.startAt); j.doneAt = back(j.doneAt); j.pausedAt = back(j.pausedAt); }
+      c.strike = back(c.strike);
+      c.deskUntil = back(c.deskUntil);
+    },
+
+    // Extra helpers the screens use:
+    role, roleOf, project, chance, freeSeats, wagesPerHr, interviewCost, interview, advancedCost,
+    advancedHire, fire, matches, fireWhere, inArea, freeIn, skillSum, canExpand, expand, pickFrom,
+    team, hoursFor, start, startMany, maxStarts, togglePin, pending, canResume, resume,
+  });
+})();

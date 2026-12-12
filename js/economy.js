@@ -1,0 +1,488 @@
+/* =====================================================================
+   economy.js — THE CORE RULES OF THE GAME (v2)
+   ---------------------------------------------------------------------
+   Pure game logic: no buttons, no colours, nothing on screen. It takes
+   the game "state" (one object holding your cash, companies, etc.),
+   changes it according to the rules, and hands it back.
+
+   This file holds the rules every company shares:
+     - owning several companies, each in a "slot"
+     - time passing (income, timers finishing, vehicles wearing out)
+     - taxes and the 72-hour deadline
+     - net worth and badges
+
+   Each KIND of business (shop, taxi…) has its own rule file in js/biz/
+   called a "mechanic". A mechanic tells this file:
+     create(type, variant)      → what a new company looks like + its price
+     incomePerHr(company, t)    → how much it earns per hour at time t
+     nextEvent(company, t)      → when something next happens to it
+                                  (an upgrade finishes, a car wears out)
+     applyEvents(company, t, r, earn)
+                                → make those things happen; a sale that
+                                  completes calls earn(amount)
+     value(company, t)          → what it adds to your net worth
+     shift(company, back)       → move its own clocks for fast-forward
+     lumpTaxRate                → tax rate on sales (lump sums)
+
+   Keeping rules separate from the screen means:
+     1. You can test the economy without a phone (see tools/test.js).
+     2. You can redesign the look without breaking the maths.
+   ===================================================================== */
+
+const Economy = (() => {
+  // In the browser GameData is a global from data.js; in Node we require it.
+  const D = (typeof GameData !== 'undefined') ? GameData : require('./data.js');
+
+  const HOUR = 3600 * 1000;               // one hour in milliseconds
+  const TYPES = Object.fromEntries(D.businessTypes.map(t => [t.id, t]));
+  const mechanics = {};                     // filled in by js/biz/*.js
+
+  // Each js/biz file calls this to plug its rules in.
+  function register(name, rules) { mechanics[name] = rules; }
+
+  const type = id => TYPES[id];
+  const mech = c => mechanics[TYPES[c.type].mechanic];
+
+  /* ---------- A brand-new save --------------------------------------- */
+
+  function newGame(now) {
+    return {
+      version: 2,
+      cash: D.startingCash,
+      createdAt: now,
+      lastTick: now,        // last moment income was added
+      totalEarned: 0,       // all money ever earned by companies
+      earnedBy: {},         // business type id → money earned
+      totalTaxPaid: 0,
+      taxPayments: 0,
+      slotsBought: 0,       // extra slots bought on top of the free ones
+      companies: [],        // every company you own (see startCompany)
+      nextUid: 1,           // gives each company a unique number
+      letters: {},          // "Taxi company A, B, C…" counters
+      badges: {},           // badgeId → time earned
+      stars: 0,             // premium currency (see data.js → stars)
+      starsEarned: 0, starsSpent: 0,
+      milestones: {},       // 'networth:2' → time that step was reached
+      boosts: [],           // [{ uid (0 = every company), pct, endsAt }]
+      mergersDone: 0,       // how many mergers you have made
+      items: [],            // cars, jets, homes, paintings… (see items.js)
+      nextItem: 1,          // gives each item a unique number
+      itemsSpent: 0,
+      settings: { theme: 'graphite', numFmt: 'short' },
+    };
+  }
+
+  /* ---------- Business slots ----------------------------------------- */
+
+  const slotsTotal = s => D.freeSlots + s.slotsBought;
+  const slotsFree = s => slotsTotal(s) - s.companies.length;
+  // Price of the next slot, or null when there are no more to buy.
+  const nextSlotPrice = s => D.slotPrices[s.slotsBought] ?? null;
+
+  function buySlot(s) {
+    const p = nextSlotPrice(s);
+    if (p === null || s.cash < p) return false;
+    s.cash -= p;
+    s.slotsBought++;
+    return true;
+  }
+
+  /* ---------- Starting and closing companies ------------------------- */
+
+  // 0 → "A", 1 → "B", … 25 → "Z", 26 → "A2"
+  function letter(n) {
+    return String.fromCharCode(65 + (n % 26)) + (n >= 26 ? Math.floor(n / 26) + 1 : '');
+  }
+
+  // What would it cost to open this business type (and variant)?
+  function startPrice(typeId, variantId) {
+    const m = mechanics[TYPES[typeId].mechanic];
+    return m ? m.create(typeId, variantId).price : Infinity;
+  }
+
+  function canStart(s, typeId, variantId) {
+    if (slotsFree(s) <= 0) return 'no-slot';
+    if (!mechanics[TYPES[typeId].mechanic]) return 'soon';
+    if (s.cash < startPrice(typeId, variantId)) return 'no-cash';
+    return 'ok';
+  }
+
+  function startCompany(s, typeId, variantId, now) {
+    if (canStart(s, typeId, variantId) !== 'ok') return null;
+    const made = mechanics[TYPES[typeId].mechanic].create(typeId, variantId, now);
+    const n = s.letters[made.baseName] || 0;
+    s.letters[made.baseName] = n + 1;
+    const c = {
+      uid: s.nextUid++,
+      type: typeId,
+      name: made.baseName + ' ' + letter(n),
+      createdAt: now,
+      invested: made.price,  // money put into the company itself
+      earned: 0,             // money it has earned for you
+      taxDebt: 0,            // unpaid tax
+      taxSince: 0,           // when the unpaid tax started building up
+      ...made.fields,        // the mechanic's own data (level, fleet…)
+    };
+    s.cash -= made.price;
+    s.companies.push(c);
+    return c;
+  }
+
+  // Closing returns 30% of the value (after paying its tax debt).
+  const CLOSE_REFUND = 0.3;
+  function closeValue(s, c, now) {
+    return Math.max(0, value(c, now) * CLOSE_REFUND - c.taxDebt);
+  }
+  function closeCompany(s, uid, now) {
+    const i = s.companies.findIndex(c => c.uid === uid);
+    if (i < 0) return false;
+    const c = s.companies[i];
+    s.cash += closeValue(s, c, now);
+    s.companies.splice(i, 1);
+    return true;
+  }
+
+  const byUid = (s, uid) => s.companies.find(c => c.uid === uid);
+
+  /* ---------- Tax ----------------------------------------------------- */
+
+  // Tax rate for a company earning `perHr` dollars an hour.
+  function taxRate(perHr) {
+    return D.taxRates.find(b => perHr <= b.upToPerHour).rate;
+  }
+  // The moment this company's unpaid tax becomes overdue.
+  const taxDueAt = c => c.taxDebt > 0 ? c.taxSince + D.taxDeadlineHours * HOUR : Infinity;
+  // Overdue companies earn nothing until their tax is paid.
+  const isFrozen = (c, t) => c.taxDebt > 0 && t >= taxDueAt(c);
+
+  const totalTaxDebt = s => s.companies.reduce((a, c) => a + c.taxDebt, 0);
+  const closestTaxDue = s => Math.min(...s.companies.map(taxDueAt), Infinity);
+
+  function payTax(s, uid, now) {
+    const c = byUid(s, uid);
+    if (!c || c.taxDebt <= 0) return false;
+    if (s.cash >= c.taxDebt) {
+      s.cash -= c.taxDebt;
+      s.totalTaxPaid += c.taxDebt;
+    } else if (canSettle(s, now)) {
+      // Safety net: every earning company is frozen and you can't
+      // afford any bill, so the tax office takes what you have.
+      s.totalTaxPaid += s.cash;
+      s.cash = 0;
+    } else {
+      return false;
+    }
+    c.taxDebt = 0;
+    c.taxSince = 0;
+    s.taxPayments++;
+    // Sales made while frozen were held back; they arrive now.
+    if (c.held > 0) {
+      const amount = c.held;
+      c.held = 0;
+      credit(s, c, amount, lumpRate(c), now, null);
+    }
+    return true;
+  }
+
+  // Pays every bill you can afford, overdue ones first.
+  function payAllTaxes(s, now) {
+    const owed = s.companies.filter(c => c.taxDebt > 0)
+      .sort((a, b) => taxDueAt(a) - taxDueAt(b));
+    let paid = 0;
+    for (const c of owed) if (s.cash >= c.taxDebt && payTax(s, c.uid, now)) paid++;
+    if (paid === 0 && owed.length && canSettle(s, now)) { payTax(s, owed[0].uid, now); paid = 1; }
+    return paid;
+  }
+
+  // True when you're stuck: no company is earning and you can't
+  // afford even the smallest overdue bill.
+  function canSettle(s, now) {
+    const frozen = s.companies.filter(c => isFrozen(c, now));
+    if (!frozen.length) return false;
+    const earning = s.companies.some(c => !isFrozen(c, now) && mech(c).incomePerHr(c, now) > 0);
+    const cheapest = Math.min(...frozen.map(c => c.taxDebt));
+    return !earning && s.cash < cheapest;
+  }
+
+  /* ---------- Income -------------------------------------------------- */
+
+  // Gross income per hour of one company right now (0 when frozen).
+  // Pass the save (s) to include active boosts.
+  function incomePerHr(c, t, s) {
+    if (isFrozen(c, t)) return 0;
+    return mech(c).incomePerHr(c, t) * (s ? 1 + boostFor(s, c, t) : 1);
+  }
+  const totalIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s), 0);
+
+  /* ---------- Money coming in ---------------------------------------- */
+
+  // Adds earnings to your cash and the company's tax debt.
+  function credit(s, c, amount, rate, t, report) {
+    s.cash += amount;
+    s.totalEarned += amount;
+    s.earnedBy[c.type] = (s.earnedBy[c.type] || 0) + amount;
+    c.earned += amount;
+    if (report) report.earned += amount;
+    // Tax builds up as a debt; the 72-hour clock starts with it.
+    if (c.taxDebt === 0) c.taxSince = t;
+    c.taxDebt += amount * rate;
+  }
+
+  // Tax rate on one-off sales (buildings, cars) for this company.
+  const lumpRate = c => mech(c).lumpTaxRate ?? D.taxRates[0].rate;
+
+  /* A one-off sale (a building or a car). If the company's tax is
+     overdue, the tax office holds the money until the tax is paid.
+     Returns true if the money arrived, false if it was held. */
+  function earnLump(s, c, amount, t, report) {
+    amount *= 1 + boostFor(s, c, t);         // boosts count for sales too
+    if (isFrozen(c, t)) {
+      c.held = (c.held || 0) + amount;
+      return false;
+    }
+    credit(s, c, amount, lumpRate(c), t, report);
+    return true;
+  }
+
+  /* ---------- Time passing ------------------------------------------- */
+
+  /* Moves the game forward to `now`. Things can happen in the middle of
+     the gap (an upgrade finishes, a taxi wears out, a tax deadline
+     passes while your phone was locked), and each changes the income.
+     So we walk forward from event to event, paying the right income
+     for each stretch in between. Returns a report of what happened. */
+  function advance(s, now) {
+    const report = { earned: 0, wages: 0, events: [], frozen: [] };
+    let t = s.lastTick;
+    if (now <= t) return report;
+
+    for (let guard = 0; guard < 100000; guard++) {
+      // 1. When is the next thing going to happen (before `now`)?
+      let next = now;
+      for (const c of s.companies) {
+        const e = mech(c).nextEvent(c, t);
+        if (e > t && e < next) next = e;
+        // Tax deadline. A company with no debt yet starts its 72h clock
+        // the moment it earns, i.e. now (t).
+        const due = c.taxDebt > 0 ? taxDueAt(c) : t + D.taxDeadlineHours * HOUR;
+        if (due > t && due < next) next = due;
+      }
+      // A boost running out changes income too.
+      for (const b of s.boosts || []) if (b.endsAt > t && b.endsAt < next) next = b.endsAt;
+      // Running costs (IT wages): if they are bigger than what comes in,
+      // when does your cash hit zero? That is an event too.
+      const costs = s.companies.reduce((a, c) => a + costPerHr(c, t), 0);
+      let broke = Infinity;
+      if (costs > 0) {
+        const net = totalIncomePerHr(s, t) - costs;
+        if (net < 0 && s.cash > 0) broke = t + s.cash / -net * HOUR;
+        if (broke > t && broke < next) next = broke;
+      }
+
+      // 2. Pay income for the stretch t → next.
+      const hours = (next - t) / HOUR;
+      for (const c of s.companies) {
+        if (isFrozen(c, t)) continue;
+        const m = mech(c), perHr = m.incomePerHr(c, t);
+        // Most businesses earn a steady amount per hour. A Bank's income
+        // grows while its vault fills, so it works out the exact total.
+        const base = m.incomeBetween ? m.incomeBetween(c, t, next) : perHr * hours;
+        const amount = base * (1 + boostFor(s, c, t));
+        if (amount <= 0) continue;
+        credit(s, c, amount, taxRate(perHr), t, report);
+      }
+      // ...and pay the running costs for the same stretch.
+      if (costs > 0) {
+        const paid = Math.min(s.cash, costs * hours);
+        s.cash -= paid;
+        report.wages += paid;
+        for (const c of s.companies) {
+          const k = costPerHr(c, t);
+          if (k > 0) c.costsPaid = (c.costsPaid || 0) + paid * k / costs;
+        }
+        if (next === broke || s.cash < 0.01) s.cash = 0;
+      }
+      t = next;
+
+      // 3. Make the things that happen at time t happen.
+      for (const c of s.companies) {
+        mech(c).applyEvents(c, t, report, amount => earnLump(s, c, amount, t, report));
+        if (c.taxDebt > 0 && taxDueAt(c) === t) report.frozen.push(c.name);
+      }
+      // Out of cash while paying wages: those companies stop working.
+      if (costs > 0 && s.cash === 0) {
+        for (const c of s.companies) {
+          if (costPerHr(c, t) > 0) {
+            mech(c).stopWork(c, t);
+            report.events.push({ uid: c.uid, icon: 'alert', text: `${c.name}: staff stopped working`, sub: 'Out of cash for wages', warn: true });
+          }
+        }
+      }
+      if (t >= now) break;
+    }
+    s.lastTick = now;
+    if (s.boosts) s.boosts = s.boosts.filter(b => b.endsAt > now);   // forget used-up boosts
+    return report;
+  }
+
+  // What a company costs to run per hour (only IT companies have this).
+  const costPerHr = (c, t) => (mech(c).costPerHr ? mech(c).costPerHr(c, t) : 0);
+  const totalCostPerHr = (s, t) => s.companies.reduce((a, c) => a + costPerHr(c, t), 0);
+
+  /* ---------- Fast-forward (developer mode only) --------------------- */
+
+  /* Pretends `ms` milliseconds have passed by moving every clock in the
+     save that far into the past. Afterwards, advance(s, now) pays out
+     that time like a normal absence. Zeros mean "no timer" and stay 0.
+     Each mechanic moves its own clocks in its shift() function. */
+  function shiftTime(s, ms) {
+    const back = x => (x ? x - ms : x);
+    s.lastTick = back(s.lastTick);
+    s.createdAt = back(s.createdAt);
+    for (const c of s.companies) {
+      c.createdAt = back(c.createdAt);
+      c.taxSince = back(c.taxSince);
+      if (mech(c).shift) mech(c).shift(c, back);
+    }
+    for (const b of s.boosts || []) b.endsAt = back(b.endsAt);
+    for (const x of s.items || []) x.at = back(x.at);
+  }
+
+  /* ---------- Stars: boosts, "finish now", milestones ----------------- */
+  const ST = D.stars;
+
+  // Extra income share for a company right now: 0.5 = +50%.
+  // Company boosts and all-business boosts add up.
+  const boostFor = (s, c, t) => (s.boosts || [])
+    .filter(b => b.endsAt > t && (b.uid === 0 || b.uid === c.uid))
+    .reduce((a, b) => a + b.pct, 0);
+  const activeBoosts = (s, uid, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === uid);
+
+  // uid = a company's uid, or 0 for every company.
+  function buyBoost(s, uid, tierId, t) {
+    const tier = (uid ? ST.companyBoosts : ST.globalBoosts).find(x => x.id === tierId);
+    if (!tier || s.stars < tier.stars) return false;
+    s.stars -= tier.stars;
+    s.starsSpent += tier.stars;
+    s.boosts.push({ uid, pct: tier.pct, endsAt: t + tier.hours * HOUR });
+    return true;
+  }
+
+  /* Finish now. Each mechanic lists its running timers:
+       timers(c, t) → [{ key, label, endsAt, set(t) }]
+     set(t) moves the end to t; the next tick then finishes it. */
+  const timers = (c, t) => (mech(c).timers ? mech(c).timers(c, t) : []).filter(x => x.endsAt > t);
+  const rushCost = ms => Math.max(1, Math.ceil(ms / 60000 / ST.minutesPerStar));
+  function rush(s, c, key, t) {
+    const x = timers(c, t).find(y => y.key === key);
+    if (!x || s.stars < rushCost(x.endsAt - t)) return 0;
+    const cost = rushCost(x.endsAt - t);
+    s.stars -= cost;
+    s.starsSpent += cost;
+    x.set(t);
+    return cost;
+  }
+  const rushAllCost = (c, t) => timers(c, t).reduce((a, x) => a + rushCost(x.endsAt - t), 0);
+  function rushAll(s, c, t) {
+    if (s.stars < rushAllCost(c, t)) return 0;
+    return timers(c, t).reduce((a, x) => a + rush(s, c, x.key, t), 0);
+  }
+
+  // What each milestone ladder measures.
+  const ofType = (s, ty) => s.companies.filter(c => c.type === ty);
+  const maxOf = (list, f) => list.reduce((a, c) => Math.max(a, f(c)), 0);
+  const sumOf = (list, f) => list.reduce((a, c) => a + (f(c) || 0), 0);
+  const MEASURES = {
+    networth:  (s, t) => netWorth(s, t),
+    companies: s => s.companies.length,
+    shoplevel: s => maxOf(ofType(s, 'shop'), c => c.level),
+    factory:   s => maxOf(ofType(s, 'factory'), c => c.level),
+    vehicles:  (s, t) => sumOf(s.companies.filter(c => c.batches), c => mechanics.fleet.activeCount(c, t)),
+    buildings: s => sumOf(ofType(s, 'construction'), c => c.sold),
+    cars:      s => sumOf(ofType(s, 'dealership'), c => c.sold),
+    projects:  s => sumOf(ofType(s, 'it'), c => c.done),
+    banklevel: s => maxOf(ofType(s, 'bank'), c => c.level),
+    contracts: s => maxOf(ofType(s, 'oil'), c => c.done),
+    flights:   s => maxOf(ofType(s, 'airline'), c => c.flights.length),
+    taxes:     s => s.taxPayments,
+    mergers:   s => s.mergersDone || 0,
+    items:     s => (s.items || []).length,
+  };
+  // Pays out every milestone step newly reached; returns them.
+  function checkMilestones(s, t) {
+    const fresh = [];
+    for (const m of ST.milestones) {
+      const v = MEASURES[m.id](s, t);
+      m.steps.forEach(([goal, stars], i) => {
+        const key = m.id + ':' + i;
+        if (!(key in s.milestones) && v >= goal) {
+          s.milestones[key] = t;
+          s.stars += stars;
+          s.starsEarned += stars;
+          fresh.push({ m, goal, stars });
+        }
+      });
+    }
+    return fresh;
+  }
+  // For the screen: current value and the next step of a ladder.
+  function milestoneProgress(s, m, t) {
+    const v = MEASURES[m.id](s, t);
+    const i = m.steps.findIndex((st, k) => !((m.id + ':' + k) in s.milestones));
+    return { value: v, done: i < 0 ? m.steps.length : i, next: i < 0 ? null : m.steps[i] };
+  }
+
+  /* ---------- Net worth, stats and badges ----------------------------- */
+
+  // A company's worth, plus any sale money the tax office is holding.
+  const value = (c, t) => mech(c).value(c, t) + (c.held || 0);
+  const businessValue = (s, t) => s.companies.reduce((a, c) => a + value(c, t), 0);
+  // Items (cars, homes, art…) count at the price paid.
+  const itemsValue = s => (s.items || []).reduce((a, x) => a + x.price, 0);
+  const netWorth = (s, t) => s.cash + businessValue(s, t) + itemsValue(s);
+
+  // Returns the badges newly earned right now (and records them).
+  function checkBadges(s, t) {
+    const nw = netWorth(s, t);
+    const fleetMech = mechanics.fleet;
+    const vehicles = fleetMech ? s.companies.filter(c => c.batches)
+      .reduce((a, c) => a + fleetMech.activeCount(c, t), 0) : 0;
+    const tests = {
+      first:    () => s.companies.length > 0,
+      million:  () => nw >= 1e6,
+      billion:  () => nw >= 1e9,
+      trillion: () => nw >= 1e12,
+      fleet50:  () => vehicles >= 50,
+      maxed:    () => s.companies.some(c => c.level && mechanics.leveled.isMaxed(c)),
+      taxes:    () => s.taxPayments >= 10,
+      slots10:  () => s.companies.length >= 10,
+      merger:   () => (s.mergersDone || 0) >= 1,
+      allmerge: () => ['clothing', 'space', 'holding'].every(ty => s.companies.some(c => c.type === ty)),
+      garage:   () => (s.items || []).filter(x => x.cat === 'car').length >= 10,
+      jetset:   () => ['plane', 'yacht'].every(k => (s.items || []).some(x => x.cat === k)),
+      art:      () => (s.items || []).filter(x => x.cat === 'art').length >= 10,
+    };
+    const fresh = [];
+    for (const b of D.badges) {
+      if (!s.badges[b.id] && tests[b.id] && tests[b.id]()) {
+        s.badges[b.id] = t;
+        fresh.push(b);
+      }
+    }
+    return fresh;
+  }
+
+  return {
+    D, HOUR, mechanics, register, type,
+    newGame,
+    slotsTotal, slotsFree, nextSlotPrice, buySlot,
+    startPrice, canStart, startCompany, closeValue, closeCompany, byUid,
+    taxRate, taxDueAt, isFrozen, totalTaxDebt, closestTaxDue, payTax, payAllTaxes, canSettle,
+    incomePerHr, totalIncomePerHr, costPerHr, totalCostPerHr, earnLump, advance, shiftTime,
+    value, businessValue, itemsValue, netWorth, checkBadges,
+    boostFor, activeBoosts, buyBoost, timers, rushCost, rush, rushAllCost, rushAll,
+    checkMilestones, milestoneProgress,
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = Economy;
