@@ -85,7 +85,12 @@ Open questions for Tushar (defaults chosen, easy to change):
   net: if everything is frozen and you can't afford any bill, paying settles it
   with whatever cash you have (Economy.canSettle).
 - No tapping, no ads, no accounts, no server. Saved in localStorage.
-- Hosting: static files (Netlify Drop now; GitHub Pages later).
+- Hosting: GitHub Pages (Dec 2026). Public repo github.com/Starman208/trillionaire
+  (branch main, root folder; `.nojekyll` serves files as they are). Live at
+  https://starman208.github.io/trillionaire/ . Publish: `zsh tools/publish.sh "message"`
+  (commit + push). gh CLI is at ~/.local/bin/gh (not on PATH). `.gitignore` keeps
+  `Reference Images/` and the PDF off GitHub (they're from another game).
+  Commits use the GitHub no-reply email.
 - Income numbers were raised vs the PDF (shops ×3, fleets/factories ×2)
   because there's no tap income. Pacing robot in tools/test.js: $100K ≈ 5.5h,
   $1M ≈ 13h, $10M ≈ 28.5h (checks in every 30 min, sleeps 8h). Rebalance in step 10.
