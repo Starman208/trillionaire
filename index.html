@@ -29,6 +29,13 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Two thin solid strips pinned to the very top and bottom of the
+       screen. Since iOS 27, a Home Screen web app gets a blurry fade
+       over its top and bottom edges; a fixed, solid strip there makes
+       iPhone paint a clean solid colour instead. See .edge in style.css. -->
+  <div class="edge top" aria-hidden="true"></div>
+  <div class="edge bottom" aria-hidden="true"></div>
+
   <!-- Top bar: back arrow, title, your cash. -->
   <header id="bar"></header>
 

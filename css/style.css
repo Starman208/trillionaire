@@ -77,6 +77,17 @@ a { color: var(--accent); text-decoration: none; }
 [hidden] { display: none !important; }
 .grow { flex: 1; min-width: 0; }
 
+/* ---------- Solid screen edges (iOS 27 blur fix) ----------
+   iOS 27 blurs the top (and bottom) edge of installed web apps. The only
+   known cure: an element with position: fixed, a solid background, at
+   least 6px tall, nearly full width, within 4px of the edge. iPhone then
+   uses its colour for the status bar instead of the blur. The top strip
+   fills the status-bar area; the bottom one is a 6px sliver under the
+   tab bar, the same colour as the page, so you can't see it. */
+.edge { position: fixed; left: 0; right: 0; background: var(--bg); z-index: 5; pointer-events: none; }
+.edge.top { top: 0; height: max(6px, var(--safe-top)); }
+.edge.bottom { bottom: 0; height: 6px; }
+
 /* ---------- Top bar ---------- */
 #bar {
   flex-shrink: 0;
