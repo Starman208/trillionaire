@@ -91,8 +91,10 @@ a { color: var(--accent); text-decoration: none; }
 /* ---------- Top bar ---------- */
 #bar {
   flex-shrink: 0;
-  /* Clear the iPhone's status bar (clock, battery) with room to spare. */
-  padding: calc(var(--safe-top) + 14px) 16px 10px;
+  /* Clear the iPhone's status bar (clock, battery) with room to spare.
+     The extra 40px (was 14px) moves the title out of the band at the top
+     that iOS 27 blurs in installed web apps, so it stays sharp. */
+  padding: calc(var(--safe-top) + 40px) 16px 10px;
   display: flex; align-items: center; gap: 10px; min-height: 52px;
   background: var(--bg);
 }
