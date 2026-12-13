@@ -30,10 +30,33 @@ const Media = (() => {
     return `https://${host}/wiki/File:${m[2]}`;
   }
 
+  /* A title that starts with "File:" names one exact photo on Wikimedia
+     Commons instead of an article. Used where an article's lead image
+     is a logo or a map (e.g. Taipei 101). We ask for a 500px version. */
+  function lookupFile(title) {
+    const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=500&titles=' + encodeURIComponent(title);
+    return fetch(url)
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(j => {
+        const page = Object.values((j.query && j.query.pages) || {})[0] || {};
+        const info = page.imageinfo && page.imageinfo[0];
+        const src = info && (info.thumburl || info.url);
+        cache[title] = src
+          ? { src, small: src, file: info.descriptionurl, page: info.descriptionurl, name: title.slice(5).replace(/\.[a-z]+$/i, '') }
+          : { none: true };
+        store();
+        return cache[title];
+      });
+  }
+
   // Ask Wikipedia for the article's lead image (once per title).
   function lookup(title) {
     if (cache[title]) return Promise.resolve(cache[title]);
     if (pending[title]) return pending[title];
+    if (title.startsWith('File:')) {
+      pending[title] = lookupFile(title).catch(() => null).finally(() => { delete pending[title]; });
+      return pending[title];
+    }
     const url = 'https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title);
     pending[title] = fetch(url)
       .then(r => r.ok ? r.json() : Promise.reject(r.status))

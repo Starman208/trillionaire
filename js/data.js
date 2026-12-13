@@ -658,7 +658,9 @@ const GameData = {
      MARKET VALUE = price paid + improvements paid. Selling gives the
      market value minus 12% sales tax. Rent has no tax bill: what you
      see is what you get.
-     wiki = Wikipedia article whose lead photo is shown.
+     wiki = Wikipedia article whose lead photo is shown. Where that photo
+     is a logo or a map, wiki is 'File:<name>' instead: one exact photo
+     on Wikimedia Commons (see media.js).
      ------------------------------------------------------------------ */
   realEstate: {
     salesTax: 0.12,
@@ -692,8 +694,8 @@ const GameData = {
           { id: 'painted',    name: 'Painted Lady house',          where: 'San Francisco, USA',  wiki: 'Painted_ladies',          price: 150e3 },
           { id: 'brownstone', name: 'Brownstone in Brooklyn Heights', where: 'New York, USA',    wiki: 'Brooklyn_Heights',        price: 350e3 },
           { id: 'nyhavn',     name: 'Harbour house on Nyhavn',     where: 'Copenhagen, Denmark', wiki: 'Nyhavn',                  price: 700e3 },
-          { id: 'canal',      name: 'Canal house',                 where: 'Amsterdam, Netherlands', wiki: 'Canals_of_Amsterdam',  price: 1.5e6 },
-          { id: 'hamptons',   name: 'Beach house in the Hamptons', where: 'New York, USA',       wiki: 'The_Hamptons',            price: 3e6 },
+          { id: 'canal',      name: 'Canal house',                 where: 'Amsterdam, Netherlands', wiki: 'File:Herengracht 2010.JPG',  price: 1.5e6 },
+          { id: 'hamptons',   name: 'Beach house in the Hamptons', where: 'New York, USA',       wiki: 'File:East Hampton, New York.jpg',            price: 3e6 },
           { id: 'austin',     name: 'Modern family villa',         where: 'Austin, Texas',       wiki: 'Austin,_Texas',           price: 6e6 },
           { id: 'miami',      name: 'Waterfront villa',            where: 'Miami Beach, Florida', wiki: 'Miami_Beach,_Florida',   price: 12e6 },
         ] },
@@ -706,7 +708,7 @@ const GameData = {
           { id: 'parking', name: 'Customer car park',     icon: 'parking',  cost: 0.40, add: 0.45, min: 12 },
         ],
         list: [
-          { id: 'portobello', name: 'Shop on Portobello Road',         where: 'London, UK',          wiki: 'Portobello_Road',               price: 600e3 },
+          { id: 'portobello', name: 'Shop on Portobello Road',         where: 'London, UK',          wiki: 'File:Portobello Road, Notting Hill.jpg',               price: 600e3 },
           { id: 'ginza',      name: 'Boutique in Ginza',               where: 'Tokyo, Japan',        wiki: 'Ginza',                         price: 3e6 },
           { id: 'fifth',      name: 'Store on Fifth Avenue',           where: 'New York, USA',       wiki: 'Fifth_Avenue',                  price: 12e6 },
           { id: 'champs',     name: 'Flagship on the Champs-Élysées',  where: 'Paris, France',       wiki: 'Champs-Élysées',                price: 40e6 },
@@ -724,7 +726,7 @@ const GameData = {
         ],
         list: [
           { id: 'flatiron',     name: 'Office floor in the Flatiron Building', where: 'New York, USA',      wiki: 'Flatiron_Building',     price: 5e6 },
-          { id: 'chrysler',     name: 'Offices in the Chrysler Building',      where: 'New York, USA',      wiki: 'Chrysler_Building',     price: 20e6 },
+          { id: 'chrysler',     name: 'Offices in the Chrysler Building',      where: 'New York, USA',      wiki: 'File:Chrysler Building by David Shankbone Retouched.jpg',     price: 20e6 },
           { id: 'gherkin',      name: '30 St Mary Axe (the Gherkin)',          where: 'London, UK',         wiki: '30_St_Mary_Axe',        price: 80e6 },
           { id: 'transamerica', name: 'Transamerica Pyramid',                  where: 'San Francisco, USA', wiki: 'Transamerica_Pyramid',  price: 250e6 },
           { id: 'willis',       name: 'Willis Tower',                          where: 'Chicago, USA',       wiki: 'Willis_Tower',          price: 800e6 },
@@ -740,10 +742,10 @@ const GameData = {
           { id: 'bar',    name: 'Rooftop bar',         icon: 'sun',      cost: 0.40, add: 0.45, min: 12 },
         ],
         list: [
-          { id: 'chelsea',   name: 'Hotel Chelsea',            where: 'New York, USA',     wiki: 'Hotel_Chelsea',           price: 50e6 },
+          { id: 'chelsea',   name: 'Hotel Chelsea',            where: 'New York, USA',     wiki: 'File:Hotel Chelsea Exterior.jpg',           price: 50e6 },
           { id: 'coronado',  name: 'Hotel del Coronado',       where: 'San Diego, USA',    wiki: 'Hotel_del_Coronado',      price: 200e6 },
-          { id: 'raffles',   name: 'Raffles Hotel',            where: 'Singapore',         wiki: 'Raffles_Hotel',           price: 700e6 },
-          { id: 'plaza',     name: 'The Plaza Hotel',          where: 'New York, USA',     wiki: 'Plaza_Hotel',             price: 2e9 },
+          { id: 'raffles',   name: 'Raffles Hotel',            where: 'Singapore',         wiki: 'File:Wikimania Singapore 2023 118.jpg',           price: 700e6 },
+          { id: 'plaza',     name: 'The Plaza Hotel',          where: 'New York, USA',     wiki: 'File:New York - Manhattan - Plaza Hotel.jpg',             price: 2e9 },
           { id: 'tajmahal',  name: 'Taj Mahal Palace Hotel',   where: 'Mumbai, India',     wiki: 'Taj_Mahal_Palace_Hotel',  price: 6e9 },
           { id: 'burjalarab', name: 'Burj Al Arab',            where: 'Dubai, UAE',        wiki: 'Burj_Al_Arab',            price: 15e9 },
           { id: 'mbs',       name: 'Marina Bay Sands',         where: 'Singapore',         wiki: 'Marina_Bay_Sands',        price: 40e9 },
@@ -758,11 +760,11 @@ const GameData = {
         ],
         list: [
           { id: 'lakhta',   name: 'Lakhta Center',           where: 'Saint Petersburg, Russia', wiki: 'Lakhta_Center',           price: 20e9 },
-          { id: 'taipei',   name: 'Taipei 101',              where: 'Taipei, Taiwan',      wiki: 'Taipei_101',              price: 50e9 },
+          { id: 'taipei',   name: 'Taipei 101',              where: 'Taipei, Taiwan',      wiki: 'File:Taipei 101 from Xiangshan 20260927 (cropped).jpg',              price: 50e9 },
           { id: 'empire',   name: 'Empire State Building',   where: 'New York, USA',       wiki: 'Empire_State_Building',   price: 120e9 },
-          { id: 'petronas', name: 'Petronas Towers',         where: 'Kuala Lumpur, Malaysia', wiki: 'Petronas_Towers',      price: 300e9 },
-          { id: 'wtc',      name: 'One World Trade Center',  where: 'New York, USA',       wiki: 'One_World_Trade_Center',  price: 700e9 },
-          { id: 'shanghai', name: 'Shanghai Tower',          where: 'Shanghai, China',     wiki: 'Shanghai_Tower',          price: 1.5e12 },
+          { id: 'petronas', name: 'Petronas Towers',         where: 'Kuala Lumpur, Malaysia', wiki: 'File:Petronas Towers at sunset.JPG',      price: 300e9 },
+          { id: 'wtc',      name: 'One World Trade Center',  where: 'New York, USA',       wiki: 'File:One World Trade Center, New York (33224081040).jpg',  price: 700e9 },
+          { id: 'shanghai', name: 'Shanghai Tower',          where: 'Shanghai, China',     wiki: 'File:Shanghai tower 2021 summer.jpg',          price: 1.5e12 },
           { id: 'burj',     name: 'Burj Khalifa',            where: 'Dubai, UAE',          wiki: 'Burj_Khalifa',            price: 3e12 },
         ] },
     ],
