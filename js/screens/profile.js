@@ -1,5 +1,5 @@
 /* =====================================================================
-   screens/profile.js — PROFILE, SETTINGS, AND THE "COMING SOON" INVESTING TAB
+   screens/profile.js — PROFILE AND SETTINGS
    ---------------------------------------------------------------------
    profile     fortune (with a coloured bar per category), taxes card,
                rich-list rank, statistics, earned by source, badges,
@@ -8,7 +8,6 @@
    numfmt      pick how money is written ($4.1M / 4,100,199 / 41,00,199)
    backup      copy your save as a code, or paste one to restore
    credits     where each real photo comes from
-   investing   placeholder (shares and real estate come later; no crypto)
    ===================================================================== */
 
 (() => {
@@ -69,14 +68,15 @@
         { name: 'Balance',    v: s.cash, c: '#3b82f6' },
         { name: 'Businesses', v: biz,    c: '#34d399' },
         ...D.items.cats.map(k => ({ name: k.name, v: Items.value(s, k.id), c: k.color })),
-        { name: 'Investments', v: 0,     c: '#8a8f98' },
+        { name: 'Real estate', v: RealEstate.value(s), c: '#2dd4bf' },
       ];
       const bar = parts.filter(x => x.v > 0).map(x => `<i style="width:${x.v / nw * 100}%;background:${x.c}"></i>`).join('');
-      const legend = parts.filter(x => x.v > 0 || x.name === 'Investments').map(x => `<div><i style="background:${x.c}"></i>${x.name}<span class="v">${Fmt.money(x.v, true)}</span></div>`).join('');
+      const legend = parts.filter(x => x.v > 0 || x.name === 'Real estate').map(x => `<div><i style="background:${x.c}"></i>${x.name}<span class="v">${Fmt.money(x.v, true)}</span></div>`).join('');
       const rank = richRank(nw);
       const vehicles = s.companies.filter(c => c.batches).reduce((a, c) => a + E.mechanics.fleet.activeCount(c, t), 0);
       const earned = Object.entries(s.earnedBy).sort((a, b) => b[1] - a[1])
-        .map(([id, v]) => `<div class="item">${View.typeIcon(id, 18)}<div class="grow name">${E.type(id).name}</div><div class="right">${Fmt.money(v)}</div></div>`).join('');
+        .map(([id, v]) => `<div class="item">${View.typeIcon(id, 18)}<div class="grow name">${E.type(id).name}</div><div class="right">${Fmt.money(v)}</div></div>`).join('')
+        + (s.rentEarned ? `<div class="item"><div class="badge-ic" style="--c:#2dd4bf">${Icon('building', 18)}</div><div class="grow name">Rent (real estate)</div><div class="right">${Fmt.money(s.rentEarned)}</div></div>` : '');
       const due = E.closestTaxDue(s);
 
       const badges = D.badges.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}">${Icon(b.icon, 24)}${b.name}</div>`).join('');
@@ -113,6 +113,8 @@
           ${View.kv('Vehicles on the road', Fmt.count(vehicles))}
           ${D.items.cats.map(k => View.kv(k.name + ' owned', Fmt.count(Items.owned(s, k.id).length) + (k.unique ? ' / ' + k.list.length : ''))).join('')}
           ${View.kv('Spent on items', Fmt.money(s.itemsSpent || 0))}
+          ${View.kv('Properties owned', Fmt.count((s.props || []).length) + ' / ' + RealEstate.all().length)}
+          ${View.kv('Rent collected', Fmt.money(s.rentEarned || 0))}
           ${View.kv('Earned in total', Fmt.money(s.totalEarned), 'p:earned')}
           ${View.kv('Tax paid', Fmt.money(s.totalTaxPaid))}
           ${View.kv('Stars earned', Fmt.count(s.starsEarned || 0))}
@@ -279,19 +281,5 @@
     },
   });
 
-  /* ---------- Investing (later round) ---------- */
-  UI.screen('investing', {
-    title: 'Investing',
-    big: true,
-    render() {
-      const row = (icon, name, text) => `<div class="item"><div class="badge-ic">${Icon(icon)}</div>
-        <div class="grow"><div class="name">${name}</div><div class="sub">${text}</div></div><span class="pill">Soon</span></div>`;
-      return `<div class="card empty">${Icon('trending-up', 40)}<div><b style="color:var(--text)">Coming in a later update</b><br>Put your money to work in shares and property.</div></div>
-        <div class="list">
-          ${row('bar-chart', 'Shares', 'Dividends, or buy low and sell high')}
-          ${row('building', 'Real estate', 'Property that pays rent every hour')}
-        </div>`;
-    },
-  });
 
 })();

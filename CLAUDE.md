@@ -9,7 +9,7 @@ without asking) and `docs/MOCKUPS.md` (what each screenshot in
 `Reference Images/` shows). The original v1 code is kept in `archive/v1/`.
 
 ## Where v2 stands (Dec 2026)
-SPEC.md build order, steps 1–10 are done (only Investing is left, a later round):
+SPEC.md build order, steps 1–10 are done, plus Real estate (Shares still to come):
 - [x] 1. Dark design system, 6 themes, flat icons (drawn in js/icons.js), screen
       stack with back arrow per tab. v2 is a fresh save (see "Save format").
 - [x] 2. Several companies per type, business slots (3 free, then priced),
@@ -45,8 +45,20 @@ SPEC.md build order, steps 1–10 are done (only Investing is left, a later roun
 - [x] 10. Balance pass (Dec 2026): bank upgrades now cost 25% → 100% of
       the new vault (was always 25%; a maxed bank paid back in ~12h vs
       Oil/Airline 25–150h). Space agency base $150M → $250M/hr so it beats
-      what it replaces. Script: tools/balance.js (payback per business). Investing stays
-      "Coming soon".
+      what it replaces. Script: tools/balance.js (payback per business).
+
+- [x] 11. Real estate (Investing tab, Dec 2026): js/realestate.js +
+      js/screens/realestate.js. 6 categories (Apartments, Houses, Shops &
+      malls, Offices, Hotels, Skyscrapers) × 7 real places = 42, each one
+      of a kind (data.js → realEstate). Rent = price ÷ category payback
+      (24h flats … 60h skyscrapers). 5 improvements per category (one at a
+      time, timed, Finish now with Stars), all done = 2.2× rent. Market
+      value = price + improvements; selling keeps 88% (12% sales tax).
+      No slot, no tax bill on rent, no boosts. Saved in `s.props`
+      `{id, at, spent, ups, work}`, `s.rentEarned`, `s.propsSpent`.
+      Plugs into the clock via `Economy.registerPortfolio` (advance,
+      net worth, shiftTime) so Shares can use the same hook later.
+      Shares are still "Soon".
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:

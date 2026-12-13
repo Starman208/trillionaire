@@ -406,3 +406,23 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 /* Paintings are shown whole, not cropped */
 .photo.art img { object-fit: contain; }
 #sheet-root .seg { flex-wrap: wrap; overflow: visible; }
+
+/* ---------- Real estate (Investing tab) ---------- */
+/* Big photo cards: "Real estate market" and "My property" */
+.re-card { position: relative; display: block; width: 100%; height: 132px; margin-top: 12px; padding: 0;
+  border: 0; border-radius: var(--radius); overflow: hidden; background: var(--surface); text-align: left; color: #fff; }
+.re-card .photo.fill { position: absolute; inset: 0; border-radius: 0; }
+.re-card::after { content: ''; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 15%, rgba(0,0,0,.85)); }
+.re-card .re-text { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 2; }
+.re-card .re-text b { display: block; font-size: 21px; }
+.re-card .re-text span { font-size: 13px; opacity: .9; }
+.re-card:active { opacity: .85; }
+/* A line with something on the left and something on the right */
+.re-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.re-where { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; text-align: right; }
+.re-where .ic { color: var(--accent); flex-shrink: 0; }
+/* Finished improvements as small icon tiles */
+.re-ups { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.re-ups span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+  background: var(--surface-2); color: var(--green); }

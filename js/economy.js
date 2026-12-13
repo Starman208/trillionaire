@@ -24,6 +24,11 @@
      shift(company, back)       → move its own clocks for fast-forward
      lumpTaxRate                → tax rate on sales (lump sums)
 
+   Things you own OUTSIDE the business slots that still earn every hour
+   (Real estate; shares later) plug in as a "portfolio" with
+   registerPortfolio({ incomePerHr(s,t), nextEvent(s,t),
+   applyEvents(s,t,report), value(s), shift(s,back), earned(s,amount) }).
+
    Keeping rules separate from the screen means:
      1. You can test the economy without a phone (see tools/test.js).
      2. You can redesign the look without breaking the maths.
@@ -39,6 +44,12 @@ const Economy = (() => {
 
   // Each js/biz file calls this to plug its rules in.
   function register(name, rules) { mechanics[name] = rules; }
+
+  // Investments (js/realestate.js) plug in here. They aren't companies:
+  // no slot, no tax bill, no boosts. They just pay in every hour.
+  const portfolios = [];
+  function registerPortfolio(rules) { portfolios.push(rules); }
+  const portfolioIncome = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t), 0);
 
   const type = id => TYPES[id];
   const mech = c => mechanics[TYPES[c.type].mechanic];
@@ -68,6 +79,9 @@ const Economy = (() => {
       items: [],            // cars, jets, homes, paintings… (see items.js)
       nextItem: 1,          // gives each item a unique number
       itemsSpent: 0,
+      props: [],            // properties you own (see realestate.js)
+      propsSpent: 0,        // money put into property (buying + improving)
+      rentEarned: 0,        // all rent ever collected
       settings: { theme: 'graphite', numFmt: 'short' },
     };
   }
@@ -252,7 +266,7 @@ const Economy = (() => {
      So we walk forward from event to event, paying the right income
      for each stretch in between. Returns a report of what happened. */
   function advance(s, now) {
-    const report = { earned: 0, wages: 0, events: [], frozen: [] };
+    const report = { earned: 0, rent: 0, wages: 0, events: [], frozen: [] };
     let t = s.lastTick;
     if (now <= t) return report;
 
@@ -267,6 +281,11 @@ const Economy = (() => {
         const due = c.taxDebt > 0 ? taxDueAt(c) : t + D.taxDeadlineHours * HOUR;
         if (due > t && due < next) next = due;
       }
+      // An investment changing (an improvement finishing) is one too.
+      for (const p of portfolios) {
+        const e = p.nextEvent(s, t);
+        if (e > t && e < next) next = e;
+      }
       // A boost running out changes income too.
       for (const b of s.boosts || []) if (b.endsAt > t && b.endsAt < next) next = b.endsAt;
       // Running costs (IT wages): if they are bigger than what comes in,
@@ -274,7 +293,7 @@ const Economy = (() => {
       const costs = s.companies.reduce((a, c) => a + costPerHr(c, t), 0);
       let broke = Infinity;
       if (costs > 0) {
-        const net = totalIncomePerHr(s, t) - costs;
+        const net = totalIncomePerHr(s, t) + portfolioIncome(s, t) - costs;
         if (net < 0 && s.cash > 0) broke = t + s.cash / -net * HOUR;
         if (broke > t && broke < next) next = broke;
       }
@@ -290,6 +309,14 @@ const Economy = (() => {
         const amount = base * (1 + boostFor(s, c, t));
         if (amount <= 0) continue;
         credit(s, c, amount, taxRate(perHr), t, report);
+      }
+      // Rent (and later dividends) for the same stretch. No tax bill.
+      for (const p of portfolios) {
+        const amount = p.incomePerHr(s, t) * hours;
+        if (amount <= 0) continue;
+        s.cash += amount;
+        p.earned(s, amount);
+        report.rent += amount;
       }
       // ...and pay the running costs for the same stretch.
       if (costs > 0) {
@@ -309,6 +336,7 @@ const Economy = (() => {
         mech(c).applyEvents(c, t, report, amount => earnLump(s, c, amount, t, report));
         if (c.taxDebt > 0 && taxDueAt(c) === t) report.frozen.push(c.name);
       }
+      for (const p of portfolios) p.applyEvents(s, t, report);
       // Out of cash while paying wages: those companies stop working.
       if (costs > 0 && s.cash === 0) {
         for (const c of s.companies) {
@@ -346,6 +374,7 @@ const Economy = (() => {
     }
     for (const b of s.boosts || []) b.endsAt = back(b.endsAt);
     for (const x of s.items || []) x.at = back(x.at);
+    for (const p of portfolios) p.shift(s, back);
   }
 
   /* ---------- Stars: boosts, "finish now", milestones ----------------- */
@@ -407,6 +436,7 @@ const Economy = (() => {
     taxes:     s => s.taxPayments,
     mergers:   s => s.mergersDone || 0,
     items:     s => (s.items || []).length,
+    property:  s => (s.props || []).length,
   };
   // Pays out every milestone step newly reached; returns them.
   function checkMilestones(s, t) {
@@ -439,7 +469,9 @@ const Economy = (() => {
   const businessValue = (s, t) => s.companies.reduce((a, c) => a + value(c, t), 0);
   // Items (cars, homes, art…) count at the price paid.
   const itemsValue = s => (s.items || []).reduce((a, x) => a + x.price, 0);
-  const netWorth = (s, t) => s.cash + businessValue(s, t) + itemsValue(s);
+  // Investments (property…) count at their market value.
+  const investValue = s => portfolios.reduce((a, p) => a + p.value(s), 0);
+  const netWorth = (s, t) => s.cash + businessValue(s, t) + itemsValue(s) + investValue(s);
 
   // Returns the badges newly earned right now (and records them).
   function checkBadges(s, t) {
@@ -461,6 +493,8 @@ const Economy = (() => {
       garage:   () => (s.items || []).filter(x => x.cat === 'car').length >= 10,
       jetset:   () => ['plane', 'yacht'].every(k => (s.items || []).some(x => x.cat === k)),
       art:      () => (s.items || []).filter(x => x.cat === 'art').length >= 10,
+      landlord: () => (s.props || []).length >= 10,
+      skyline:  () => (s.props || []).some(x => D.realEstate.cats.find(k => k.id === 'tower').list.some(m => m.id === x.id)),
     };
     const fresh = [];
     for (const b of D.badges) {
@@ -473,13 +507,13 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, type,
+    D, HOUR, mechanics, register, registerPortfolio, portfolioIncome, type,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,
     taxRate, taxDueAt, isFrozen, totalTaxDebt, closestTaxDue, payTax, payAllTaxes, canSettle,
     incomePerHr, totalIncomePerHr, costPerHr, totalCostPerHr, earnLump, advance, shiftTime,
-    value, businessValue, itemsValue, netWorth, checkBadges,
+    value, businessValue, itemsValue, investValue, netWorth, checkBadges,
     boostFor, activeBoosts, buyBoost, timers, rushCost, rush, rushAllCost, rushAll,
     checkMilestones, milestoneProgress,
   };

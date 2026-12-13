@@ -12,7 +12,7 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/mergers.js', 'js/items.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
@@ -21,6 +21,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
+  global.RealEstate = require('../js/realestate.js');
 }
 const say = typeof print !== 'undefined' ? print : console.log;
 const E = Economy, H = E.HOUR, D = E.D;
@@ -392,6 +393,51 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   const cash = g.cash;
   check('selling gives back 70%', near(Items.sell(g, car.n), car.price * 0.7) && near(g.cash - cash, car.price * 0.7));
   check('items count in milestones', E.checkMilestones(g, t).some(x => x.m.id === 'items'));
+})();
+
+/* ---- Real estate: buy, rent while away, improvements, sell ---- */
+(() => {
+  const RE = RealEstate;
+  const ids = RE.all().map(m => m.id);
+  check('every property id is unique', new Set(ids).size === ids.length);
+  check('every category has 5 improvements and 7 properties', D.realEstate.cats.every(c => c.ups.length === 5 && c.list.length === 7));
+  check('$40K flat rents for $1,670/hr (24h payback, tidied)', RE.baseRent('barbican') === 1_670);
+
+  const T0 = 1e12;
+  const g = E.newGame(T0); g.cash = 1e6; let t = T0;
+  const nw = E.netWorth(g, t);
+  const x = RE.buy(g, 'barbican', t);
+  check('buying a property keeps your fortune the same', x && near(E.netWorth(g, t), nw));
+  check('a property can only be bought once', !RE.canBuy(g, 'barbican') && !RE.buy(g, 'barbican', t));
+  const cash0 = g.cash;
+  E.advance(g, t += 10 * H);
+  check('rent comes in while away (10h)', near(g.cash - cash0, 16_700) && near(g.rentEarned, 16_700));
+  check('rent adds no tax bill', E.totalTaxDebt(g) === 0);
+
+  // Improvement: new kitchen costs 10% of $40K and adds 15% rent after 20 min.
+  check('two improvements can\'t run at once', RE.startUp(g, 'barbican', 'kitchen', t) && !RE.startUp(g, 'barbican', 'paint', t));
+  check('improvement costs 10% and raises market value', near(x.spent, 44_000));
+  const c1 = g.cash;
+  E.advance(g, t += H);     // done after 20 min: 20 min at old rent, 40 min at new
+  check('rent rises the moment the improvement finishes', near(g.cash - c1, 1_670 / 3 + 1_670 * 1.15 * 2 / 3) && x.ups.includes('kitchen') && !x.work);
+
+  // Fast-forward moves property clocks; finish now with Stars.
+  RE.startUp(g, 'barbican', 'smart', t);
+  const end = x.work.endsAt;
+  E.shiftTime(g, H);
+  check('property times move with fast-forward', x.work.endsAt === end - H && x.at === T0 - H);
+  g.stars = 100;
+  const left = x.work.endsAt - t;
+  check('finish now costs Stars like companies', RE.rush(g, 'barbican', t) === E.rushCost(left));
+  E.advance(g, t += 1000);
+  check('rushed improvement is finished', x.ups.includes('smart'));
+
+  check('properties count in milestones', E.checkMilestones(g, t).some(m => m.m.id === 'property'));
+  const c2 = g.cash, v = x.spent;
+  check('selling gives market value minus 12% tax', near(RE.sell(g, 'barbican'), v * 0.88) && near(g.cash - c2, v * 0.88) && !RE.find(g, 'barbican'));
+
+  // Every improvement pays back faster than the property itself.
+  check('improvements pay back faster than buying', D.realEstate.cats.every(c => c.ups.every(u => u.cost / u.add < 1)));
 })();
 
 /* ---- Pacing: a simple robot that checks in every 30 min while awake ---- */

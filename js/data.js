@@ -639,6 +639,136 @@ const GameData = {
   },
 
   /* ------------------------------------------------------------------
+     REAL ESTATE (Investing tab) — property that pays rent every hour
+     Properties don't use a business slot and need no looking after.
+     Each listing is one real place, so once you buy it, it leaves the
+     market (like the paintings).
+
+     Categories go from cheap flats to skyscrapers. Inside a category
+     each property earns price ÷ `payback` per hour, so a $40K flat with
+     payback 24 pays about $1,670/hr and has paid for itself in 24 hours.
+     Bigger categories pay back more slowly but earn far more per hour.
+
+     IMPROVEMENTS: each category has 5. An improvement costs `cost` × the
+     property's price, takes `min` × the category's `minutes` to finish,
+     and then adds `add` × the base rent for good. One at a time per
+     property. With all 5 done, rent is 2.2× the base.
+       cost .05 → +10%, .10 → +15%, .15 → +20%, .25 → +30%, .40 → +45%
+
+     MARKET VALUE = price paid + improvements paid. Selling gives the
+     market value minus 12% sales tax. Rent has no tax bill: what you
+     see is what you get.
+     wiki = Wikipedia article whose lead photo is shown.
+     ------------------------------------------------------------------ */
+  realEstate: {
+    salesTax: 0.12,
+    cats: [
+      { id: 'flat', name: 'Apartments', icon: 'building', color: '#5aa9e6', payback: 24, minutes: 10,
+        ups: [
+          { id: 'paint',   name: 'Fresh paint and floors', icon: 'wrench',   cost: 0.05, add: 0.10, min: 1 },
+          { id: 'kitchen', name: 'New kitchen',            icon: 'utensils', cost: 0.10, add: 0.15, min: 2 },
+          { id: 'furnish', name: 'Designer furniture',     icon: 'sofa',     cost: 0.15, add: 0.20, min: 4 },
+          { id: 'smart',   name: 'Smart home',             icon: 'wifi',     cost: 0.25, add: 0.30, min: 8 },
+          { id: 'terrace', name: 'Roof terrace',           icon: 'sun',      cost: 0.40, add: 0.45, min: 12 },
+        ],
+        list: [
+          { id: 'barbican', name: 'Flat in the Barbican Estate',     where: 'London, UK',          wiki: 'Barbican_Estate',   price: 40e3 },
+          { id: 'casamila', name: 'Flat in Casa Milà',               where: 'Barcelona, Spain',    wiki: 'Casa_Milà',         price: 90e3 },
+          { id: 'habitat',  name: 'Home in Habitat 67',              where: 'Montreal, Canada',    wiki: 'Habitat_67',        price: 180e3 },
+          { id: 'bosco',    name: 'Apartment in Bosco Verticale',    where: 'Milan, Italy',        wiki: 'Bosco_Verticale',   price: 350e3 },
+          { id: 'dakota',   name: 'Apartment in The Dakota',         where: 'New York, USA',       wiki: 'The_Dakota',        price: 700e3 },
+          { id: 'one57',    name: 'Penthouse in One57',              where: 'New York, USA',       wiki: 'One57',             price: 1.4e6 },
+          { id: 'park432',  name: 'Penthouse at 432 Park Avenue',    where: 'New York, USA',       wiki: '432_Park_Avenue',   price: 3e6 },
+        ] },
+      { id: 'house', name: 'Houses', icon: 'home', color: '#e3b341', payback: 30, minutes: 15,
+        ups: [
+          { id: 'renovate', name: 'Full renovation',     icon: 'wrench',   cost: 0.05, add: 0.10, min: 1 },
+          { id: 'garden',   name: 'Landscaped garden',   icon: 'sun',      cost: 0.10, add: 0.15, min: 2 },
+          { id: 'solar',    name: 'Solar panels',        icon: 'zap',      cost: 0.15, add: 0.20, min: 4 },
+          { id: 'cinema',   name: 'Home cinema',         icon: 'seat',     cost: 0.25, add: 0.30, min: 8 },
+          { id: 'pool',     name: 'Swimming pool',       icon: 'droplet',  cost: 0.40, add: 0.45, min: 12 },
+        ],
+        list: [
+          { id: 'painted',    name: 'Painted Lady house',          where: 'San Francisco, USA',  wiki: 'Painted_ladies',          price: 150e3 },
+          { id: 'brownstone', name: 'Brownstone in Brooklyn Heights', where: 'New York, USA',    wiki: 'Brooklyn_Heights',        price: 350e3 },
+          { id: 'nyhavn',     name: 'Harbour house on Nyhavn',     where: 'Copenhagen, Denmark', wiki: 'Nyhavn',                  price: 700e3 },
+          { id: 'canal',      name: 'Canal house',                 where: 'Amsterdam, Netherlands', wiki: 'Canals_of_Amsterdam',  price: 1.5e6 },
+          { id: 'hamptons',   name: 'Beach house in the Hamptons', where: 'New York, USA',       wiki: 'The_Hamptons',            price: 3e6 },
+          { id: 'austin',     name: 'Modern family villa',         where: 'Austin, Texas',       wiki: 'Austin,_Texas',           price: 6e6 },
+          { id: 'miami',      name: 'Waterfront villa',            where: 'Miami Beach, Florida', wiki: 'Miami_Beach,_Florida',   price: 12e6 },
+        ] },
+      { id: 'retail', name: 'Shops & malls', icon: 'store', color: '#e38a4f', payback: 36, minutes: 20,
+        ups: [
+          { id: 'front',   name: 'New shop front',        icon: 'tag',      cost: 0.05, add: 0.10, min: 1 },
+          { id: 'light',   name: 'Lighting and displays', icon: 'zap',      cost: 0.10, add: 0.15, min: 2 },
+          { id: 'air',     name: 'Air conditioning',      icon: 'sliders',  cost: 0.15, add: 0.20, min: 4 },
+          { id: 'storage', name: 'Bigger stock rooms',    icon: 'box',      cost: 0.25, add: 0.30, min: 8 },
+          { id: 'parking', name: 'Customer car park',     icon: 'parking',  cost: 0.40, add: 0.45, min: 12 },
+        ],
+        list: [
+          { id: 'portobello', name: 'Shop on Portobello Road',         where: 'London, UK',          wiki: 'Portobello_Road',               price: 600e3 },
+          { id: 'ginza',      name: 'Boutique in Ginza',               where: 'Tokyo, Japan',        wiki: 'Ginza',                         price: 3e6 },
+          { id: 'fifth',      name: 'Store on Fifth Avenue',           where: 'New York, USA',       wiki: 'Fifth_Avenue',                  price: 12e6 },
+          { id: 'champs',     name: 'Flagship on the Champs-Élysées',  where: 'Paris, France',       wiki: 'Champs-Élysées',                price: 40e6 },
+          { id: 'galleria',   name: 'Galleria Vittorio Emanuele II',   where: 'Milan, Italy',        wiki: 'Galleria_Vittorio_Emanuele_II', price: 120e6 },
+          { id: 'moa',        name: 'Mall of America',                 where: 'Bloomington, Minnesota', wiki: 'Mall_of_America',            price: 350e6 },
+          { id: 'dubaimall',  name: 'The Dubai Mall',                  where: 'Dubai, UAE',          wiki: 'The_Dubai_Mall',                price: 900e6 },
+        ] },
+      { id: 'office', name: 'Offices', icon: 'briefcase', color: '#7c8cf8', payback: 42, minutes: 30,
+        ups: [
+          { id: 'equip',     name: 'Install the latest equipment', icon: 'laptop', cost: 0.05, add: 0.10, min: 1 },
+          { id: 'power',     name: 'Install backup generators',    icon: 'zap',    cost: 0.10, add: 0.15, min: 2 },
+          { id: 'cowork',    name: 'Organise a coworking space',   icon: 'users',  cost: 0.15, add: 0.20, min: 4 },
+          { id: 'lifts',     name: 'Faster lifts',                 icon: 'layers', cost: 0.25, add: 0.30, min: 8 },
+          { id: 'security',  name: 'Security and reception desk',  icon: 'shield', cost: 0.40, add: 0.45, min: 12 },
+        ],
+        list: [
+          { id: 'flatiron',     name: 'Office floor in the Flatiron Building', where: 'New York, USA',      wiki: 'Flatiron_Building',     price: 5e6 },
+          { id: 'chrysler',     name: 'Offices in the Chrysler Building',      where: 'New York, USA',      wiki: 'Chrysler_Building',     price: 20e6 },
+          { id: 'gherkin',      name: '30 St Mary Axe (the Gherkin)',          where: 'London, UK',         wiki: '30_St_Mary_Axe',        price: 80e6 },
+          { id: 'transamerica', name: 'Transamerica Pyramid',                  where: 'San Francisco, USA', wiki: 'Transamerica_Pyramid',  price: 250e6 },
+          { id: 'willis',       name: 'Willis Tower',                          where: 'Chicago, USA',       wiki: 'Willis_Tower',          price: 800e6 },
+          { id: 'shard',        name: 'The Shard',                             where: 'London, UK',         wiki: 'The_Shard',             price: 2.5e9 },
+          { id: 'hudson',       name: 'Hudson Yards',                          where: 'New York, USA',      wiki: 'Hudson_Yards,_Manhattan', price: 6e9 },
+        ] },
+      { id: 'hotel', name: 'Hotels', icon: 'bed', color: '#d36b9a', payback: 50, minutes: 45,
+        ups: [
+          { id: 'rooms',  name: 'Refurbish the rooms', icon: 'sofa',     cost: 0.05, add: 0.10, min: 1 },
+          { id: 'food',   name: 'Fine-dining restaurant', icon: 'utensils', cost: 0.10, add: 0.15, min: 2 },
+          { id: 'gym',    name: 'Fitness centre',      icon: 'activity', cost: 0.15, add: 0.20, min: 4 },
+          { id: 'spa',    name: 'Spa and pool',        icon: 'droplet',  cost: 0.25, add: 0.30, min: 8 },
+          { id: 'bar',    name: 'Rooftop bar',         icon: 'sun',      cost: 0.40, add: 0.45, min: 12 },
+        ],
+        list: [
+          { id: 'chelsea',   name: 'Hotel Chelsea',            where: 'New York, USA',     wiki: 'Hotel_Chelsea',           price: 50e6 },
+          { id: 'coronado',  name: 'Hotel del Coronado',       where: 'San Diego, USA',    wiki: 'Hotel_del_Coronado',      price: 200e6 },
+          { id: 'raffles',   name: 'Raffles Hotel',            where: 'Singapore',         wiki: 'Raffles_Hotel',           price: 700e6 },
+          { id: 'plaza',     name: 'The Plaza Hotel',          where: 'New York, USA',     wiki: 'Plaza_Hotel',             price: 2e9 },
+          { id: 'tajmahal',  name: 'Taj Mahal Palace Hotel',   where: 'Mumbai, India',     wiki: 'Taj_Mahal_Palace_Hotel',  price: 6e9 },
+          { id: 'burjalarab', name: 'Burj Al Arab',            where: 'Dubai, UAE',        wiki: 'Burj_Al_Arab',            price: 15e9 },
+          { id: 'mbs',       name: 'Marina Bay Sands',         where: 'Singapore',         wiki: 'Marina_Bay_Sands',        price: 40e9 },
+        ] },
+      { id: 'tower', name: 'Skyscrapers', icon: 'tower', color: '#34d399', payback: 60, minutes: 60,
+        ups: [
+          { id: 'lobby',  name: 'Grand lobby',        icon: 'crown',  cost: 0.05, add: 0.10, min: 1 },
+          { id: 'lifts',  name: 'High-speed lifts',   icon: 'layers', cost: 0.10, add: 0.15, min: 2 },
+          { id: 'smart',  name: 'Smart building',     icon: 'wifi',   cost: 0.15, add: 0.20, min: 4 },
+          { id: 'deck',   name: 'Observation deck',   icon: 'globe',  cost: 0.25, add: 0.30, min: 8 },
+          { id: 'heli',   name: 'Rooftop helipad',    icon: 'plane',  cost: 0.40, add: 0.45, min: 12 },
+        ],
+        list: [
+          { id: 'lakhta',   name: 'Lakhta Center',           where: 'Saint Petersburg, Russia', wiki: 'Lakhta_Center',           price: 20e9 },
+          { id: 'taipei',   name: 'Taipei 101',              where: 'Taipei, Taiwan',      wiki: 'Taipei_101',              price: 50e9 },
+          { id: 'empire',   name: 'Empire State Building',   where: 'New York, USA',       wiki: 'Empire_State_Building',   price: 120e9 },
+          { id: 'petronas', name: 'Petronas Towers',         where: 'Kuala Lumpur, Malaysia', wiki: 'Petronas_Towers',      price: 300e9 },
+          { id: 'wtc',      name: 'One World Trade Center',  where: 'New York, USA',       wiki: 'One_World_Trade_Center',  price: 700e9 },
+          { id: 'shanghai', name: 'Shanghai Tower',          where: 'Shanghai, China',     wiki: 'Shanghai_Tower',          price: 1.5e12 },
+          { id: 'burj',     name: 'Burj Khalifa',            where: 'Dubai, UAE',          wiki: 'Burj_Khalifa',            price: 3e12 },
+        ] },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
      STAGED PROGRAMMES (Space agency, Holding company). The company earns
      `base` per hour. Each stage costs money and time and adds income
      for good. Stage k costs cost1 × growth^k; it pays itself back in
@@ -827,6 +957,8 @@ const GameData = {
         steps: [[1, 50], [2, 75], [3, 100]] },
       { id: 'items',     icon: 'gem',      name: 'Items owned',
         steps: [[1, 5], [5, 10], [20, 20], [50, 40]] },
+      { id: 'property',  icon: 'building', name: 'Properties owned',
+        steps: [[1, 5], [5, 10], [15, 20], [30, 40], [42, 80]] },
       { id: 'taxes',     icon: 'receipt',  name: 'Tax bills paid',
         steps: [[10, 10], [50, 20], [200, 40]] },
     ],
@@ -846,6 +978,8 @@ const GameData = {
     { id: 'garage',   icon: 'car',      name: 'Car collector',     desc: '10 cars in your garage' },
     { id: 'jetset',   icon: 'plane',    name: 'Jet set',           desc: 'Own a private aircraft and a yacht' },
     { id: 'art',      icon: 'image',    name: 'Patron of the arts', desc: '10 paintings in your collection' },
+    { id: 'landlord', icon: 'building', name: 'Landlord',          desc: 'Own 10 properties' },
+    { id: 'skyline',  icon: 'tower',    name: 'Skyline',           desc: 'Own a skyscraper' },
   ],
 };
 
