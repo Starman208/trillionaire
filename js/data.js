@@ -82,6 +82,7 @@ const GameData = {
     // Merged companies: never on the "Start a business" grid, only made
     // on the Mergers screen (merger: true). `from` = the opening fee.
     { id: 'clothing',     name: 'Clothing brand',   icon: 'shirt',     accent: '#d4729b', mechanic: 'clothing',  from: 25e6, merger: true },
+    { id: 'ridehail',     name: 'Ride-hailing app', icon: 'phone',    accent: '#e0a03c', mechanic: 'ridehail',  from: 150e6, merger: true },
     { id: 'space',        name: 'Space agency',     icon: 'rocket',    accent: '#7b8cf0', mechanic: 'programme', from: 2e9, merger: true },
     { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
   ],
@@ -425,6 +426,8 @@ const GameData = {
        level   a company of `type`/`variant` at `level` or higher
                (the only kind you can pay to skip, see mergerSkip)
        trucks  a shipping company with `long` + `city` trucks running
+       cars    a taxi company with `count` cars running (if several have
+               enough, the one with the fewest cars is used)
        earned  a company of `type` that has earned `amount` in total
        vault   a bank with `amount` in its vault
        networth  your fortune is at least `amount` (nothing is used up)
@@ -441,6 +444,12 @@ const GameData = {
         { kind: 'level', type: 'shop', variant: 'large', level: 10, label: 'Large chain shop at level 10' },
         { kind: 'level', type: 'factory', variant: 'small', level: 20, label: 'Small factory at stage 20' },
         { kind: 'trucks', type: 'shipping', long: 2, city: 8, label: 'Shipping company: 2 long-distance + 8 city trucks' },
+      ] },
+    { id: 'ridehail', type: 'ridehail', fee: 150e6,
+      effect: 'Earns $20M/hr from the start. Launch it in 12 cities and run promos to take the market from a rival: about $500M/hr with half of every city, $800M/hr at the top. Your share slips if you ignore a city for long.',
+      needs: [
+        { kind: 'cars', type: 'taxi', count: 100, label: 'Taxi company with 100 cars running' },
+        { kind: 'earned', type: 'it', amount: 50e6, label: 'IT company that has earned $50M' },
       ] },
     { id: 'space', type: 'space', fee: 2e9,
       effect: 'Earns $250M/hr from the start. A 12-stage space programme (research, licences, rockets, launches…) raises it to about $20B/hr.',
@@ -496,6 +505,58 @@ const GameData = {
       { name: 'Red carpet', desc: 'Award season. Gowns and tailored suits that get photographed.', a: [3, 3, 2, 3], min: 5, max: 36 },
       { name: 'Retro running', desc: '80s tracksuits and vintage trainers are everywhere.', a: [2, 1, 1, 1], min: 2, max: 18 },
       { name: 'Family holidays', desc: 'Matching jumpers and warm coats for the winter break.', a: [0, 1, 3, 1], min: 2, max: 18 },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     RIDE-HAILING APP (merger). Earns `base` per hour plus your share of
+     each city's `market` (what the whole city spends per hour).
+     Launching a city costs `launchHours` × its market and takes the
+     city's `hours`. Shares are in points: 20 = 20%.
+     A promo costs `promoCostHours` × the market, runs `promoHours` and
+     adds gainRight or gainWrong points. The share then holds for
+     `holdHours` before it slips. How it works: js/biz/ridehail.js.
+     clues: what the news says, and the promo (kind) that answers it.
+     wiki = Wikipedia article whose lead photo is shown.
+     ------------------------------------------------------------------ */
+  ridehail: {
+    base: 20e6,
+    rival: 'Zoomi',              // made up, not a real company
+    startShare: 20, maxShare: 80,
+    wonFloor: 50,                // lowest share once you've reached the maximum
+    launchHours: 10,
+    promoCostHours: 1, promoHours: 8, gainRight: 20, gainWrong: 8,
+    holdHours: 8, slipPerHour: 1,
+    clueHours: 12,
+    promos: [
+      { id: 'price',  name: 'Discounts', icon: 'tag',       long: 'Rider discounts' },
+      { id: 'driver', name: 'Bonuses',   icon: 'users',     long: 'Driver bonuses' },
+      { id: 'ads',    name: 'Ads',       icon: 'megaphone', long: 'Advertising' },
+    ],
+    clues: [
+      { kind: 'price',  text: 'Zoomi has cut its fares and riders are comparing prices.' },
+      { kind: 'price',  text: 'Commuters say an app ride every day costs too much.' },
+      { kind: 'price',  text: 'Students are switching to whichever app is cheapest.' },
+      { kind: 'driver', text: 'Drivers are leaving for better pay at Zoomi.' },
+      { kind: 'driver', text: 'Riders wait 20 minutes at rush hour: too few cars on the road.' },
+      { kind: 'driver', text: 'Drivers are striking over what they earn per trip.' },
+      { kind: 'ads',    text: "Zoomi's posters are on every bus and metro station." },
+      { kind: 'ads',    text: 'A survey finds half the city has never heard of your app.' },
+      { kind: 'ads',    text: 'A famous singer was filmed getting out of a Zoomi.' },
+    ],
+    cities: [
+      { id: 'lisbon',   name: 'Lisbon',      wiki: 'Lisbon',        market: 10e6,  hours: 1 },
+      { id: 'istanbul', name: 'Istanbul',    wiki: 'Istanbul',      market: 14e6,  hours: 2 },
+      { id: 'jakarta',  name: 'Jakarta',     wiki: 'Jakarta',       market: 20e6,  hours: 3 },
+      { id: 'mexico',   name: 'Mexico City', wiki: 'Mexico_City',   market: 28e6,  hours: 4 },
+      { id: 'saopaulo', name: 'São Paulo',   wiki: 'São_Paulo',     market: 38e6,  hours: 5 },
+      { id: 'mumbai',   name: 'Mumbai',      wiki: 'Mumbai',        market: 50e6,  hours: 6 },
+      { id: 'la',       name: 'Los Angeles', wiki: 'Los_Angeles',   market: 65e6,  hours: 7 },
+      { id: 'paris',    name: 'Paris',       wiki: 'Paris',         market: 85e6,  hours: 8 },
+      { id: 'london',   name: 'London',      wiki: 'London',        market: 110e6, hours: 9 },
+      { id: 'shanghai', name: 'Shanghai',    wiki: 'Shanghai',      market: 140e6, hours: 10 },
+      { id: 'tokyo',    name: 'Tokyo',       wiki: 'Tokyo',         market: 180e6, hours: 11 },
+      { id: 'newyork',  name: 'New York',    wiki: 'New_York_City', market: 240e6, hours: 12 },
     ],
   },
 

@@ -1,7 +1,7 @@
 /* =====================================================================
    screens/mergers.js — MERGERS AND THE MERGED COMPANIES
    ---------------------------------------------------------------------
-   mergers                 the three mergers: each requirement with a
+   mergers                 every merger: each requirement with a
                            progress bar, the fee, "Potential effect",
                            and the Merge button (+ its confirm sheet).
                            Building levels have a "Skip for $X" button;
@@ -25,6 +25,10 @@
     if (r.kind === 'trucks') {
       const c = p.uid && E.byUid(s, p.uid);
       return c ? `${Fmt.count(p.long)}/${Fmt.count(r.long)} long · ${Fmt.count(p.city)}/${Fmt.count(r.city)} city` : 'None yet';
+    }
+    if (r.kind === 'cars') {
+      const c = p.uid && E.byUid(s, p.uid);
+      return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} cars` : 'None yet';
     }
     if (r.kind === 'networth') return `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}`;
     const c = p.uid && E.byUid(s, p.uid);

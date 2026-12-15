@@ -89,7 +89,7 @@ Prices below are from the PDF; scale and tune.
 Build and show Tushar something playable after each step or two. He tests on his iPhone via Netlify.
 
 ## Expansion plan: more mergers and core businesses (Tushar, 16 Dec 2026)
-**Built so far: step 1 (Level skip); see the build order below.** The ideas, recipes and build order are agreed. Prices
+**Built so far: Level skip and the Ride-hailing app; see the build order below.** The ideas, recipes and build order are agreed. Prices
 and fees marked ~ are first guesses: tune them with `tools/balance.js`. Tushar likes
 the current pacing, so don't rebalance existing businesses to make room.
 
@@ -136,6 +136,19 @@ These fill the price gap between Oil & Gas ($64M) and Airline ($13B), plus one e
 Still to decide when each is built: the exact level / size each ingredient needs, and
 whether Resort group uses up the hotel property or only checks that it is owned.
 
+### Ride-hailing app, as built (details agreed with Tushar, 16 Dec 2026)
+- Needs a taxi company with 100 cars running (the smallest fleet that qualifies is used)
+  and an IT company that has earned $50M. Fee $150M.
+- Earns $20M/hr plus your share of 12 real cities ($10M to $240M/hr markets): about
+  $510M/hr at 50% everywhere, $804M/hr at the 80% maximum.
+- Launching costs 10 hours of the city's market and takes 1 to 12 hours, one at a time.
+  You start with 20%.
+- The rival is the made-up "Zoomi". Every 12 hours each city shows a news clue; answer with
+  discounts, driver bonuses or ads. A promo costs 1 hour of the market, runs 8 hours and wins
+  20 points if right, 8 if wrong.
+- The share then holds 8 hours and slips 1 point an hour, never below 20% (50% in a city
+  where you once reached 80%).
+
 ### Rules for every merger
 - It must earn clearly more than the companies it uses up.
 - Bad luck can mean a smaller profit or a delay, never a wiped-out company.
@@ -147,7 +160,9 @@ whether Resort group uses up the hotel property or only checks that it is owned.
 ### Build order
 Aim for one business or merger per session, and check the balance after each.
 - [x] 1. Level skip (16 Dec 2026)
-- [ ] 2. Ride-hailing app, Car maker
+- [ ] 2. Two parts:
+  - [x] Ride-hailing app (16 Dec 2026)
+  - [ ] Car maker
 - [ ] 3. Shares (Investing tab); then Holding needs a $40B portfolio instead of a $2T fortune
 - [ ] 4. Mining (add it to Car maker), Power company, Chip maker, then AI lab
 - [ ] 5. Farm, Food giant, Football club, Telecom, Film studio, Media group

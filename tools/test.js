@@ -12,14 +12,14 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
   require('../js/biz/leveled.js'); require('../js/biz/fleet.js');
   require('../js/biz/construction.js'); require('../js/biz/dealership.js');
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
-  require('../js/biz/clothing.js'); require('../js/biz/programme.js');
+  require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
   global.RealEstate = require('../js/realestate.js');
 }
@@ -418,6 +418,85 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   // Holding: the fortune requirement uses nothing up
   const hm = Mergers.byId('holding');
   check('holding needs a bank', Mergers.progress(g, hm, t)[0].ok === false);
+})();
+
+/* ---- Ride-hailing app: merging, cities, promos, slipping ---- */
+(() => {
+  const RH = E.mechanics.ridehail, R = D.ridehail, m = Mergers.byId('ridehail');
+  const T0 = 1e12, g = E.newGame(T0); g.cash = 1e12; g.slotsBought = 10; let t = T0;
+  const big = E.startCompany(g, 'taxi', null, t), small = E.startCompany(g, 'taxi', null, t), it = E.startCompany(g, 'it', null, t);
+  big.capacity = 300; small.capacity = 120;
+  F.buy(g, big, 'corolla', 300, t); F.buy(g, small, 'corolla', 99, t);
+  it.earned = 50e6;
+  check('a 99-car fleet is not enough, the 300-car one counts', Mergers.progress(g, m, t)[0].uid === big.uid);
+  F.buy(g, small, 'corolla', 1, t);
+  check('two fleets big enough → the smaller is used', Mergers.ready(g, m, t) && Mergers.progress(g, m, t)[0].uid === small.uid);
+  check('cars and earnings can\'t be level-skipped', Mergers.progress(g, m, t, [0, 1]).every(p => p.skipCost === 0));
+  it.earned = 49e6;
+  check('IT company must have earned $50M', Mergers.blocker(g, m, t) === 'needs');
+  it.earned = 50e6;
+  const was = [small, it].reduce((a, c) => a + E.incomePerHr(c, t), 0);
+  const c = Mergers.merge(g, 'ridehail', t);
+  check('merging opens the app and keeps the big fleet', c && c.type === 'ridehail' && g.companies.includes(big) && !g.companies.includes(small) && !g.companies.includes(it));
+  check('earns $20M/hr, more than what it replaced', E.incomePerHr(c, t) === 20e6 && was < 20e6);
+
+  const cash = g.cash, v0 = E.value(c, t);
+  check('launching Lisbon costs $100M and takes 1h', RH.launch(g, c, 'lisbon', t) && near(cash - g.cash, 100e6) && c.launch.until === t + H);
+  check('one launch at a time', RH.launchBlocker(g, c, 'istanbul') === 'busy');
+  check('launch money counts in the company value', near(E.value(c, t) - v0, 100e6));
+  E.advance(g, t += H);
+  const x = c.cities[0];
+  check('live with 20% of the market', RH.shareOf(x, t) === 20 && near(E.incomePerHr(c, t), 22e6));
+  check('can\'t launch the same city twice', RH.launchBlocker(g, c, 'lisbon') === 'done');
+
+  const good = RH.clue(c, 'lisbon', t).kind, bad = R.promos.find(p => p.id !== good).id;
+  check('same save, same clue', RH.clue(JSON.parse(JSON.stringify(c)), 'lisbon', t).text === RH.clue(c, 'lisbon', t).text);
+  check('right answer is worth 20 points', RH.promote(g, c, 'lisbon', good, t).gain === 20);
+  check('one promo per city at a time', RH.promote(g, c, 'lisbon', good, t) === null);
+  E.advance(g, t += 8 * H);
+  check('share goes up when the promo ends', RH.shareOf(x, t) === 40 && !x.promo);
+  const e0 = c.earned;
+  E.advance(g, t += 8 * H);
+  check('a night away costs nothing', RH.shareOf(x, t) === 40 && near(c.earned - e0, 8 * 24e6));
+  const e1 = c.earned;
+  E.advance(g, t += 3 * H);                  // 40% for an hour, then 39%, then 38%
+  check('then it slips 1 point an hour, paid exactly', RH.shareOf(x, t) === 37 && near(c.earned - e1, 3 * 20e6 + (40 + 39 + 38) / 100 * 10e6));
+  const wrong = R.promos.find(p => p.id !== RH.clue(c, 'lisbon', t).kind).id;
+  RH.promote(g, c, 'lisbon', wrong, t);
+  E.advance(g, t += 8 * H);
+  check('wrong answer still wins 8 (no slipping meanwhile)', RH.shareOf(x, t) === 45);
+  for (let i = 0; i < 2; i++) { RH.promote(g, c, 'lisbon', RH.clue(c, 'lisbon', t).kind, t); E.advance(g, t += 8 * H); }
+  check('share stops at 80%', RH.shareOf(x, t) === 80 && x.won);
+  g.companies = [c]; E.payTax(g, c.uid, t);
+  E.advance(g, t += 60 * H);
+  check('a won city never drops below 50%', RH.shareOf(x, t) === 50 && RH.phase(x, t) === 'floor');
+  E.payTax(g, c.uid, t);
+  RH.launch(g, c, 'istanbul', t); E.advance(g, t += 2 * H);
+  E.payTax(g, c.uid, t); E.advance(g, t += 60 * H);
+  check('any other city never drops below 20%', RH.shareOf(c.cities[1], t) === 20);
+
+  // Same result whether you check in often or come back much later.
+  E.payTax(g, c.uid, t);
+  RH.promote(g, c, 'lisbon', 'ads', t); RH.launch(g, c, 'tokyo', t);
+  const one = JSON.parse(JSON.stringify(g)), many = JSON.parse(JSON.stringify(g));
+  E.advance(one, t + 40 * H);
+  for (let k = 1; k <= 400; k++) E.advance(many, t + k * H / 10);
+  check('coming back late = checking in often', Math.abs(one.cash / many.cash - 1) < 1e-9);
+
+  // Finish now and fast-forward.
+  g.stars = 1000;
+  check('promo and launch can be finished with Stars', E.timers(c, t).length === 2 && E.rushAll(g, c, t) > 0);
+  E.advance(g, t += 1000);
+  check('…and both are done', !c.launch && !c.cities[0].promo && c.cities.length === 3);
+  RH.launch(g, c, 'paris', t); RH.promote(g, c, 'tokyo', 'ads', t);
+  const a = c.launch.until, b = c.cities[2].promo.endsAt, h = c.cities[1].holdUntil;
+  E.shiftTime(g, H);
+  check('fast-forward moves every clock', c.launch.until === a - H && c.cities[2].promo.endsAt === b - H && c.cities[1].holdUntil === h - H);
+
+  // Clues: each kind turns up about equally often.
+  const n = { price: 0, driver: 0, ads: 0 };
+  for (let k = 0; k < 250; k++) for (const y of R.cities) n[RH.clue(c, y.id, c.createdAt + k * 12 * H).kind]++;
+  check('clue kinds are evenly mixed', Object.values(n).every(v => Math.abs(v / 1000 - 1) < 0.15));
 })();
 
 /* ---- Items: buy, options, unique paintings, sell, fortune ---- */

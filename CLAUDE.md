@@ -66,6 +66,11 @@ businesses, 9 new mergers, Shares. Follow its build order and tick items off the
       optional `skips` list (requirement numbers the player chose to skip);
       `progress` rows have `ok` (really met), `done` (met or skipped), `skipCost`.
       The choice lives in the Mergers screen's `p.skips`, never in the save.
+- [x] Ride-hailing app (merger): biz/ridehail.js + screens/ridehail.js, numbers in
+      data.js → ridehail. Share is saved as it was last set; `shareOf(x, t)` works out
+      the slipping from `holdUntil`, and each point lost is an event, so offline time is
+      exact. Clues come from `seed` + 12h blocks since `createdAt` (not saved). New merger
+      requirement kind `cars`. Next: Car maker (agree its details with Tushar first).
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:

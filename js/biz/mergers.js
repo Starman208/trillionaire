@@ -2,8 +2,8 @@
    biz/mergers.js — RULES FOR MERGERS
    ---------------------------------------------------------------------
    A merger takes some of your companies, USES THEM UP, and opens one
-   exclusive company in their place (Clothing brand, Space agency,
-   Holding company). The list of mergers and what each needs is in
+   exclusive company in their place (Clothing brand, Ride-hailing app,
+   Space agency, Holding company). The list of mergers and what each needs is in
    data.js → mergers.
 
    For each requirement we look through your companies for the one that
@@ -43,6 +43,10 @@ const Mergers = (() => {
       // Only trucks up to the number needed count toward the bar.
       return { have: Math.min(long, req.long) + Math.min(city, req.city), need: req.long + req.city, long, city };
     }
+    if (req.kind === 'cars') {
+      if (c.type !== req.type) return null;
+      return { have: M.fleet.activeCount(c, t), need: req.count };
+    }
     if (req.kind === 'earned') {
       if (c.type !== req.type) return null;
       return { have: c.earned, need: req.amount };
@@ -80,7 +84,9 @@ const Mergers = (() => {
         if (!x) continue;
         x.frac = Math.min(1, x.have / x.need);
         x.ok = req.kind === 'trucks' ? x.long >= req.long && x.city >= req.city : x.have >= x.need;
-        if (!best || x.frac > best.frac || (x.ok && !best.ok)) best = { ...x, uid: c.uid };
+        // Several taxi fleets big enough? Use up the smallest one.
+        const smaller = req.kind === 'cars' && best && best.ok && x.ok && x.have < best.have;
+        if (!best || x.frac > best.frac || (x.ok && !best.ok) || smaller) best = { ...x, uid: c.uid };
       }
       if (!best) return { req, have: 0, need: 1, frac: 0, ok: false, done: false, skipCost: 0, skipped: false, uid: 0 };
       const skipCost = req.kind === 'level' && !best.ok ? skipPrice(req, E.byUid(s, best.uid)) : 0;
