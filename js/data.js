@@ -423,6 +423,7 @@ const GameData = {
      opening fee plus any tax the merged companies still owe.
      Kinds of requirement (worked out in js/biz/mergers.js):
        level   a company of `type`/`variant` at `level` or higher
+               (the only kind you can pay to skip, see mergerSkip)
        trucks  a shipping company with `long` + `city` trucks running
        earned  a company of `type` that has earned `amount` in total
        vault   a bank with `amount` in its vault
@@ -430,6 +431,9 @@ const GameData = {
      The Holding company should need a $40B share portfolio; shares
      come in a later round, so for now it needs a $2T fortune instead.
      ------------------------------------------------------------------ */
+  // Level skip: instead of waiting for a building's levels you can pay
+  // this many times the price of the upgrades it is still missing.
+  mergerSkip: 5,
   mergers: [
     { id: 'clothing', type: 'clothing', fee: 25e6,
       effect: 'Earns $5M/hr from the start, more than the three companies it replaces. Launch a clothing collection every 8 hours: guess the trend right and it pays back up to nearly twice what you put in.',

@@ -60,6 +60,13 @@ SPEC.md build order, steps 1–10 are done, plus Real estate (Shares still to co
       net worth, shiftTime) so Shares can use the same hook later.
       Shares are still "Soon".
 
+**Next up:** SPEC.md → "Expansion plan" (agreed 16 Dec 2026): 6 new core
+businesses, 9 new mergers, Shares. Follow its build order and tick items off there.
+- [x] Level skip: `mergerSkip: 5` in data.js. Functions in biz/mergers.js take an
+      optional `skips` list (requirement numbers the player chose to skip);
+      `progress` rows have `ok` (really met), `done` (met or skipped), `skipCost`.
+      The choice lives in the Mergers screen's `p.skips`, never in the save.
+
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:
   Investing = shares + real estate. Items gets Residences (vanity, no income).

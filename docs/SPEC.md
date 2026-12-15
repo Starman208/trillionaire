@@ -87,3 +87,68 @@ Prices below are from the PDF; scale and tune.
 10. Balance pass with a simulator; then Investing in a later round.
 
 Build and show Tushar something playable after each step or two. He tests on his iPhone via Netlify.
+
+## Expansion plan: more mergers and core businesses (Tushar, 16 Dec 2026)
+**Built so far: step 1 (Level skip); see the build order below.** The ideas, recipes and build order are agreed. Prices
+and fees marked ~ are first guesses: tune them with `tools/balance.js`. Tushar likes
+the current pacing, so don't rebalance existing businesses to make room.
+
+### Level skip (mergers)
+Waiting for building levels is the main friction in mergers, so players can pay instead.
+- Applies only to `level` requirements (shops and factories). Vehicles, construction
+  earnings, bank vault, fortune and portfolio requirements stay as they are.
+- Price = **5× the cost of the upgrades still missing**, from the building's current level
+  to the required one. Each normal upgrade therefore makes the skip cheaper.
+- The building must still be owned (level 1 is enough) and is used up by the merger.
+- Shown as "Skip for $X" beside the requirement, and paid together with the merger fee.
+- The skip money is spent for good: it does **not** go into the new company's value.
+- Examples at 5×: large shop 5→10 $13M; small factory 10→20 $38M; large factory
+  25→50 $3.6B, 40→50 $2.7B.
+- Holding's $420B vault stays a real requirement, even though vault size depends on
+  bank levels.
+
+### New core businesses
+These fill the price gap between Oil & Gas ($64M) and Airline ($13B), plus one early one.
+
+| Business | Price | Mechanic | Merges into |
+|---|---|---|---|
+| Farm | ~$350K | Plant crops with different growing times; store or sell as prices move | Food giant |
+| Mining | ~$160M | Survey sites, choose where to dig, move on when a site runs out | Car maker |
+| Football club | ~$400M | Build a squad, league matches in real time, promotion, sponsors | Media group |
+| Power company | ~$1B | Mix solar, wind, gas and nuclear to match demand through the day | AI lab |
+| Telecom | ~$2.5B | Cover a map with towers; upgrade 4G → 5G → 6G | Media group |
+| Chip maker | ~$6B | Choose which chips to make; improve the share that come out working | AI lab |
+
+### New mergers
+
+| Merger | Made from | Fee | Mechanic |
+|---|---|---|---|
+| Food giant | Farm + Large chain shop + Shipping | ~$60M | Create food brands, win supermarket shelf space |
+| Ride-hailing app | Taxi (100 cars) + IT company | ~$150M | Launch city by city against a rival; promos win market share, which slips if ignored |
+| Film studio | IT + Construction + Large chain shop | ~$300M | Pick script, director, star and budget; flops or hits; hits unlock sequels |
+| Car maker | Large factory + Dealership + Shipping (+ Mining once it exists) | ~$600M | Design and name a car (body, engine, price); sales fade with age, so plan the next model |
+| Pharma company | Large factory + Bank + IT | ~$8B | Run several drugs through 3 trial phases; each can fail, a success pays for days |
+| Media group | Football club + Film studio + Telecom | ~$20B | Bid for sports and film rights, sell subscriptions |
+| Resort group | Airline + Construction + Oil & Gas + a hotel owned in Real estate | ~$30B | Build resorts in real places; seasons follow the real calendar |
+| AI lab | IT + Power company + Chip maker | ~$50B | Split computing power between earning now and training the next model |
+| Mars colony | Space agency + AI lab | ~$5T | Balance power, water, food and people as the colony grows (endgame, after Holding) |
+
+Still to decide when each is built: the exact level / size each ingredient needs, and
+whether Resort group uses up the hotel property or only checks that it is owned.
+
+### Rules for every merger
+- It must earn clearly more than the companies it uses up.
+- Bad luck can mean a smaller profit or a delay, never a wiped-out company.
+- Check-ins about every 8 hours; nobody is punished for sleeping.
+- Each should play differently: no more "start a stage, wait, repeat" programmes like
+  Space agency and Holding.
+- Idea, not decided: a small permanent perk per merger (e.g. Car maker makes vehicles 10% cheaper).
+
+### Build order
+Aim for one business or merger per session, and check the balance after each.
+- [x] 1. Level skip (16 Dec 2026)
+- [ ] 2. Ride-hailing app, Car maker
+- [ ] 3. Shares (Investing tab); then Holding needs a $40B portfolio instead of a $2T fortune
+- [ ] 4. Mining (add it to Car maker), Power company, Chip maker, then AI lab
+- [ ] 5. Farm, Food giant, Football club, Telecom, Film studio, Media group
+- [ ] 6. Pharma company, Resort group, Mars colony

@@ -12,6 +12,16 @@
    (plus any tax the merged companies still owe), merge() removes them
    and opens the new company. Its value starts at the fee plus the value
    of what was merged, so your fortune doesn't drop when you merge.
+
+   LEVEL SKIP: a `level` requirement (shops and factories) can be paid
+   for instead of waited for. The price is data.js → mergerSkip (5) ×
+   the upgrades the building is still missing, so every normal upgrade
+   makes it cheaper. You still need to own the building, and it is still
+   used up. Skip money is gone for good: it is not part of the new
+   company's value.
+   Most functions below take `skips`: a list of the requirement numbers
+   (0 = the first one) the player chose to skip. Leave it out for none.
+   The choice lives on the screen only; nothing about it is saved.
    ===================================================================== */
 
 const Mergers = (() => {
@@ -44,14 +54,24 @@ const Mergers = (() => {
     return null;
   }
 
+  // What it costs to skip the levels company c is missing for `req`.
+  function skipPrice(req, c) {
+    const L = E.mechanics.leveled;
+    return D.mergerSkip * L.upgradesCost(L.variant(c), c.level, req.level);
+  }
+
   /* Progress of every requirement of merger m:
-     [{ req, have, need, frac, ok, uid (the company that counts) }] */
-  function progress(s, m, t) {
+     [{ req, have, need, frac, uid (the company that counts),
+        ok       really met,
+        skipCost price to skip it (0 = can't be skipped, or no need to),
+        skipped  the player chose to skip it,
+        done     met or skipped }] */
+  function progress(s, m, t, skips = []) {
     const taken = new Set();
-    return m.needs.map(req => {
+    return m.needs.map((req, i) => {
       if (req.kind === 'networth') {
         const have = E.netWorth(s, t);
-        return { req, have, need: req.amount, frac: Math.min(1, have / req.amount), ok: have >= req.amount, uid: 0 };
+        return { req, have, need: req.amount, frac: Math.min(1, have / req.amount), ok: have >= req.amount, done: have >= req.amount, skipCost: 0, skipped: false, uid: 0 };
       }
       let best = null;
       for (const c of s.companies) {
@@ -62,32 +82,42 @@ const Mergers = (() => {
         x.ok = req.kind === 'trucks' ? x.long >= req.long && x.city >= req.city : x.have >= x.need;
         if (!best || x.frac > best.frac || (x.ok && !best.ok)) best = { ...x, uid: c.uid };
       }
-      if (best && best.ok) taken.add(best.uid);
-      return best ? { req, ...best } : { req, have: 0, need: 1, frac: 0, ok: false, uid: 0 };
+      if (!best) return { req, have: 0, need: 1, frac: 0, ok: false, done: false, skipCost: 0, skipped: false, uid: 0 };
+      const skipCost = req.kind === 'level' && !best.ok ? skipPrice(req, E.byUid(s, best.uid)) : 0;
+      const skipped = skipCost > 0 && skips.includes(i);
+      const done = best.ok || skipped;
+      if (done) taken.add(best.uid);
+      return { req, ...best, skipCost, skipped, done };
     });
   }
 
   // The companies a merger would use up (only when every need is met).
-  const inputs = (s, m, t) => progress(s, m, t).filter(p => p.uid).map(p => E.byUid(s, p.uid));
-  const ready = (s, m, t) => progress(s, m, t).every(p => p.ok);
-  // Fee + unpaid tax of the companies used up.
-  const cost = (s, m, t) => m.fee + inputs(s, m, t).reduce((a, c) => a + c.taxDebt, 0);
+  const inputs = (s, m, t, skips) => progress(s, m, t, skips).filter(p => p.uid).map(p => E.byUid(s, p.uid));
+  const ready = (s, m, t, skips) => progress(s, m, t, skips).every(p => p.done);
+  // Price of the level skips chosen.
+  const skipTotal = (s, m, t, skips) => progress(s, m, t, skips).reduce((a, p) => a + (p.skipped ? p.skipCost : 0), 0);
+  // Fee + level skips + unpaid tax of the companies used up.
+  const cost = (s, m, t, skips) => m.fee + skipTotal(s, m, t, skips) + inputs(s, m, t, skips).reduce((a, c) => a + c.taxDebt, 0);
 
   // Why you can't merge yet ('' = you can).
-  function blocker(s, m, t) {
-    if (!ready(s, m, t)) return 'needs';
-    if (s.cash < cost(s, m, t)) return 'cash';
+  function blocker(s, m, t, skips) {
+    if (!ready(s, m, t, skips)) return 'needs';
+    if (s.cash < cost(s, m, t, skips)) return 'cash';
     return '';
   }
 
-  function merge(s, id, now) {
+  function merge(s, id, now, skips) {
     const m = byId(id);
-    if (!m || blocker(s, m, now)) return null;
-    const used = inputs(s, m, now);
+    if (!m || blocker(s, m, now, skips)) return null;
+    const used = inputs(s, m, now, skips);
+    s.cash -= skipTotal(s, m, now, skips);    // spent for good, not added to `worth`
     // Settle their tax first (this also pays out any sale money held back).
     for (const c of used) if (c.taxDebt > 0) E.payTax(s, c.uid, now);
     const worth = used.reduce((a, c) => a + E.value(c, now), 0);
     s.companies = s.companies.filter(c => !used.includes(c));
+    // Computers round big sums by tiny fractions of a cent. If that leaves
+    // you a hair under the fee, call it exact, so opening can't be refused.
+    s.cash = Math.max(s.cash, m.fee);
     const c = E.startCompany(s, m.type, null, now);
     if (!c) return null;                      // can't happen: blocker checked the cash
     c.invested += worth;
@@ -96,7 +126,7 @@ const Mergers = (() => {
     return c;
   }
 
-  return { byId, measure, progress, inputs, ready, cost, blocker, merge };
+  return { byId, measure, progress, inputs, ready, skipTotal, cost, blocker, merge };
 })();
 
 if (typeof module !== 'undefined') module.exports = Mergers;

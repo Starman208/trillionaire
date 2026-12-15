@@ -26,6 +26,13 @@
   // Price of the upgrade from `level` to `level + 1`.
   const upgradeCost = (v, level) => v.upCost1 * Math.pow(v.upGrowth, level - 1);
 
+  // Price of all the upgrades from level `from` to level `to` added up.
+  function upgradesCost(v, from, to) {
+    let sum = 0;
+    for (let l = from; l < to; l++) sum += upgradeCost(v, l);
+    return sum;
+  }
+
   // Seconds the upgrade from `level` to `level + 1` takes.
   const upgradeSeconds = (v, level) => curve(v.timer1, v.timerMax, level - 1, v.maxLevel - 2);
 
@@ -80,6 +87,6 @@
     shift: (c, back) => { c.busyUntil = back(c.busyUntil); },
 
     // Extra helpers the screens use:
-    variant, incomeAt, upgradeCost, upgradeSeconds, isMaxed, upgradePlan, upgrade,
+    variant, incomeAt, upgradeCost, upgradesCost, upgradeSeconds, isMaxed, upgradePlan, upgrade,
   });
 })();

@@ -375,6 +375,46 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   check('stage done → more income', sp.stage === 1 && near(E.incomePerHr(sp, t), D.programmes.space.base + st0.gain));
   check('12 stages', PRG.count(sp) === 12);
 
+  // Level skip: pay 5× the missing upgrades instead of waiting for them
+  (() => {
+    const g = E.newGame(0); g.cash = 1e12; g.slotsBought = 10; let t = 0;
+    const V = (type, id) => D.leveled[type].variants.find(v => v.id === id);
+    const roughly = (x, y) => Math.abs(x / y - 1) < 0.02;
+    const skip = (type, id, from, to) => D.mergerSkip * L.upgradesCost(V(type, id), from, to);
+    check('skip prices match the spec ($13M, $38M, $3.6B, $2.7B)', roughly(skip('shop', 'large', 5, 10), 12.7e6) &&
+      roughly(skip('factory', 'small', 10, 20), 37.6e6) && roughly(skip('factory', 'large', 25, 50), 3.64e9) && roughly(skip('factory', 'large', 40, 50), 2.73e9));
+
+    check('nothing to skip without the building', Mergers.progress(g, m, t, [0, 1, 2]).every(p => !p.skipCost && !p.done));
+    const shop = E.startCompany(g, 'shop', 'large', t), fac = E.startCompany(g, 'factory', 'small', t), ship = E.startCompany(g, 'shipping', null, t);
+    F.expand(g, ship, 0, t); E.advance(g, t += H);
+    check('trucks can\'t be skipped', Mergers.progress(g, m, t, [0, 1, 2])[2].skipCost === 0 && !Mergers.ready(g, m, t, [0, 1, 2]));
+    F.buy(g, ship, 'daf', 2, t); F.buy(g, ship, 'transit', 8, t);
+    check('level 1 is enough to skip', Mergers.progress(g, m, t)[0].skipCost > 0 && Mergers.ready(g, m, t, [0, 1]));
+    check('nothing is skipped unless chosen', !Mergers.ready(g, m, t) && !Mergers.ready(g, m, t, [0]) && Mergers.merge(g, 'clothing', t, [0]) === null);
+    const p0 = Mergers.progress(g, m, t)[0].skipCost;
+    shop.level = 5;
+    check('an upgrade makes the skip cheaper', near(p0 - Mergers.progress(g, m, t)[0].skipCost, 5 * L.upgradesCost(V('shop', 'large'), 1, 5)));
+    fac.level = 20;
+    check('a met requirement costs nothing even if picked', near(Mergers.skipTotal(g, m, t, [0, 1]), skip('shop', 'large', 5, 10)));
+    fac.level = 10;
+
+    const skips = [0, 1], fee = skip('shop', 'large', 5, 10) + skip('factory', 'small', 10, 20);
+    const owed = Mergers.inputs(g, m, t, skips).reduce((a, c) => a + c.taxDebt, 0), total = m.fee + fee + owed;
+    check('merge costs fee + skips + unpaid tax', near(Mergers.cost(g, m, t, skips), total));
+    g.cash = total - 1;
+    check('one dollar short → refused, nothing used up', Mergers.blocker(g, m, t, skips) === 'cash' && Mergers.merge(g, 'clothing', t, skips) === null && g.companies.length === 3 && g.cash === total - 1);
+    g.cash = Mergers.cost(g, m, t, skips);
+    const worth = [shop, fac, ship].reduce((a, c) => a + E.value(c, t), 0);
+    const cb = Mergers.merge(g, 'clothing', t, skips);
+    check('exact cash is enough and is all spent', cb && Math.abs(g.cash) < 0.01);
+    check('skipped buildings are used up', g.companies.length === 1 && g.companies[0] === cb);
+    check('skip money is not in the new company\'s value', near(E.value(cb, t), m.fee + worth));
+
+    const hold = Mergers.byId('holding');
+    E.startCompany(Object.assign(g, { cash: 1e12 }), 'bank', null, t);
+    check('holding\'s vault and fortune can\'t be skipped', Mergers.progress(g, hold, t, [0, 1]).every(p => p.skipCost === 0 && !p.skipped));
+  })();
+
   // Holding: the fortune requirement uses nothing up
   const hm = Mergers.byId('holding');
   check('holding needs a bank', Mergers.progress(g, hm, t)[0].ok === false);

@@ -3,7 +3,9 @@
    ---------------------------------------------------------------------
    mergers                 the three mergers: each requirement with a
                            progress bar, the fee, "Potential effect",
-                           and the Merge button (+ its confirm sheet)
+                           and the Merge button (+ its confirm sheet).
+                           Building levels have a "Skip for $X" button;
+                           what you picked is kept in the screen's p.skips
    CompanyScreens.clothing the Clothing brand: trends, the collection
                            configurator sheet, collections on sale
    CompanyScreens.programme  Space agency / Holding company: the staged
@@ -29,12 +31,16 @@
     return c ? `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}` : 'None yet';
   }
 
+  // The requirements the player chose to skip for one merger, e.g. [0, 1].
+  const skipsOf = (p, id) => (p.skips && p.skips[id]) || [];
+
   UI.screen('mergers', {
     title: 'Mergers',
     render(p, s, t) {
-      return `<p class="hint">A merger <b>uses up</b> the companies listed and opens one exclusive company in their place that earns far more. Requirements are checked against your companies automatically.</p>
+      return `<p class="hint">A merger <b>uses up</b> the companies listed and opens one exclusive company in their place that earns far more. Requirements are checked against your companies automatically. Short on levels? Pay to skip them: every upgrade you do makes the skip cheaper.</p>
         ${D.mergers.map(m => {
-          const ty = E.type(m.type), prog = Mergers.progress(s, m, t);
+          const ty = E.type(m.type), skips = skipsOf(p, m.id), prog = Mergers.progress(s, m, t, skips);
+          const skipSum = Mergers.skipTotal(s, m, t, skips);
           const owned = s.companies.filter(c => c.type === m.type).length;
           return `<div class="card">
             <div class="item" style="padding:0 0 8px">${View.typeIcon(m.type)}
@@ -42,12 +48,16 @@
               ${owned ? `<span class="pill green">${Icon('check', 12)} Owned${owned > 1 ? ' ×' + owned : ''}</span>` : ''}</div>
             ${prog.map((x, i) => `<div class="req" style="flex-direction:column;gap:6px">
                 <div style="display:flex;gap:10px;width:100%">
-                  <span class="${x.ok ? 'green' : 'muted'}">${Icon(x.ok ? 'check' : 'lock', 16)}</span>
-                  <span class="grow">${x.req.label}</span></div>
+                  <span class="${x.done ? 'green' : 'muted'}">${Icon(x.done ? 'check' : 'lock', 16)}</span>
+                  <span class="grow">${x.req.label}</span>
+                  ${x.skipCost ? `<button class="skip-btn ${x.skipped ? 'on' : ''}" data-act="skip" data-arg="${m.id}:${i}" aria-pressed="${x.skipped}">${x.skipped ? `${Icon('check', 13)} Skipping` : 'Skip for'} ${Fmt.money(x.skipCost, true)}</button>` : ''}</div>
                 <div class="bar" style="width:100%"><i data-w="mg:${m.id}:${i}:w" style="width:${x.frac * 100}%"></i></div>
                 <div class="sub muted" style="font-size:12px" data-live="mg:${m.id}:${i}">${progressText(x, s)}</div>
               </div>`).join('')}
             <details class="effect"><summary>${Icon('info', 14)} Potential effect</summary><p>${m.effect}</p></details>
+            ${skipSum ? `<div style="margin-top:8px">
+              ${View.kv('Level skips', Fmt.money(skipSum, true))}
+              ${View.kv('Total with fee and unpaid tax', Fmt.money(Mergers.cost(s, m, t, skips), true), `mg:${m.id}:total`)}</div>` : ''}
             <button class="btn primary" style="margin-top:10px" data-act="ask" data-arg="${m.id}" data-dis="mg:${m.id}:no">${Icon('merge', 18)} Merge</button>
           </div>`;
         }).join('')}`;
@@ -59,22 +69,38 @@
           out[`mg:${m.id}:${i}`] = progressText(x, s);
           out[`mg:${m.id}:${i}:w`] = x.frac;
         });
-        out[`mg:${m.id}:no`] = !!Mergers.blocker(s, m, t);
+        const skips = skipsOf(p, m.id);
+        out[`mg:${m.id}:no`] = !!Mergers.blocker(s, m, t, skips);
+        out[`mg:${m.id}:total`] = Fmt.money(Mergers.cost(s, m, t, skips), true);
       }
       return out;
     },
     actions: {
-      ask(id) {
-        const s = UI.state(), t = UI.now(), m = Mergers.byId(id);
-        if (Mergers.blocker(s, m, t) === 'needs') return UI.toast('lock', 'Not ready yet', 'Meet every requirement first', true);
-        const used = Mergers.inputs(s, m, t), cost = Mergers.cost(s, m, t), tax = cost - m.fee;
+      // Pick or un-pick a level skip. Nothing is paid until you merge.
+      skip(arg, el, p) {
+        const [id, n] = arg.split(':'), i = Number(n), cur = skipsOf(p, id);
+        p.skips = { ...p.skips, [id]: cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i] };
+      },
+      ask(id, el, p) {
+        const s = UI.state(), t = UI.now(), m = Mergers.byId(id), skips = skipsOf(p, id);
+        if (Mergers.blocker(s, m, t, skips) === 'needs') return UI.toast('lock', 'Not ready yet', 'Meet every requirement first', true);
+        const used = Mergers.inputs(s, m, t, skips), cost = Mergers.cost(s, m, t, skips);
+        const skip = Mergers.skipTotal(s, m, t, skips), tax = used.reduce((a, c) => a + c.taxDebt, 0);
+        // What the total is made of (only worth listing if it's more than the fee).
+        const parts = [`fee ${Fmt.money(m.fee)}`];
+        if (skip > 0) parts.push(`level skips ${Fmt.money(skip)}`);
+        if (tax > 0) parts.push(`their unpaid tax ${Fmt.money(tax)}`);
+        // A skipped building with an upgrade running gets cheaper if you wait.
+        const soon = Mergers.progress(s, m, t, skips).filter(x => x.skipped).map(x => E.byUid(s, x.uid)).filter(c => c.busyUntil);
         UI.confirm({
           icon: 'merge', title: `Open a ${E.type(m.type).name}?`,
           body: `These companies will be <b>used up</b>: ${used.map(c => c.name).join(', ')}.<br><br>
-            Cost: <b>${Fmt.money(cost)}</b>${tax > 0 ? ` (fee ${Fmt.money(m.fee)} + their unpaid tax ${Fmt.money(tax)})` : ''}.`,
+            Cost: <b>${Fmt.money(cost)}</b>${parts.length > 1 ? ` (${parts.join(' + ')})` : ''}.${
+            skip > 0 ? '<br><br>Skip money is spent for good: it does not count toward the new company\'s value.' : ''}${
+            soon.length ? `<br><br>${soon.map(c => c.name).join(' and ')} ${soon.length > 1 ? 'have upgrades' : 'has an upgrade'} running. Skipping costs less once it finishes.` : ''}`,
           ok: 'Merge',
           onOk: () => {
-            const c = Mergers.merge(s, id, UI.now());
+            const c = Mergers.merge(s, id, UI.now(), skips);
             if (!c) return UI.toast('alert', 'Not enough cash', '', true);
             UI.toast('merge', `${c.name} is open`, 'Merger complete');
             UI.openIn('business', 'company', { uid: c.uid });
