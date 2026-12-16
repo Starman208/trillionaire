@@ -114,7 +114,22 @@ businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order 
       - `need(s, t, left)` returns 0 when a goal can't be done today.
       - Income counts up to midnight without making midnight an event, so tax stays the same.
       - `Goals.update` (once a second + on return) pays first, then brings new goals.
-      Next: batch 5, Mining and Power company; see docs/HANDOVER.md.
+- [x] Batches 5, 6, 7 (17 Dec 2026): Mining, Power company, merger perks, Chip maker, AI lab.
+      - Rules in biz/mining.js, power.js, chips.js, ailab.js, screens of the same names,
+        numbers in data.js.
+      - `Economy.mix(a, b, …)` = a random-looking number from whole numbers, always the same.
+        Use it for anything that can be worked out again (wind, chip prices, ride-hail clues).
+      - Power uses the phone's own clock: every full hour is an event. Fast-forward doesn't
+        change the clock's hour, so it jumps ahead but the hour on screen stays the same.
+      - Perks: `s.perks` `{mergerType: time}`, numbers in data.js → perks, read with
+        `Economy.perk(s, 'space').flights || 1`. **A new merger needs an entry in `perks`**
+        (its Mergers card shows it). `perkIncome(s,c)` and `taxPerk(s)` are applied in the core.
+        Fleet prices and life need the save: `F.priceOf(s, m)`, `F.lifeHours(type, m, s)`.
+        `Save.migrate` fills in perks for older saves (`Economy.perksFromHistory`).
+      - New requirement kinds: `grid` (MW) and `node` (research step).
+      - Company screens now get the screen's `p` as 4th argument of `render` and `live`
+        (the AI lab slider lives in `p.split`).
+      Next: batch 8, Managers; see docs/HANDOVER.md.
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:
@@ -165,7 +180,7 @@ Open questions for Tushar (defaults chosen, easy to change):
 - Price ladder (Tushar, Dec 2026): each business type costs ~3× the one
   before: Shop $4.9K, Taxi $20K, Shipping $60K, Factory $200K (large $1.5M),
   Construction $600K, Dealership $1.5M, IT $5M, Bank $20M (PDF said $10M),
-  Oil & Gas $64M, Airline $13B. Factory income/upgrades were raised ×3 with
+  Oil & Gas $64M, Mining $160M, Power $1B, Chip maker $6B, Airline $13B. Factory income/upgrades were raised ×3 with
   its ×8 price.
 
 ## How the code fits together

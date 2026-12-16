@@ -20,7 +20,7 @@
         <div class="muted">${v.name} at ${word.toLowerCase()} ${v.maxLevel}. It also counts toward mergers.</div></div>`;
     }
     if (c.busyUntil) {
-      const total = L().upgradeSeconds(v, c.level) * 1000;
+      const total = L().upgradeSeconds(v, c.level, s) * 1000;
       return `<div class="card">
         <div class="kv"><span class="k">${factory ? 'Opening workshops' : 'Upgrading'} to ${word.toLowerCase()} ${c.level + 1}</span>
           <span class="v" data-live="lv:left">${Fmt.time((c.busyUntil - t) / 1000)}</span></div>
@@ -70,7 +70,7 @@
       const v = L().variant(c);
       const out = { 'lv:earned': Fmt.money(c.earned), 'lv:tax': Fmt.money(c.taxDebt) };
       if (c.busyUntil) {
-        const total = L().upgradeSeconds(v, c.level) * 1000;
+        const total = L().upgradeSeconds(v, c.level, s) * 1000;
         out['lv:left'] = Fmt.time((c.busyUntil - t) / 1000);
         out['lv:prog'] = 1 - (c.busyUntil - t) / total;
       } else if (!L().isMaxed(c)) {

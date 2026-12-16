@@ -11,6 +11,10 @@
      taxdue   { n, at }            tax due within taxWarnHours (12h)
      worn     { n, fleets }        worn-out vehicles in all your fleets
      cars     { uid, fading, empty }  Car maker lines that need a new car
+     mines    { uid, n, sites }  mining crews without a mine
+     power    { uid, mw }        demand you can't meet, and could pay to fix
+     chips    { uid, empty, low }  chip lines standing still, or better off switching
+     train    { uid }            AI lab not training, and you can afford it
      staff    { uid, free, repeat }   idle IT staff who could start work
    ===================================================================== */
 
@@ -44,6 +48,22 @@ const Todo = (() => {
       const empty = idle.filter(l => !l.car).length;
       if (fading || empty) out.push({ kind: 'cars', uid: c.uid, fading, empty });
     }
+
+    const K = E.mechanics;
+    for (const c of ofKind('mining')) {
+      const n = K.mining.idle(c);
+      // A survey is on its way? Then there's nothing to do yet.
+      if (n && (c.sites.length || !c.survey)) out.push({ kind: 'mines', uid: c.uid, n, sites: c.sites.length });
+    }
+    for (const c of ofKind('power')) {
+      const mw = K.power.missing(c, t);
+      if (mw && s.cash >= K.power.buildCost('gas', mw)) out.push({ kind: 'power', uid: c.uid, mw });
+    }
+    for (const c of ofKind('chips')) {
+      const { empty, low } = K.chips.advice(c, t);
+      if (empty || low) out.push({ kind: 'chips', uid: c.uid, empty, low });
+    }
+    for (const c of ofKind('ailab')) if (K.ailab.canTrain(s, c)) out.push({ kind: 'train', uid: c.uid });
 
     // There are nearly always a few spare people, so only speak up when
     // they could really start something.

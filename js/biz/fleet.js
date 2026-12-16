@@ -20,10 +20,13 @@
   const model = (typeId, modelId) => D.fleet[typeId].models.find(m => m.id === modelId);
 
   // Lifespan of a model in hours. Trucks: km ÷ km driven per hour.
-  function lifeHours(typeId, m) {
-    if (m.lifeHr) return m.lifeHr;
-    return m.lifeKm / D.fleet[typeId].kmPerHour[m.cls];
+  // Pass the save (s) to include the Ride-hailing app's perk.
+  function lifeHours(typeId, m, s) {
+    const more = E.perk(s, 'ridehail').vehicleLife || 1;
+    return (m.lifeHr || m.lifeKm / D.fleet[typeId].kmPerHour[m.cls]) * more;
   }
+  // What you pay for one: the Car maker's perk takes 10% off.
+  const priceOf = (s, m) => Math.round(m.price * (E.perk(s, 'carmaker').vehiclePrice || 1));
 
   const isActive = (b, t) => b.endsAt > t;
   const used = c => c.batches.reduce((a, b) => a + b.n, 0);
@@ -46,14 +49,14 @@
 
   // Everything a model returns over its life, as a multiple of its price
   // (2.0 = it earns back twice what it cost). Shown on the buy screen.
-  const lifetimeReturn = (typeId, m) => m.incomeHr * lifeHours(typeId, m) / m.price;
+  const lifetimeReturn = (typeId, m, s) => m.incomeHr * lifeHours(typeId, m, s) / priceOf(s, m);
 
   function buy(s, c, modelId, n, now) {
     const m = model(c.type, modelId);
     n = Math.floor(n);
-    if (!m || n < 1 || n > free(c) || s.cash < m.price * n) return false;
-    s.cash -= m.price * n;
-    const endsAt = now + lifeHours(c.type, m) * HOUR;
+    if (!m || n < 1 || n > free(c) || s.cash < priceOf(s, m) * n) return false;
+    s.cash -= priceOf(s, m) * n;
+    const endsAt = now + lifeHours(c.type, m, s) * HOUR;
     // Same model bought at the same moment → join the batch.
     const same = c.batches.find(b => b.model === modelId && b.boughtAt === now);
     if (same) same.n += n;
@@ -64,17 +67,17 @@
 
   // Most of a model you can afford and park right now.
   const maxBuyable = (s, c, modelId) =>
-    Math.max(0, Math.min(free(c), Math.floor(s.cash / model(c.type, modelId).price)));
+    Math.max(0, Math.min(free(c), Math.floor(s.cash / priceOf(s, model(c.type, modelId)))));
 
-  const replaceCost = (c, b) => model(c.type, b.model).price * b.n;
+  const replaceCost = (s, c, b) => priceOf(s, model(c.type, b.model)) * b.n;
 
   // Replace a worn-out batch with brand-new vehicles of the same model.
   function replace(s, c, index, now) {
     const b = c.batches[index];
-    if (!b || isActive(b, now) || s.cash < replaceCost(c, b)) return false;
-    s.cash -= replaceCost(c, b);
+    if (!b || isActive(b, now) || s.cash < replaceCost(s, c, b)) return false;
+    s.cash -= replaceCost(s, c, b);
     b.boughtAt = now;
-    b.endsAt = now + lifeHours(c.type, model(c.type, b.model)) * HOUR;
+    b.endsAt = now + lifeHours(c.type, model(c.type, b.model), s) * HOUR;
     E.did(s, 'vehicle', b.n, now);
     return true;
   }
@@ -82,7 +85,7 @@
   // Replace every worn-out batch you can afford, cheapest first.
   function replaceAll(s, c, now) {
     const worn = c.batches.map((b, i) => i).filter(i => !isActive(c.batches[i], now))
-      .sort((i, j) => replaceCost(c, c.batches[i]) - replaceCost(c, c.batches[j]));
+      .sort((i, j) => replaceCost(s, c, c.batches[i]) - replaceCost(s, c, c.batches[j]));
     let done = 0;
     for (const i of worn) if (replace(s, c, i, now)) done++;
     return done;
@@ -99,17 +102,21 @@
     const jobs = [];
     for (const c of s.companies) {
       if (E.type(c.type).mechanic !== 'fleet') continue;
-      for (const b of c.batches) if (!isActive(b, t)) jobs.push({ c, b, m: model(c.type, b.model), late: E.isFrozen(c, t) });
+      for (const b of c.batches) {
+        if (isActive(b, t)) continue;
+        const m = model(c.type, b.model);
+        jobs.push({ c, b, m, price: priceOf(s, m), late: E.isFrozen(c, t) });
+      }
     }
     jobs.sort((x, y) => x.late - y.late || x.m.price / x.m.incomeHr - y.m.price / y.m.incomeHr);
     let left = s.cash;
     const plan = { jobs, n: 0, cost: 0, count: 0, total: 0 };
     for (const j of jobs) {
-      j.n = Math.min(j.b.n, Math.floor(left / j.m.price));
-      j.cost = j.n * j.m.price;
+      j.n = Math.min(j.b.n, Math.floor(left / j.price));
+      j.cost = j.n * j.price;
       left -= j.cost;
       plan.n += j.n; plan.cost += j.cost;
-      plan.count += j.b.n; plan.total += j.b.n * j.m.price;
+      plan.count += j.b.n; plan.total += j.b.n * j.price;
     }
     return plan;
   }
@@ -117,7 +124,7 @@
     const plan = replacePlan(s, t);
     for (const { c, b, m, n } of plan.jobs) {
       if (!n) continue;
-      const fresh = { model: b.model, n, boughtAt: t, endsAt: t + lifeHours(c.type, m) * HOUR };
+      const fresh = { model: b.model, n, boughtAt: t, endsAt: t + lifeHours(c.type, m, s) * HOUR };
       if (n === b.n) Object.assign(b, fresh);
       else { b.n -= n; c.batches.push(fresh); }      // the rest stay worn out
     }
@@ -204,7 +211,7 @@
     },
 
     // Extra helpers the screens use:
-    cfg, model, lifeHours, lifetimeReturn, isActive, used, free, activeCount, wornCount,
+    cfg, model, priceOf, lifeHours, lifetimeReturn, isActive, used, free, activeCount, wornCount,
     health, buy, maxBuyable, replaceCost, replace, replaceAll, replacePlan, replaceEverywhere, scrap, canExpand, expand,
   });
 })();

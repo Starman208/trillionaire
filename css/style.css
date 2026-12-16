@@ -492,3 +492,27 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 .goals-done .green { display: inline-flex; }
 .goals-done .grow { flex: 1; }
 .goal .icon-btn { color: var(--muted); }                  /* swap: quiet, it is rarely used */
+
+/* ---------- Merger perks (screens/mergers.js) ---------- */
+.perk { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+  background: var(--surface-2); color: var(--muted); font-size: 13px; line-height: 1.4; }
+.perk b { color: var(--text); margin-right: 4px; }
+.perk.on .ic { color: var(--amber); }
+
+/* ---------- Power company: today's chart (screens/power.js) ---------- */
+/* Four colours picked so colour-blind players can tell neighbours apart;
+   the light theme needs its own, slightly different set. */
+:root { --pw-nuclear: #338ced; --pw-solar: #e76624; --pw-wind: #00a888; --pw-gas: #d28e05; }
+[data-theme="light"] { --pw-nuclear: #257de0; --pw-solar: #f47230; --pw-wind: #00b894; --pw-gas: #f2a600; }
+.pw-nuclear { background: var(--pw-nuclear); }
+.pw-solar { background: var(--pw-solar); }
+.pw-wind { background: var(--pw-wind); }
+.pw-gas { background: var(--pw-gas); }
+.pw-short { background: transparent; border: 1px dashed var(--muted); }
+.pw-chart { display: flex; height: 150px; margin-top: 14px; border-bottom: 1px solid var(--line); }
+/* The whole column is the button, so a thin bar is still easy to tap */
+.pw-col { flex: 1; min-width: 0; height: 100%; padding: 0 1px; display: flex; align-items: flex-end; }
+.pw-col.on { background: var(--surface-2); border-radius: 4px 4px 0 0; }
+.pw-stack { display: flex; flex-direction: column; width: 100%; gap: 2px; }
+.pw-stack i { display: block; flex: 0 1 0; min-height: 0; }
+.pw-stack i:first-child { border-radius: 3px 3px 0 0; }

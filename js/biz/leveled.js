@@ -34,7 +34,8 @@
   }
 
   // Seconds the upgrade from `level` to `level + 1` takes.
-  const upgradeSeconds = (v, level) => curve(v.timer1, v.timerMax, level - 1, v.maxLevel - 2);
+  // (Pass the save: the Clothing brand's perk makes upgrades faster.)
+  const upgradeSeconds = (v, level, s) => curve(v.timer1, v.timerMax, level - 1, v.maxLevel - 2) * (E.perk(s, 'clothing').upgradeTime || 1);
 
   const isMaxed = c => c.level >= variant(c).maxLevel;
 
@@ -46,7 +47,7 @@
     const cost = upgradeCost(v, c.level);
     return {
       cost,
-      seconds: upgradeSeconds(v, c.level),
+      seconds: upgradeSeconds(v, c.level, s),
       gain: incomeAt(v, c.level + 1) - incomeAt(v, c.level),
       affordable: s.cash >= cost,
     };

@@ -36,7 +36,7 @@ const Goals = (() => {
 
   // Income per hour WITHOUT boosts: a boost running at midnight shouldn't
   // make the whole day's goal harder.
-  const steady = (s, t) => s.companies.reduce((a, c) => a + E.incomePerHr(c, t), 0) + E.portfolioIncome(s, t);
+  const steady = (s, t) => s.companies.reduce((a, c) => a + E.incomePerHr(c, t) * E.perkIncome(s, c), 0) + E.portfolioIncome(s, t);
 
   // Money you can count on: your cash plus a few hours of income.
   const budget = (s, t) => s.cash + steady(s, t) * G.budgetHours;
@@ -126,6 +126,23 @@ const Goals = (() => {
     c.lines.some(l => !l.dev || l.dev.until <= t + left * HOUR / 2) &&
     D.carmaker.groups.some(g => M.carmaker.devCost(g.id) <= budget(s, t)));
 
+  // A crew that is free (or will be by half of the day), money for a
+  // survey and a mine, and time for the survey.
+  const minable = (s, t, left) => left >= 3 && ofKind(s, 'mining').some(c =>
+    c.crews.some(w => !w.dig && (!w.mine || w.mine.endsAt <= t + left * HOUR / 2)) &&
+    Math.min(...D.mining.minerals.map(m => M.mining.digCost(m.id) + M.mining.surveyCost(m.id))) <= budget(s, t));
+  // Room for another plant, and it would really be used: some demand goes
+  // unserved, or a lot of it is served with fuel-burning gas.
+  const plantable = (s, t) => ofKind(s, 'power').some(c =>
+    D.power.plants.some(p => !c.builds[p.id] && M.power.buildCost(p.id, D.power.unit) <= budget(s, t)) &&
+    M.power.today(c, t).some(x => x.short + x.out.gas > x.demand * 0.2));
+  const researchable = (s, t, left) => ofKind(s, 'chips').some(c => {
+    const x = D.chips.steps[c.node + (c.research ? 2 : 1)];     // one is running? Then the one after it
+    return x && c.research <= t + left * HOUR / 2 && x.cost <= budget(s, t);
+  });
+  const trainable = (s, t, left) => ofKind(s, 'ailab').some(c =>
+    c.model + (c.run ? 1 : 0) < D.ailab.models && (!c.run || M.ailab.endsAt(c) <= t + left * HOUR / 2) && M.ailab.fee(c) <= budget(s, t));
+
   /* ---------- The goals ----------
        size   easy, medium or big
        on     what it counts (the name used in Economy.did)
@@ -141,11 +158,15 @@ const Goals = (() => {
     builds:   { size: 'medium', on: 'sale:construction', need: buildings },
     cars:     { size: 'medium', on: 'sale:dealership',   need: usedCars },
     projects: { size: 'medium', on: 'sale:it', need: projects },
+    mine:     { size: 'medium', on: 'mine',    need: (s, t, left) => (minable(s, t, left) ? 1 : 0) },
+    plant:    { size: 'medium', on: 'plant',   need: (s, t) => (plantable(s, t) ? 1 : 0) },
     earn2:    { size: 'medium', on: 'earn',    need: earn(G.earnHours.medium), spare: true },
     earn3:    { size: 'big',    on: 'earn',    need: earn(G.earnHours.big) },
     improve:  { size: 'big',    on: 'improve', need: (s, t, left) => (improvable(s, t, left) ? 1 : 0) },
     open:     { size: 'big',    on: 'open',    need: (s, t) => (E.slotsFree(s) > 0 && budget(s, t) >= E.startPrice('shop', 'local') ? 1 : 0) },
     design:   { size: 'big',    on: 'design',  need: (s, t, left) => (designable(s, t, left) ? 1 : 0) },
+    research: { size: 'big',    on: 'research', need: (s, t, left) => (researchable(s, t, left) ? 1 : 0) },
+    train:    { size: 'big',    on: 'train',   need: (s, t, left) => (trainable(s, t, left) ? 1 : 0) },
   };
 
   /* ---------- Choosing the day's goals ---------- */

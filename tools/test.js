@@ -12,6 +12,7 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
+   'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js', 'js/biz/ailab.js',
    'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
@@ -19,6 +20,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/leveled.js'); require('../js/biz/fleet.js');
   require('../js/biz/construction.js'); require('../js/biz/dealership.js');
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
+  require('../js/biz/mining.js'); require('../js/biz/power.js'); require('../js/biz/chips.js'); require('../js/biz/ailab.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
   global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js');
@@ -600,14 +602,17 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
 (() => {
   const CM = E.mechanics.carmaker, K = D.carmaker, m = Mergers.byId('carmaker'), DAY = 24 * H;
   const T0 = 1e12, g = E.newGame(T0); g.cash = 1e12; g.slotsBought = 10; let t = T0;
-  const fac = E.startCompany(g, 'factory', 'large', t), deal = E.startCompany(g, 'dealership', null, t), ship = E.startCompany(g, 'shipping', null, t);
+  const fac = E.startCompany(g, 'factory', 'large', t), deal = E.startCompany(g, 'dealership', null, t), ship = E.startCompany(g, 'shipping', null, t), mine = E.startCompany(g, 'mining', null, t);
+  mine.earned = 499e6;
   ship.capacity = 70; F.buy(g, ship, 'cascadia', 50, t); F.buy(g, ship, 'elf', 20, t);
   deal.sold = 49; fac.level = 25;
   check('49 cars sold is not enough', Mergers.progress(g, m, t)[1].ok === false);
   deal.sold = 50;
+  check('a mining company that earned $499M is not enough', Mergers.progress(g, m, t)[3].ok === false);
+  mine.earned = 500e6;
   check('factory stage can be skipped for about $910M', Math.abs(Mergers.progress(g, m, t)[0].skipCost / 910e6 - 1) < 0.01 && Mergers.ready(g, m, t, [0]));
   fac.level = 40;
-  const was = [fac, deal, ship].reduce((a, c) => a + E.incomePerHr(c, t), 0);
+  const was = [fac, deal, ship, mine].reduce((a, c) => a + E.incomePerHr(c, t), 0);
   const c = Mergers.merge(g, 'carmaker', t);
   check('merging opens a Car maker that earns more than it replaced', c && c.name === 'Car maker A' && g.companies.length === 1 && E.incomePerHr(c, t) === 100e6 && was < 40e6);
 
@@ -837,9 +842,10 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   check('property and big items are logged, cars are not', g.story.log.slice(3).map(x => x.k).join() === 'prop,unprop,item,unitem');
   E.advance(g, t += 1000);
   const fac = E.startCompany(g, 'factory', 'large', t), deal = E.startCompany(g, 'dealership', null, t), ship = E.startCompany(g, 'shipping', null, t);
+  E.startCompany(g, 'mining', null, t).earned = 500e6;
   fac.level = 40; deal.sold = 50; ship.capacity = 70; F.buy(g, ship, 'cascadia', 50, t); F.buy(g, ship, 'elf', 20, t);
   const n = g.story.log.length, c = Mergers.merge(g, 'carmaker', t);
-  check('a merger is logged once, with what it used up', g.story.log.length === n + 1 && last(g).k === 'merge' && last(g).from.length === 3);
+  check('a merger is logged once, with what it used up', g.story.log.length === n + 1 && last(g).k === 'merge' && last(g).from.length === 4);
 
   // Cars: the first design, and the best seller.
   const CM = E.mechanics.carmaker;
@@ -876,6 +882,198 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   check('older save: start, $1M badge, then only the highest shared step', o.story.past.map(x => x[1]).join() === '10000,1000000,1000000000');
   check('older save: history in time order', o.story.log.map(x => x.k).join() === 'badge,open,merge,prop,worth,worth' || o.story.log.map(x => x.k).join() === 'open,badge,merge,prop,worth,worth');
   check('older save: guessed growth is steady in percent', near(Story.worthAt(o, Story.series(o, o.lastTick), T0 + 2 * DAY), 1e5) && Story.realFrom(o) === o.lastTick);
+})();
+
+/* ---- Mining: surveys, sites, digging, running dry ---- */
+(() => {
+  const MI = E.mechanics.mining, K = D.mining, DAY = 24 * H, T0 = 1e12;
+  const g = E.newGame(T0); g.cash = 1e12; g.slotsBought = 10; let t = T0;
+  const c = E.startCompany(g, 'mining', null, t); c.seed = 7;
+  check('mining opens with an iron mine and a free crew', near(E.incomePerHr(c, t), 4e6) && MI.idle(c) === 1 && near(E.value(c, t), K.price));
+  check('an idle crew is on the to-do list', Todo.list(g, t).some(x => x.kind === 'mines' && x.n === 1));
+  check('a survey starts, one at a time', MI.survey(g, c, 'gold', t) && MI.surveyBlocker(g, c, 'iron') === 'busy');
+  check('while surveying there is nothing to do', !Todo.list(g, t).some(x => x.kind === 'mines'));
+  E.advance(g, t += H);
+  check('it finds 3 sites', c.sites.length === 3 && c.sites.every(x => x.mineral === 'gold' && !x.known));
+  for (let i = 0; i < 300; i++) { const x = { ...c, seed: i, drawn: 0, sites: [], crews: c.crews, survey: { mineral: 'gold', until: t } }; MI.applyEvents(x, t, { events: [] });
+    if (!x.sites.every(y => y.lo <= y.days && y.days <= y.hi && y.rlo <= y.rich && y.rich <= y.rhi && y.lo >= 3 && y.hi <= 8 && y.rlo >= 0.8 && y.rhi <= 1.2)) { check('ranges contain the real numbers (seed ' + i + ')', false); break; } if (i === 299) check('300 surveys: every range contains the real number', true); }
+  const a = c.sites[0];
+  check('a closer look takes an hour', MI.look(g, c, a.id, t) && !a.known && MI.digBlocker(g, c, a.id, 1) === 'look');
+  E.advance(g, t += H);
+  check('…then the numbers are exact', a.known && !a.look);
+  const cash = g.cash;
+  check('opening a gold mine costs 20h of its income', MI.dig(g, c, a.id, 1, t) && near(cash - g.cash, 800e6) && c.sites.length === 2);
+  E.advance(g, t += 10 * H); E.payTax(g, c.uid, t);
+  check('open after 10 hours', near(E.incomePerHr(c, t), 4e6 + 40e6 * a.rich));
+  // Away until everything has run dry: paid to the hour.
+  const e0 = c.earned, iron = c.crews[0].mine.endsAt, gold = c.crews[1].mine.endsAt;
+  for (let i = 0; i < 5; i++) { E.advance(g, t += 2 * DAY); E.payTax(g, c.uid, t); }
+  check('mines run dry, paid exactly to the end', E.incomePerHr(c, t) === 0 && MI.idle(c) === 2 && near(c.earned - e0, 4e6 * (iron - (T0 + 12 * H)) / H + 40e6 * a.rich * (gold - (T0 + 12 * H)) / H));
+  check('the worst gold site still earns back at least twice its price', K.days[0] * 24 * K.rich[0] > 2 * K.digHours);
+  // A busy crew can move on; the old mine is gone.
+  MI.dig(g, c, c.sites[0].id, 0, t); E.advance(g, t += 10 * H);
+  check('a digging crew can be moved, leaving its mine', MI.dig(g, c, c.sites[0].id, 0, t) && !c.crews[0].mine && c.sites.length === 0);
+  check('crews 3 to 6 can be hired', [1, 2, 3, 4].every(() => MI.buyCrew(g, c)) && !MI.buyCrew(g, c) && c.crews.length === 6);
+  MI.survey(g, c, 'iron', t); E.advance(g, t += H); MI.survey(g, c, 'iron', t); E.advance(g, t += H);
+  check('the list of sites can fill up', c.sites.length === 6 && MI.surveyBlocker(g, c, 'iron') === 'full' && MI.drop(c, c.sites[0].id));
+  MI.look(g, c, c.sites[0].id, t);
+  check('every mining timer can be finished early', E.timers(c, t).length === 2 && E.timers(c, t).every(x => { x.set(t); return true; }) && !!E.advance(g, t += 1) && c.crews[0].mine && c.sites[0].known);
+})();
+
+/* ---- Power company: demand, plants, grid, the clock ---- */
+(() => {
+  const P = E.mechanics.power, K = D.power, at = h => new Date(2026, 11, 17, h).getTime();
+  const g = E.newGame(at(3)); g.cash = 1e12; g.slotsBought = 10; let t = at(3);
+  const c = E.startCompany(g, 'power', null, t); c.seed = 5;
+  check('at 3:00 gas covers 43% of the grid, keeping 40%', near(E.incomePerHr(c, t), 430 * 60e3 * 0.4));
+  check('at 19:00 demand is at its highest', near(P.nowOf(c, at(19)).demand, 1000) && near(E.incomePerHr(c, at(19)), 1000 * 60e3 * 0.4));
+  E.advance(g, at(24 + 3)); t = at(27);
+  check('a whole day away is paid hour by hour', near(c.earned, K.demand.reduce((a, b) => a + b, 0) * 1000 * 60e3 * 0.4));
+  check('from half past, the next hour is still a whole hour', P.nextHour(at(3) + 30 * 60e3) === at(4));
+  check('the sun: none at night, strongest at noon', P.sunAt(5) === 0 && P.sunAt(18) === 0 && P.sunAt(12) > 0.95);
+  check('the wind holds for 6 hours and is always one of the four', [0, 6, 12, 18].every(h => K.wind.includes(P.windAt(c, 9, h)) && P.windAt(c, 9, h) === P.windAt(c, 9, h + 5)));
+  const cash = g.cash;
+  check('plants come in blocks of 100 MW', P.buildBlocker(g, c, 'nuclear', 150) === 'amount' && P.buildBlocker(g, c, 'nuclear', 0) === 'amount');
+  check('400 MW of nuclear', P.build(g, c, 'nuclear', 400, t) && near(cash - g.cash, 960e6) && P.buildBlocker(g, c, 'nuclear', 100) === 'busy' && P.buildBlocker(g, c, 'gas', 100) === '');
+  E.advance(g, t += 5 * H);
+  check('nuclear goes first and earns in full, gas fills the rest', c.plants.nuclear === 400 && near(P.hourOf(c, 1, 3).income, (400 + 30 * 0.4) * 60e3));
+  const big = { ...c, plants: { nuclear: 2000, solar: 0, wind: 0, gas: 0 } };
+  check('power nobody needs earns nothing', near(P.hourOf(big, 1, 3).income, 430 * 60e3) && near(P.hourOf(big, 1, 3).wasted, 1570));
+  const none = { ...c, plants: { nuclear: 0, solar: 0, wind: 0, gas: 300 } };
+  check('a shortage only means less income', near(P.hourOf(none, 1, 19).income, 300 * 60e3 * 0.4) && near(P.hourOf(none, 1, 19).short, 700));
+  check('the grid grows one step at a time', P.grow(g, c, t) && P.growBlocker(g, c) === 'busy');
+  E.advance(g, t += 2 * H);
+  check('…to 1,500 MW, and the shortage is on the to-do list', P.gridOf(c) === 1500 && Todo.list(g, t).some(x => x.kind === 'power' && x.mw === 100) === (P.missing(c, t) === 100));
+  c.plants = { nuclear: 0, solar: 0, wind: 0, gas: 1000 };
+  check('missing() asks for enough gas for the peak', P.missing(c, t) === 500 && Todo.list(g, t).some(x => x.kind === 'power' && x.mw === 500));
+  while (P.nextGrid(c)) { g.cash = 1e12; P.grow(g, c, t); E.advance(g, t += 17 * H); }
+  check('10 steps up to 58,000 MW', P.gridOf(c) === 58000 && P.growBlocker(g, c) === 'max');
+})();
+
+/* ---- Chip maker: yield, prices, switching, research ---- */
+(() => {
+  const C = E.mechanics.chips, K = D.chips, T0 = 1e12;
+  const g = E.newGame(T0); g.cash = 1e13; g.slotsBought = 10; let t = T0;
+  const c = E.startCompany(g, 'chips', null, t); c.seed = 11;
+  const per = id => K.base * C.priceOf(c, id, T0);
+  check('lines start with 40% working', near(E.incomePerHr(c, t), 0.4 * (per('phone') + per('car'))));
+  E.advance(g, t += 35 * H);
+  check('90% after 12.5 hours, paid exactly on the way', near(C.yieldOf(c.lines[0], t), 0.9) && near(c.earned, (0.65 * 12.5 + 0.9 * 22.5) * (per('phone') + per('car'))));
+  const was = C.priceOf(c, 'memory', t);
+  check('prices hold for 3 days, then change', C.priceOf(c, 'memory', T0 + 71 * H) === was && C.priceOf(c, 'memory', T0 + 73 * H) !== was && C.nextPricesAt(c, t) === T0 + 72 * H);
+  let ok = true, sum = 0, n = 0;
+  for (let d = 0; d < 400; d++) for (const k of K.kinds) { const p = C.priceOf(c, k.id, T0 + d * 72 * H); if (Math.abs(p - 1) > k.swing) ok = false; sum += p; n++; }
+  check('prices stay inside their limits and average out at normal', ok && Math.abs(sum / n - 1) < 0.02);
+  check('switching starts again at 40%, the same chip changes nothing', C.switchTo(c, 0, 'ai', t) && near(C.yieldOf(c.lines[0], t), 0.4) && !C.switchTo(c, 0, 'ai', t) && c.switches === 1);
+  C.switchTo(c, 1, 'ai', t);
+  check('two lines on one chip: each gets 10% less', near(C.lineIncome(c, c.lines[0], t), per('ai') * 0.4 * 0.9));
+  check('a new line stands still and is on the to-do list', C.buyLine(g, c) && C.lineIncome(c, c.lines[2], t) === 0 && Todo.list(g, t).some(x => x.kind === 'chips' && x.empty === 1));
+  const i0 = E.incomePerHr(c, t), cash = g.cash;
+  check('research costs $5B and takes 6h', C.startResearch(g, c, t) && near(cash - g.cash, 5e9) && !C.canResearch(g, c));
+  E.advance(g, t += 6 * H);
+  check('14nm: everything earns 60% more', c.node === 1 && near(E.incomePerHr(c, t), i0 * 1.6 * 0.64 / 0.4));
+  while (C.nextStep(c)) { C.startResearch(g, c, t); E.advance(g, t += 37 * H); }
+  check('2nm is the last step', K.steps[c.node].name === '2nm' && !C.canResearch(g, c));
+  check('6 lines at most', [1, 2, 3].every(() => C.buyLine(g, c)) && !C.buyLine(g, c));
+  // The advice, against really living it.
+  const z = JSON.parse(JSON.stringify(g)), zc = z.companies[0]; E.advance(z, C.nextPricesAt(zc, t) + 1);
+  const zt = z.lastTick, guess = C.until(zc, 0, 'memory', zt) ; zc.lines = [zc.lines[0]];
+  const alone = C.until(zc, 0, 'memory', zt); C.switchTo(zc, 0, 'memory', zt); zc.taxDebt = 0; zc.taxSince = 0; const e1 = zc.earned;
+  E.advance(z, C.nextPricesAt(zc, zt));
+  check('what a switch would earn is worked out exactly', guess > 0 && near(zc.earned - e1, alone));
+  // Income over a long absence doesn't depend on how often you check in.
+  const a = JSON.parse(JSON.stringify(g)), b = JSON.parse(JSON.stringify(g));
+  a.companies[0].taxDebt = b.companies[0].taxDebt = 0;
+  E.advance(a, t + 70 * H); for (let h = 1; h <= 70; h++) E.advance(b, t + h * H);
+  check('one long absence = many short ones', near(a.companies[0].earned, b.companies[0].earned));
+})();
+
+/* ---- AI lab: merging, the split, training, data centres ---- */
+(() => {
+  const A = E.mechanics.ailab, K = D.ailab, T0 = 1e12, m = Mergers.byId('ailab');
+  const g = E.newGame(T0); g.cash = 1e14; g.slotsBought = 12; let t = T0;
+  const it = E.startCompany(g, 'it', null, t), pw = E.startCompany(g, 'power', null, t), ch = E.startCompany(g, 'chips', null, t);
+  it.earned = 5e9; pw.step = 6; ch.node = 3;
+  check('a 13,000 MW grid is not enough', !Mergers.ready(g, m, t) && near(Mergers.progress(g, m, t)[1].frac, 0.65));
+  pw.step = 7; ch.node = 2;
+  check('7nm is not enough', !Mergers.ready(g, m, t) && Mergers.progress(g, m, t)[2].have === 2);
+  ch.node = 3;
+  const c = Mergers.merge(g, 'ailab', t);
+  check('merging opens an AI lab and uses up all three', c && c.name === 'AI lab A' && g.companies.length === 1);
+  check('it earns more than a fully built Power company and Chip maker together', K.base * 0.8 > 2.46e9 + 5.7e9);
+  const full = 12e9;
+  check('no training: everything serves customers', near(E.mechanics.ailab.earning(c), full) && near(E.incomePerHr(c, t, g), full * 1.03));
+  check('not training is on the to-do list', Todo.list(g, t).some(x => x.kind === 'train'));
+  A.setTrain(c, 25, t);
+  check('training at 25% runs at half speed', A.startRun(g, c, t) && near(E.incomePerHr(c, t), full * 0.75) && near(A.endsAt(c), t + 60 * H));
+  E.advance(g, t += 30 * H); E.payTax(g, c.uid, t);
+  A.setTrain(c, 81, t);
+  check('changing the split keeps the work already done', near(A.doneAt(c, t), 15) && near(A.endsAt(c), t + 15 / 0.9 * H));
+  check('the slider stays between 5 and 90', (A.setTrain(c, 100, t), c.train === 90) && (A.setTrain(c, 0, t), c.train === 5) && (A.setTrain(c, NaN, t), c.train === 5));
+  A.setTrain(c, 81, t);
+  check('a data centre', A.build(g, c, t) && !A.canBuild(g, c));
+  E.advance(g, t += 6 * H);
+  check('…speeds up the rest of the run only', c.centres === 1 && near(A.doneAt(c, t), 15 + 5.4) && near(A.endsAt(c), t + 9.6 / (0.9 * 1.15) * H));
+  E.advance(g, t += 12 * H);
+  check('a new model earns 25% more', c.model === 1 && !c.run && near(E.incomePerHr(c, t), full * 1.25 * 1.15));
+  for (let i = 0; i < 40 && !A.isDone(c); i++) { E.payTax(g, c.uid, t); A.startRun(g, c, t); A.build(g, c, t); E.advance(g, t += 70 * H); }
+  while (c.centres < 8) { A.build(g, c, t); E.advance(g, t += 25 * H); }
+  check('12 models and 8 centres: about $530B/hr', A.isDone(c) && !A.canTrain(g, c) && !A.startRun(g, c, t) && Math.abs(A.full(c) / 534e9 - 1) < 0.01);
+  const r = E.newGame(T0); r.cash = 1e13; r.stars = 1e4; r.slotsBought = 1; const l = E.startCompany(r, 'ailab', null, T0);
+  A.startRun(r, l, T0); E.rush(r, l, 'run', T0 + 1); E.advance(r, T0 + 2);
+  check('a training run can be finished with Stars', l.model === 1 && !l.run);
+})();
+
+/* ---- Merger perks ---- */
+(() => {
+  const g = E.newGame(0); g.cash = 1e15; g.slotsBought = 20; let t = 0;
+  const shop = E.startCompany(g, 'shop', 'large', t), taxi = E.startCompany(g, 'taxi', null, t), air = E.startCompany(g, 'airline', null, t);
+  const secs = L.upgradePlan(g, shop).seconds, cor = F.model('taxi', 'corolla');
+  check('no perks to start with', E.perkIncome(g, shop) === 1 && E.taxPerk(g) === 1 && F.priceOf(g, cor) === 6000);
+  ['clothing', 'ridehail', 'carmaker', 'space', 'holding'].forEach(id => E.givePerk(g, id, 1));
+  check('each kind counts once', !E.givePerk(g, 'space', 99) && g.perks.space === 1 && Object.keys(g.perks).length === 5);
+  check('Clothing brand: upgrades 25% faster', near(L.upgradePlan(g, shop).seconds, secs * 0.75));
+  const cash = g.cash; F.buy(g, taxi, 'corolla', 5, t);
+  check('Car maker: 10% off; Ride-hailing: lasts 25% longer', near(cash - g.cash, 27000) && taxi.batches[0].endsAt === 60 * H);
+  E.advance(g, t = 60 * H);
+  const plan = F.replacePlan(g, t), c1 = g.cash; F.replaceEverywhere(g, t);
+  check('replacing uses the lower price and longer life too', plan.total === 27000 && near(c1 - g.cash, 27000) && taxi.batches[0].endsAt === 120 * H);
+  air.planes.S = 99; air.licences = ['me']; const fl = E.mechanics.airline.FLIGHTS.find(x => x.region === 'me' && x.size === 'S');
+  air.flights = [{ id: fl.id, readyAt: 0, seen: true }]; air.serviceDue = 1e15;
+  check('Space agency: flights earn 10% more', near(E.incomePerHr(air, t, g), fl.income * 1.1));
+  E.payAllTaxes(g, t); const owed = air.taxDebt, e = air.earned; E.advance(g, t += H);
+  check('Holding: tax is 10% smaller', owed === 0 && near(air.earned - e, fl.income * 1.1) && near(air.taxDebt, fl.income * 1.1 * E.taxRate(fl.income) * 0.9));
+  g.perks.ailab = 1;
+  check('AI lab: everything earns 3% more, sales too', near(E.incomePerHr(shop, t, g), 60000 * 1.03) && (() => { const x = shop.earned; E.earnLump(g, shop, 1000, t, null); return near(shop.earned - x, 1030); })());
+  // An older save: perks for what you've merged, even if it's gone now.
+  const o = E.newGame(0); delete o.perks; o.earnedBy = { space: 5, shop: 9 }; o.companies = [{ type: 'ridehail', createdAt: 7 }];
+  check('older saves get the perks they earned', JSON.stringify(Object.keys(E.perksFromHistory(o)).sort()) === '["ridehail","space"]');
+})();
+
+/* ---- The new businesses with everything else ---- */
+(() => {
+  const copy = o => JSON.parse(JSON.stringify(o)), T = new Date(2026, 11, 17, 8).getTime();
+  const g = E.newGame(T); g.cash = 1e14; g.slotsBought = 12; g.sharesSeed = 1;
+  for (const ty of ['mining', 'power', 'chips', 'ailab']) E.startCompany(g, ty, null, T);
+  const [mi, pw, ch, ai] = g.companies, M = E.mechanics;
+  for (let k = 0, seen = {}; k < 400; k++) {
+    g.goals.until = 0; Goals.update(g, T); g.goals.list.forEach(x => { seen[x.id] = 1; });
+    if (k === 399) check('all four bring their own daily goals', ['mine', 'plant', 'research', 'train'].every(id => seen[id]));
+  }
+  g.goals = { list: ['mine', 'research', 'train', 'plant'].map(id => ({ id, need: 1, have: 0, paid: 0 })), until: T + 99 * H, swapped: false, bonus: 0, last: [] };
+  M.mining.survey(g, mi, 'iron', T); E.advance(g, T + H);
+  M.mining.dig(g, mi, mi.sites[0].id, 1, T + H); M.power.build(g, pw, 'gas', 100, T + H); M.power.grow(g, pw, T + H); M.chips.startResearch(g, ch, T + H); M.ailab.startRun(g, ai, T + H); M.ailab.build(g, ai, T + H);
+  check('…and doing them counts', g.goals.list.every(x => x.have === 1));
+  M.mining.survey(g, mi, 'gold', T + H); M.mining.look(g, mi, mi.sites[0].id, T + H);
+  // Fast-forward: every clock moves, so shifting back 5h then living on = living 5h later.
+  const a = copy(g), b = copy(g);
+  E.shiftTime(a, 5 * H);
+  const times = (x, out = []) => { for (const k in x) { if (x[k] && typeof x[k] === 'object') times(x[k], out); else if (typeof x[k] === 'number' && x[k] > 1e11 && x[k] < 1e13 && x[k] > T - 1000 * H && x[k] < T + 1000 * H) out.push(x[k]); } return out; };
+  const ta = times(a.companies), tb = times(b.companies);
+  check('fast-forward moves every clock of the new businesses', ta.length === tb.length && tb.length >= 20 && ta.every((x, i) => x === tb[i] - 5 * H));
+  const long = copy(g), many = copy(g);
+  E.advance(long, T + 60 * H); for (let h = 2; h <= 60; h++) E.advance(many, T + h * H);
+  check('60 hours away = checking in every hour', long.companies.every((c, i) => near(c.earned, many.companies[i].earned)));
 })();
 
 /* ---- Daily goals ---- */

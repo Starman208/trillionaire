@@ -181,7 +181,7 @@ whether Resort group uses up the hotel property or only checks that it is owned.
 - Each should play differently: no more "start a stage, wait, repeat" programmes like
   Space agency and Holding.
 - Each merger gets a small permanent perk (e.g. Car maker makes vehicles 10% cheaper): see
-  "Smaller updates". The perks themselves aren't agreed yet.
+  "Batches 5, 6 and 7 details".
 
 ### Build order (agreed with Tushar, 16 Dec 2026)
 One batch at a time: agree the details, build, check the balance, then Tushar decides when
@@ -199,9 +199,9 @@ Done: Level skip, Ride-hailing app, Car maker (all 16 Dec 2026).
   - [x] Company history
 - [x] 3. Shares (Investing tab); Holding now needs a $40B portfolio instead of a $2T fortune (17 Dec 2026)
 - [x] 4. Daily goals (17 Dec 2026)
-- [ ] 5. Mining (also add it to Car maker), Power company
-- [ ] 6. Merger perks for every merger so far; later mergers get theirs as they're built
-- [ ] 7. Chip maker, AI lab
+- [x] 5. Mining (also added to Car maker), Power company (17 Dec 2026)
+- [x] 6. Merger perks for every merger so far (17 Dec 2026); later mergers get theirs as they're built
+- [x] 7. Chip maker, AI lab (17 Dec 2026)
 - [ ] 8. Managers
 - [ ] 9. Farm, Food giant
 - [ ] 10. World events
@@ -239,6 +239,42 @@ Long-term:
 
 To explore later, not agreed: start again with a permanent income boost once everything is
 built (after Mars colony).
+
+### Batches 5, 6 and 7 details (built 17 Dec 2026, agreed with Tushar)
+**Mining ($160M)**
+- Survey for a mineral (1h, costs 1h of its income) → 3 sites with a rough range for income
+  and days. A closer look (1h) gives exact numbers. At most 6 sites in the list.
+- Iron $4M/hr, copper $8M, nickel $14M, lithium $24M, gold $40M, diamonds $60M; a site gives
+  80% to 120% of that for 3 to 8 days. Opening costs 20 hours of its income and takes 4 to 12h.
+- 2 crews and one open iron mine to start; crews 3 to 6 cost $250M, $600M, $1.5B, $3B.
+  A digging crew can be moved, but what's left in its mine is lost.
+- Car maker now also needs a Mining company that has earned $500M. Existing ones are kept.
+
+**Power company ($1B)**
+- Demand follows the phone's clock, highest 18:00 to 20:00. $60K an hour per MW delivered.
+- Used in this order: nuclear, solar (6:00 to 18:00), wind (changes every 6h), gas (keeps 40%
+  after fuel). Unmet demand just earns nothing.
+- Grid grows in 10 steps, 1,000 → 58,000 MW. About $2.3B/hr fully built.
+
+**Merger perks** (permanent; each kind counts once; older saves get the ones already earned)
+- Clothing brand: shop and factory upgrades 25% faster. Ride-hailing app: new taxis and
+  trucks last 25% longer. Car maker: taxis and trucks cost 10% less. Space agency: flights
+  earn 10% more. Holding: tax bills 10% smaller. AI lab: every company earns 3% more.
+
+**Chip maker ($6B)**
+- 2 lines to start, up to 6 ($10B, $20B, $40B, $80B). Prices change every 3 days: memory
+  ±50%, graphics and AI ±40%, phone ±30%, car ±15%.
+- Working chips climb 40% → 90% in 12.5 hours; switching chips starts again.
+- Each extra line on the same chip lowers its price 10% (added while building, so that all
+  lines on the one best chip isn't always the answer).
+- Research 28 → 14 → 7 → 5 → 3 → 2nm, each +60%, $5B to $150B. About $5.7B/hr fully built.
+
+**AI lab ($50B merger)**
+- Needs: IT company that earned $5B, Power company with a 20,000 MW grid, Chip maker at 5nm.
+- $12B/hr if everything serves customers; 12 better models (+25% each) and 8 data centres
+  (+15% each) → about $530B/hr.
+- Training speed = square root of the share used. In simulations 10% is best for the first
+  days, 20% after two weeks, about 35% after three weeks or more; over 70% is never best.
 
 ### Batch 4 details (built 17 Dec 2026, agreed with Tushar)
 - Three goals a day, one of each size, new at midnight on the phone's clock. No streaks.

@@ -90,6 +90,7 @@ const Economy = (() => {
       milestones: {},       // 'networth:2' → time that step was reached
       boosts: [],           // [{ uid (0 = every company), pct, endsAt }]
       mergersDone: 0,       // how many mergers you have made
+      perks: {},            // merged business type → time its perk was earned
       items: [],            // cars, jets, homes, paintings… (see items.js)
       nextItem: 1,          // gives each item a unique number
       itemsSpent: 0,
@@ -106,6 +107,46 @@ const Economy = (() => {
       goals: { list: [], until: 0, swapped: false, bonus: 0, last: [] },
       settings: { theme: 'graphite', numFmt: 'short' },
     };
+  }
+
+  /* ---------- Random numbers the rule files share ---------- */
+
+  // Mixes a few whole numbers into one between 0 and 1 that looks random
+  // but is always the same for the same input. So things like the wind or
+  // chip prices needn't be saved: they can be worked out again any time.
+  function mix(...nums) {
+    let h = 2166136261;
+    for (const n of nums) {
+      h = Math.imul(h ^ n, 16777619);
+      h = Math.imul(h ^ (h >>> 15), 2246822507);
+      h ^= h >>> 13;
+    }
+    return (h >>> 0) / 4294967296;
+  }
+
+  /* ---------- Merger perks (data.js → perks) -------------------------- */
+
+  // The perk of one merger: perk(s, 'space').flights → 1.1. If you don't
+  // have it (or no save was given) you get an empty object, so write
+  // `perk(s, 'space').flights || 1`.
+  const perk = (s, id) => (s && s.perks && s.perks[id] ? D.perks[id] : {});
+  const givePerk = (s, typeId, now) => {
+    if (!D.perks[typeId] || s.perks[typeId]) return false;
+    s.perks[typeId] = now;
+    return true;
+  };
+  // Perks that raise a company's income, as one multiplier.
+  const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1);
+  const taxPerk = s => perk(s, 'holding').tax || 1;
+  // A save from before perks existed: every merged business that ever
+  // earned money gets its perk, even if it was closed since.
+  function perksFromHistory(s) {
+    const out = {};
+    for (const id in D.perks) {
+      const c = s.companies.find(x => x.type === id);
+      if (c || (s.earnedBy || {})[id] > 0) out[id] = c ? c.createdAt : s.lastTick;
+    }
+    return out;
   }
 
   /* ---------- Business slots ----------------------------------------- */
@@ -250,10 +291,10 @@ const Economy = (() => {
   /* ---------- Income -------------------------------------------------- */
 
   // Gross income per hour of one company right now (0 when frozen).
-  // Pass the save (s) to include active boosts.
+  // Pass the save (s) to include active boosts and merger perks.
   function incomePerHr(c, t, s) {
     if (isFrozen(c, t)) return 0;
-    return mech(c).incomePerHr(c, t) * (s ? 1 + boostFor(s, c, t) : 1);
+    return mech(c).incomePerHr(c, t) * (s ? (1 + boostFor(s, c, t)) * perkIncome(s, c) : 1);
   }
   const totalIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s), 0);
 
@@ -268,7 +309,7 @@ const Economy = (() => {
     if (report) report.earned += amount;
     // Tax builds up as a debt; the 72-hour clock starts with it.
     if (c.taxDebt === 0) c.taxSince = t;
-    c.taxDebt += amount * rate;
+    c.taxDebt += amount * rate * taxPerk(s);
   }
 
   // Tax rate on one-off sales (buildings, cars) for this company.
@@ -278,7 +319,7 @@ const Economy = (() => {
      overdue, the tax office holds the money until the tax is paid.
      Returns true if the money arrived, false if it was held. */
   function earnLump(s, c, amount, t, report) {
-    amount *= 1 + boostFor(s, c, t);         // boosts count for sales too
+    amount *= (1 + boostFor(s, c, t)) * perkIncome(s, c);   // boosts and perks count for sales too
     did(s, 'sale:' + c.type, 1, t);          // 'sale:it' = a project delivered, and so on
     if (isFrozen(c, t)) {
       c.held = (c.held || 0) + amount;
@@ -297,7 +338,7 @@ const Economy = (() => {
     if (isFrozen(c, t0)) return 0;
     const m = mech(c);
     const base = m.incomeBetween ? m.incomeBetween(c, t0, t1) : m.incomePerHr(c, t0) * ((t1 - t0) / HOUR);
-    return base * (1 + boostFor(s, c, t0));
+    return base * (1 + boostFor(s, c, t0)) * perkIncome(s, c);
   }
 
   /* Your net worth at a moment q inside the stretch that starts at t0,
@@ -369,7 +410,7 @@ const Economy = (() => {
         if (amount <= 0) continue;
         const m = mech(c);
         // Car maker: add up what each car has sold (for the history).
-        if (m.countSales && story) m.countSales(c, t, next, 1 + boostFor(s, c, t), car => story.carSales(s, car));
+        if (m.countSales && story) m.countSales(c, t, next, (1 + boostFor(s, c, t)) * perkIncome(s, c), car => story.carSales(s, car));
         credit(s, c, amount, taxRate(m.incomePerHr(c, t)), t, report);
       }
       // Rent and dividends for the same stretch. No tax bill.
@@ -436,6 +477,7 @@ const Economy = (() => {
     }
     for (const b of s.boosts || []) b.endsAt = back(b.endsAt);
     for (const x of s.items || []) x.at = back(x.at);
+    for (const id in s.perks || {}) s.perks[id] = back(s.perks[id]);
     for (const p of portfolios) p.shift(s, back);
     if (story) story.shift(s, back);
     if (goals) goals.shift(s, back);
@@ -576,6 +618,7 @@ const Economy = (() => {
 
   return {
     D, HOUR, mechanics, register, registerPortfolio, registerStory, note, registerGoals, did, portfolioIncome, portfolioValue, type,
+    mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,

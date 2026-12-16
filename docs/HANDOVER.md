@@ -1,6 +1,6 @@
 # Handover: start here in a new session
 
-Written 17 Dec 2026, after batch 4 went live. Update it when a batch ships.
+Written 17 Dec 2026, after batches 5, 6 and 7 went live. Update it when a batch ships.
 
 - `CLAUDE.md` (loaded automatically) = how the code works.
 - `docs/SPEC.md` = what to build. The section that matters now is **Build order**,
@@ -11,14 +11,14 @@ Written 17 Dec 2026, after batch 4 went live. Update it when a batch ships.
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-19` (batch 4: Daily goals) |
+| Live version | Cache `trillionaire-v2-20` (batches 5, 6, 7: Mining, Power company, merger perks, Chip maker, AI lab) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | **Batch 5: Mining and Power company** (details not agreed yet) |
+| Next | **Batch 8: Managers** (details not agreed yet) |
 
 Done from the expansion plan: Level skip, Ride-hailing app, Car maker, batch 1 (swiping,
-repeat IT projects, to-do list, replace all worn-out vehicles), batches 2, 3 and 4.
+repeat IT projects, to-do list, replace all worn-out vehicles), batches 2 to 7.
 
 Still open from batch 1: Tushar was going to try swiping on the iPhone. It was only tested
 with simulated touches. If it feels wrong, the numbers to change are in `js/ui.js`: `EDGE`
@@ -52,7 +52,7 @@ It should end with "All checks passed". The pacing robot currently says $100K in
 13.0h and $10M in 30.5h; those shouldn't move unless the balance was meant to change.
 
 In the browser (the steps are in CLAUDE.md → Testing):
-- Use a **new port** each session (8649 was the last one). A fresh port means a fresh save and
+- Use a **new port** each session (8650 was the last one). A fresh port means a fresh save and
   no old cached files.
 - After editing a file, refresh the browser's copy with
   `await fetch('js/…', { cache: 'reload' })`, then reload the page.
@@ -76,12 +76,12 @@ public repository, so look at `git status` first.
 After publishing: tick the batch off in SPEC.md, add what the next session needs to CLAUDE.md,
 and update "Where we are" above.
 
-## Batch 5 and later
+## Batch 8 and later
 
-Batch 5 is Mining and the Power company, and so on: see SPEC.md → Build order. Reminders for later batches:
-- Mining also becomes a fourth ingredient for the Car maker. Anyone who has already merged
-  keeps their Car maker.
+Batch 8 is Managers, and so on: see SPEC.md → Build order. Reminders for later batches:
 - Every merger must clearly earn more than what it uses up: check with `tools/balance.js`.
 - A new business that can sit idle should get an entry in `js/todo.js`, and a daily goal
   (CLAUDE.md → Batch 4 says how).
-- The merger perks themselves aren't agreed yet.
+- Every new merger needs a perk in data.js → perks (agree it with Tushar first).
+- Still open from batches 5 to 7: merger perks for an older save were only tested with invented
+  saves, and the AI lab's slider only with simulated touches.

@@ -19,7 +19,8 @@
    THE PRICE LADDER: each business type costs about 3× the one before
    (Shop $4.9K → Taxi $20K → Shipping $60K → Factory $200K →
    Construction $600K → Car dealership $1.5M → IT $5M → Bank $20M →
-   Oil & Gas $64M → Airline $13B), so opening the next one is a goal.
+   Oil & Gas $64M → Mining $160M → Power $1B → Chip maker $6B →
+   Airline $13B), so opening the next one is a goal.
    Factory income was raised ×3 to go with its ×8 price.
    ===================================================================== */
 
@@ -78,6 +79,9 @@ const GameData = {
     { id: 'it',           name: 'IT company',       icon: 'laptop',    accent: '#9b7bea', mechanic: 'it',      from: 5e6 },
     { id: 'bank',         name: 'Bank',             icon: 'bank',      accent: '#3fb67b', mechanic: 'bank',    from: 20e6 },
     { id: 'oil',          name: 'Oil & Gas',        icon: 'droplet',   accent: '#2fa6a0', mechanic: 'oil',    from: 64e6 },
+    { id: 'mining',       name: 'Mining',           icon: 'pickaxe',   accent: '#b98a5e', mechanic: 'mining',  from: 160e6 },
+    { id: 'power',        name: 'Power company',    icon: 'zap',       accent: '#d9b23a', mechanic: 'power',   from: 1e9 },
+    { id: 'chips',        name: 'Chip maker',       icon: 'chip',      accent: '#5aa0c8', mechanic: 'chips',   from: 6e9 },
     { id: 'airline',      name: 'Airline',          icon: 'plane',     accent: '#4ba3e3', mechanic: 'airline',    from: 13e9 },
     // Merged companies: never on the "Start a business" grid, only made
     // on the Mergers screen (merger: true). `from` = the opening fee.
@@ -85,6 +89,7 @@ const GameData = {
     { id: 'ridehail',     name: 'Ride-hailing app', icon: 'phone',    accent: '#e0a03c', mechanic: 'ridehail',  from: 150e6, merger: true },
     { id: 'carmaker',     name: 'Car maker',        icon: 'car',      accent: '#d06a5a', mechanic: 'carmaker',  from: 600e6, merger: true },
     { id: 'space',        name: 'Space agency',     icon: 'rocket',    accent: '#7b8cf0', mechanic: 'programme', from: 2e9, merger: true },
+    { id: 'ailab',        name: 'AI lab',           icon: 'brain',     accent: '#8f7af0', mechanic: 'ailab',     from: 50e9, merger: true },
     { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
   ],
 
@@ -432,6 +437,8 @@ const GameData = {
        sold    a car dealership that has sold `count` cars
        earned  a company of `type` that has earned `amount` in total
        vault   a bank with `amount` in its vault
+       grid    a power company with a grid of `amount` MW
+       node    a chip maker whose research reached step `step`
        shares  your shares are worth `amount` (you keep them)
      ------------------------------------------------------------------ */
   // Level skip: instead of waiting for a building's levels you can pay
@@ -457,6 +464,7 @@ const GameData = {
         { kind: 'level', type: 'factory', variant: 'large', level: 40, label: 'Large factory at stage 40' },
         { kind: 'sold', type: 'dealership', count: 50, label: 'Car dealership that has sold 50 cars' },
         { kind: 'trucks', type: 'shipping', long: 50, city: 20, label: 'Shipping company: 50 long-distance + 20 city trucks' },
+        { kind: 'earned', type: 'mining', amount: 500e6, label: 'Mining company that has earned $500M' },
       ] },
     { id: 'space', type: 'space', fee: 2e9,
       effect: 'Earns $250M/hr from the start. A 12-stage space programme (research, licences, rockets, launches…) raises it to about $20B/hr.',
@@ -465,6 +473,13 @@ const GameData = {
         { kind: 'earned', type: 'construction', amount: 1e9, label: 'Construction company that has earned $1B' },
         { kind: 'trucks', type: 'shipping', long: 250, city: 100, label: 'Shipping company: 250 long-distance + 100 city trucks' },
       ] },
+    { id: 'ailab', type: 'ailab', fee: 50e9,
+      effect: 'Earns $12B/hr from the start. Split its computing power between serving customers now and training the next model. With 12 better models and 8 data centres it reaches about $530B/hr.',
+      needs: [
+        { kind: 'earned', type: 'it', amount: 5e9, label: 'IT company that has earned $5B' },
+        { kind: 'grid', type: 'power', amount: 20000, label: 'Power company with a 20,000 MW grid' },
+        { kind: 'node', type: 'chips', step: 3, label: 'Chip maker that can make 5nm chips' },
+      ] },
     { id: 'holding', type: 'holding', fee: 100e9,
       effect: 'Earns $60B/hr from the start. 12 stages of acquisitions raise it to about $2T/hr.',
       needs: [
@@ -472,6 +487,142 @@ const GameData = {
         { kind: 'shares', amount: 40e9, label: 'Shares worth $40B (you keep them)' },
       ] },
   ],
+
+  /* ------------------------------------------------------------------
+     MERGER PERKS. The first time you make a merger you get its perk, and
+     you keep it for good, even if that company is closed or used up
+     later. Each kind counts once. Which ones you have is saved in
+     s.perks; the rules read the numbers below with Economy.perk().
+     ------------------------------------------------------------------ */
+  perks: {
+    clothing: { upgradeTime: 0.75,  text: 'Shop and factory upgrades are 25% faster' },
+    ridehail: { vehicleLife: 1.25,  text: 'New taxis and trucks last 25% longer' },
+    carmaker: { vehiclePrice: 0.9,  text: 'Taxis and trucks cost 10% less' },
+    space:    { flights: 1.1,       text: 'Airline flights earn 10% more' },
+    ailab:    { everything: 1.03,   text: 'Every company earns 3% more' },
+    holding:  { tax: 0.9,           text: 'All tax bills are 10% smaller' },
+  },
+
+  /* ------------------------------------------------------------------
+     MINING ($160M). Survey for a mineral to find 3 sites, pick one, and
+     send a crew. Every mine runs dry after a few days.
+       perHr        income of an average mine (a site gives 80%…120%)
+       hours        how long opening a mine takes
+       digHours     opening costs this many hours of the mineral's income
+       surveyHours  a survey costs this many hours of it, and takes
+                    surveyTime hours; a closer look costs lookHours
+     You first see a site's numbers as a range (blur = how wide it is);
+     a closer look gives the exact ones.
+     ------------------------------------------------------------------ */
+  mining: {
+    price: 160e6,
+    startCrews: 2,
+    crewPrices: [250e6, 600e6, 1.5e9, 3e9],      // crews 3…6
+    startMine: { mineral: 'iron', rich: 1, days: 5 },
+    digHours: 20,
+    surveyHours: 1, surveyTime: 1, sitesPerSurvey: 3, maxSites: 6,
+    lookHours: 1, lookTime: 1,
+    days: [3, 8], rich: [0.8, 1.2],
+    blur: { days: 2.5, rich: 0.2 },
+    minerals: [
+      { id: 'iron',     name: 'Iron ore', icon: 'box',      perHr: 4e6,  hours: 4 },
+      { id: 'copper',   name: 'Copper',   icon: 'link',     perHr: 8e6,  hours: 5 },
+      { id: 'nickel',   name: 'Nickel',   icon: 'coins',    perHr: 14e6, hours: 6 },
+      { id: 'lithium',  name: 'Lithium',  icon: 'zap',      perHr: 24e6, hours: 8 },
+      { id: 'gold',     name: 'Gold',     icon: 'award',    perHr: 40e6, hours: 10 },
+      { id: 'diamonds', name: 'Diamonds', icon: 'gem',      perHr: 60e6, hours: 12 },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     POWER COMPANY ($1B). Sell electricity to a grid whose demand changes
+     every hour, on the phone's own clock.
+       pay      dollars per hour for each megawatt (MW) you deliver
+       demand   share of the grid used in each hour, midnight first
+       grid     grid sizes in MW. Growing costs gridPrice per extra MW
+       plants   price per MW; gas burns `fuel` (60%) of what it sells
+       wind     how strong the wind can be; it changes every 6 hours
+     Solar follows the sun from 6:00 to 18:00. Nuclear never stops. Gas
+     only runs when the others aren't enough. Power nobody needs is lost.
+     ------------------------------------------------------------------ */
+  power: {
+    price: 1e9,
+    pay: 60e3,
+    startPlants: { nuclear: 0, solar: 0, wind: 0, gas: 1000 },
+    demand: [0.50, 0.46, 0.44, 0.43, 0.44, 0.50, 0.60, 0.72, 0.76, 0.75, 0.74, 0.75,
+             0.76, 0.75, 0.74, 0.76, 0.82, 0.92, 1.00, 1.00, 0.96, 0.86, 0.72, 0.60],
+    wind: [0.20, 0.35, 0.55, 0.70],
+    grid: [1000, 1500, 2200, 3300, 5000, 8000, 13000, 20000, 30000, 42000, 58000],
+    gridPrice: 500e3,
+    gridHours1: 2, gridHoursLast: 16,
+    unit: 100,                   // plants are ordered in blocks of 100 MW
+    buildMinutes: 30,            // × (1 + log2 of the number of blocks)
+    plants: [                    // also the order in which they are used
+      { id: 'nuclear', name: 'Nuclear', icon: 'atom',  price: 2.4e6, slow: 3, note: 'Steady, day and night' },
+      { id: 'solar',   name: 'Solar',   icon: 'sun',   price: 0.7e6, slow: 1, note: 'Only from 6:00 to 18:00' },
+      { id: 'wind',    name: 'Wind',    icon: 'wind',  price: 1.1e6, slow: 1, note: 'Changes every 6 hours' },
+      { id: 'gas',     name: 'Gas',     icon: 'flame', price: 0.6e6, slow: 1, fuel: 0.6, note: 'Fills gaps, but burns fuel' },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     CHIP MAKER ($6B). Each production line makes one kind of chip.
+       base     income of a line with every chip working, at 28nm
+       steps    research: each one makes every chip worth `growth` more
+       yield    the share of chips that work: starts at 40% and climbs 4
+                points an hour to 90%. Switching chips starts it again
+       swing    how far a chip's price can move (0.5 = ±50%). Prices
+                change every `priceDays` days
+       crowd    each extra line on the same chip lowers its price 10%
+     ------------------------------------------------------------------ */
+  chips: {
+    price: 6e9,
+    base: 100e6,
+    growth: 1.6,
+    yield: { start: 0.4, max: 0.9, perHour: 0.04 },
+    priceDays: 3,
+    crowd: 0.1,
+    startLines: ['phone', 'car'],
+    linePrices: [10e9, 20e9, 40e9, 80e9],        // lines 3…6
+    steps: [
+      { name: '28nm' },
+      { name: '14nm', cost: 5e9,   hours: 6 },
+      { name: '7nm',  cost: 12e9,  hours: 10 },
+      { name: '5nm',  cost: 30e9,  hours: 16 },
+      { name: '3nm',  cost: 70e9,  hours: 24 },
+      { name: '2nm',  cost: 150e9, hours: 36 },
+    ],
+    kinds: [
+      { id: 'memory',   name: 'Memory',   icon: 'layers', swing: 0.5 },
+      { id: 'phone',    name: 'Phone',    icon: 'phone',  swing: 0.3 },
+      { id: 'car',      name: 'Car',      icon: 'car',    swing: 0.15 },
+      { id: 'graphics', name: 'Graphics', icon: 'image',  swing: 0.4 },
+      { id: 'ai',       name: 'AI',       icon: 'brain',  swing: 0.4 },
+    ],
+  },
+
+  /* ------------------------------------------------------------------
+     AI LAB (merger). One pool of computing power, split by a slider:
+     some serves customers (income now), the rest trains the next model.
+       base      income if everything serves customers, with model 1
+       gain      each new model earns this much more
+       need1/needLast  hours of full computing power the 1st / last
+                 training run needs
+       Training speed = the square root of the share you give it. So the
+                 first 20% helps a lot (45% speed), and going from 70% to
+                 90% hardly does. No setting is best for everything.
+       feeHours / centreHours  price, in hours of the extra income it brings
+     With no run going, all the computing power serves customers.
+     ------------------------------------------------------------------ */
+  ailab: {
+    base: 12e9,
+    gain: 0.25,
+    models: 12,
+    need1: 30, needLast: 80,
+    feeHours: 12,
+    train: { min: 5, max: 90, start: 20, step: 5 },   // % of computing power
+    centres: 8, centreGain: 0.15, centreHours: 60, centreTime1: 6, centreTimeLast: 24,
+  },
 
   /* ------------------------------------------------------------------
      CLOTHING BRAND (merger). Earns `base` per hour. Every `trendHours`

@@ -53,21 +53,12 @@
   const block = (c, t) => Math.floor((t - c.createdAt) / (R.clueHours * HOUR));
   const nextClueAt = (c, t) => c.createdAt + (block(c, t) + 1) * R.clueHours * HOUR;
 
-  // Mixes the seed, city and block into one number that looks random but
-  // is always the same for the same save, so clues needn't be saved.
-  function mix(...nums) {
-    let h = 2166136261;
-    for (const n of nums) {
-      h = Math.imul(h ^ n, 16777619);
-      h = Math.imul(h ^ (h >>> 15), 2246822507);
-      h ^= h >>> 13;
-    }
-    return h >>> 0;
-  }
   // { kind: the promo that answers it, text: what the news says }
   function clue(c, cityId, t) {
     const list = R.clues, i = R.cities.findIndex(x => x.id === cityId);
-    return list[mix(c.seed, i + 1, block(c, t) + 1) % list.length];
+    // E.mix: random-looking, but always the same for the same save, so
+    // clues needn't be saved.
+    return list[Math.round(E.mix(c.seed, i + 1, block(c, t) + 1) * 4294967296) % list.length];
   }
 
   /* ---------- Launching cities ---------- */

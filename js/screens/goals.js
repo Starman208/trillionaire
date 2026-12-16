@@ -28,6 +28,10 @@ const GoalsView = (() => {
     projects: n => ({ icon: 'laptop',   title: `Deliver ${plural(n, 'IT project')}` }),
     improve:  () => ({ icon: 'home',    title: 'Improve a property' }),
     open:     () => ({ icon: 'briefcase', title: 'Open a new company' }),
+    mine:     () => ({ icon: 'pickaxe', title: 'Open a new mine' }),
+    plant:    () => ({ icon: 'zap',     title: 'Build a power plant', sub: 'Any kind' }),
+    research: () => ({ icon: 'chip',    title: 'Research smaller chips' }),
+    train:    () => ({ icon: 'brain',   title: 'Train a new AI model' }),
     design:   () => ({ icon: 'car',     title: 'Design a new car' }),
   };
   const text = g => WORDS[g.id](g.need);

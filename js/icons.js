@@ -81,6 +81,12 @@ const Icon = (() => {
     box: '<path d="M12 3l9 4.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    // Mining, Power company, Chip maker, AI lab
+    pickaxe: '<path d="M5 6c5-3.5 11-2 15 4M4 20L14 7.5"/><path d="M5 6c3.500 0 6 .5 8.500 1.800M20 10c-1.500-1.200-3-2-5-2.300"/>',
+    atom: '<circle cx="12" cy="12" r="1.3"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800" transform="rotate(120 12 12)"/>',
+    wind: '<path d="M3 9h11a2.500 2.500 0 1 0-2.500-2.500M3 13h15a2.500 2.500 0 1 1-2.500 2.500M3 17h8a2 2 0 1 1-2 2"/>',
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4" rx=".5"/><path d="M9.500 3v3M14.500 3v3M9.500 18v3M14.500 18v3M3 9.500h3M3 14.500h3M18 9.500h3M18 14.500h3"/>',
+    brain: '<path d="M12 5a3 3 0 0 0-5.800-.5A3.200 3.200 0 0 0 4 10a3.500 3.500 0 0 0 1 6 3.200 3.200 0 0 0 7 2zM12 5a3 3 0 0 1 5.800-.5A3.200 3.200 0 0 1 20 10a3.500 3.500 0 0 1-1 6 3.200 3.200 0 0 1-7 2zM8.500 10.500c1.200 0 2 .8 2 2M15.500 10.500c-1.200 0-2 .8-2 2"/>',
     // Ride-hailing app
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
     megaphone: '<path d="M4 10v4h3l9 4V6L7 10zM7 14l1.5 6h2.5l-1.5-5M19 9.5a3.5 3.5 0 0 1 0 5"/>',

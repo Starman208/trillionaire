@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    A merger takes some of your companies, USES THEM UP, and opens one
    exclusive company in their place (Clothing brand, Ride-hailing app,
-   Car maker, Space agency, Holding company). The list of mergers and what each needs is in
+   Car maker, Space agency, AI lab, Holding company). The list of mergers and what each needs is in
    data.js → mergers.
 
    For each requirement we look through your companies for the one that
@@ -54,6 +54,14 @@ const Mergers = (() => {
     if (req.kind === 'earned') {
       if (c.type !== req.type) return null;
       return { have: c.earned, need: req.amount };
+    }
+    if (req.kind === 'grid') {
+      if (c.type !== req.type) return null;
+      return { have: M.power.gridOf(c), need: req.amount };
+    }
+    if (req.kind === 'node') {                // research steps done
+      if (c.type !== req.type) return null;
+      return { have: c.node, need: req.step };
     }
     if (req.kind === 'vault') {
       if (c.type !== req.type) return null;
@@ -133,6 +141,7 @@ const Mergers = (() => {
     c.invested += worth;
     c.mergedFrom = used.map(x => x.name);
     s.mergersDone = (s.mergersDone || 0) + 1;
+    E.givePerk(s, m.type, now);               // yours for good (data.js → perks)
     E.note(s, now, { k: 'merge', name: c.name, type: c.type, from: c.mergedFrom });
     return c;
   }

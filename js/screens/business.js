@@ -39,6 +39,15 @@
       case 'cars': return { icon: 'car', tone: 'accent', go: toCompany,
         title: x.fading ? `${plural(x.fading, 'car is', 'cars are')} fading` : `${plural(x.empty, 'production line')} empty`,
         sub: `${c.name}${x.fading && x.empty ? `, and ${plural(x.empty, 'empty line')}` : ''}. Design the next one.` };
+      case 'mines': return { icon: 'pickaxe', tone: 'accent', go: toCompany,
+        title: `${plural(x.n, 'crew is', 'crews are')} idle`, sub: `${c.name}. ${x.sites ? 'Open a new mine.' : 'Survey for a new site.'}` };
+      case 'power': return { icon: 'zap', tone: 'accent', go: toCompany,
+        title: 'Demand you can\'t meet', sub: `${c.name}. Up to ${Fmt.count(x.mw)} MW short today.` };
+      case 'chips': return { icon: 'chip', tone: 'accent', go: toCompany,
+        title: x.empty ? `${plural(x.empty, 'chip line is', 'chip lines are')} standing still` : `${plural(x.low, 'chip line', 'chip lines')} could earn more`,
+        sub: `${c.name}. ${x.empty ? 'Choose a chip.' : 'Switch to a chip with a better price.'}` };
+      case 'train': return { icon: 'brain', tone: 'accent', go: toCompany,
+        title: 'No model in training', sub: `${c.name}. You can afford the next one.` };
       case 'staff': return { icon: 'laptop', tone: 'accent', go: toCompany,
         title: `${plural(x.free, 'person is', 'people are')} free`,
         sub: `${c.name}. ${x.repeat ? `${plural(x.repeat, 'project')} ready to repeat.` : 'Start a project.'}` };
@@ -66,9 +75,9 @@
           <button class="btn primary" data-act="close-sheet">OK</button>`;
         // Add the groups up per company.
         const rows = new Map();
-        for (const { c, b, m, late } of plan.jobs) {
+        for (const { c, b, price, late } of plan.jobs) {
           const r = rows.get(c) || { n: 0, cost: 0, late };
-          r.n += b.n; r.cost += b.n * m.price;
+          r.n += b.n; r.cost += b.n * price;
           rows.set(c, r);
         }
         const short = plan.n < plan.count;
@@ -262,6 +271,27 @@
         rows: View.kv('Comes with', '1 gas well') + View.kv('First contract pays', Fmt.perHr(k.contracts.pay1)),
       };
     }
+    if (typeId === 'mining') {
+      const k = D.mining;
+      return {
+        text: 'Survey for minerals, choose the best site and send a crew. Every mine runs dry after a few days, so keep finding new ones. Also an ingredient for the Car maker.',
+        rows: View.kv('Comes with', `${k.startCrews} crews, 1 open iron mine`) + View.kv('Best mineral earns about', Fmt.perHr(k.minerals[k.minerals.length - 1].perHr)),
+      };
+    }
+    if (typeId === 'power') {
+      const k = D.power;
+      return {
+        text: 'Meet demand that changes every hour, on your own clock. Mix steady nuclear, daytime solar, changing wind, and gas for the evening peak. Also an ingredient for the AI lab.',
+        rows: View.kv('Comes with', `${Fmt.count(k.startPlants.gas)} MW of gas plants`) + View.kv('Grid to start', `${Fmt.count(k.grid[0])} MW`),
+      };
+    }
+    if (typeId === 'chips') {
+      const k = D.chips;
+      return {
+        text: 'Choose what each production line makes. Chip prices move every few days, but a line that switches has to learn again. Research smaller chips to earn more. Also an ingredient for the AI lab.',
+        rows: View.kv('Comes with', `${k.startLines.length} production lines`) + View.kv('Research steps', k.steps.length - 1),
+      };
+    }
     if (typeId === 'airline') {
       const k = D.airline;
       return {
@@ -302,13 +332,13 @@
     title: (p, s) => E.byUid(s, p.uid).name,
     render(p, s, t) {
       const c = E.byUid(s, p.uid);
-      return CompanyScreens[E.type(c.type).mechanic].render(c, s, t);
+      return CompanyScreens[E.type(c.type).mechanic].render(c, s, t, p);
     },
     live(p, s, t) {
       const c = E.byUid(s, p.uid);
       if (!c) return {};
       return Object.assign({ 'c:income': Fmt.perHr(E.incomePerHr(c, t, s)) },
-        CompanyScreens[E.type(c.type).mechanic].live(c, s, t));
+        CompanyScreens[E.type(c.type).mechanic].live(c, s, t, p));
     },
     // A tap is handed to the actions of this company's own mechanic,
     // which receive the company itself as the first argument.
@@ -340,7 +370,7 @@
         const frozen = E.isFrozen(c, t);
         return `<div class="card tight">
           <div class="item" style="padding:0 0 8px">${View.typeIcon(c.type)}<div class="grow"><div class="name">${c.name}</div>
-            <div class="sub">${frozen ? '<span class="pill red">Not earning</span>' : `Rate ${Fmt.pct(E.taxRate(E.incomePerHr(c, t)))}`}</div></div></div>
+            <div class="sub">${frozen ? '<span class="pill red">Not earning</span>' : `Rate ${Fmt.pct(E.taxRate(E.incomePerHr(c, t)) * E.taxPerk(s), E.taxPerk(s) < 1 ? 1 : 0)}`}</div></div></div>
           ${View.kv('To pay', Fmt.money(c.taxDebt), 'tx:' + c.uid)}
           ${View.kv('Payment term', frozen ? '<span class="red">Overdue</span>' : Fmt.time((E.taxDueAt(c) - t) / 1000), frozen ? null : 'td:' + c.uid)}
           <button class="btn small" style="margin-top:6px;width:100%" data-act="pay" data-arg="${c.uid}">Pay ${c.name}</button>
@@ -359,7 +389,7 @@
         <div class="card tight">${D.taxRates.map((b, i) => View.kv(
           i === 0 ? `Up to ${Fmt.money(b.upToPerHour, true)}/hr` : b.upToPerHour === Infinity ? `Over ${Fmt.money(D.taxRates[i - 1].upToPerHour, true)}/hr` : `Up to ${Fmt.money(b.upToPerHour, true)}/hr`,
           Fmt.pct(b.rate))).join('')}</div>
-        <p class="hint">The rate depends on each company's own hourly income.</p>`;
+        <p class="hint">The rate depends on each company's own hourly income.${E.taxPerk(s) < 1 ? ' Your Holding company perk then takes 10% off every bill.' : ''}</p>`;
     },
     live(p, s, t) {
       const out = { 't:debt': Fmt.money(E.totalTaxDebt(s)), 't:none': E.totalTaxDebt(s) <= 0 };

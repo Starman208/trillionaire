@@ -16,12 +16,14 @@ const Save = (() => {
 
   // Fill in anything an older v2 save might be missing.
   function migrate(s) {
-    const fresh = Economy.newGame(Date.now()), old = !s.story;
+    const fresh = Economy.newGame(Date.now()), old = !s.story, noPerks = !s.perks;
     for (const k in fresh) if (s[k] === undefined) s[k] = fresh[k];
     s.settings = { ...fresh.settings, ...s.settings };
     // A save from before the net worth chart: fill in what it remembers.
     // Happens once, because from then on the save has a story.
     if (old) s.story = Story.begin(s);
+    // A save from before merger perks: you get the ones you've earned.
+    if (noPerks) s.perks = Economy.perksFromHistory(s);
     // A daily goal this version doesn't know (from another version)? Pick new ones.
     if (s.goals.list.some(g => !Goals.KINDS[g.id])) s.goals = fresh.goals;
     return s;

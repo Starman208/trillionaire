@@ -15,8 +15,8 @@
 
   // "48h" for cars; "750,000 km · ~50h" for trucks.
   function lifeText(typeId, m) {
-    const h = F().lifeHours(typeId, m);
-    return m.lifeKm ? `${Fmt.count(m.lifeKm)} km` : `${Math.round(h)}h`;
+    const s = UI.state(), h = F().lifeHours(typeId, m, s);
+    return m.lifeKm ? `${Fmt.count(Math.round(m.lifeKm * h / F().lifeHours(typeId, m)))} km` : `${Math.round(h)}h`;
   }
 
   function fleetList(c, s, t) {
@@ -39,7 +39,7 @@
         ${active
           ? `<div class="right green">${Fmt.money(b.n * m.incomeHr, true)}<div class="sub">per hour</div></div>`
           : `<div style="display:flex;flex-direction:column;gap:6px">
-               <button class="btn small primary" data-act="replace" data-arg="${i}">Replace ${Fmt.money(F().replaceCost(c, b), true)}</button>
+               <button class="btn small primary" data-act="replace" data-arg="${i}">Replace ${Fmt.money(F().replaceCost(s, c, b), true)}</button>
                <button class="btn small" data-act="scrap" data-arg="${i}">Scrap</button></div>`}
       </div>`;
     }).join('')}</div>`;
@@ -55,7 +55,7 @@
     render(c, s, t) {
       const f = F().cfg(c), word = f.vehicleWord;
       const worn = F().wornCount(c, t);
-      const wornCost = c.batches.filter(b => !F().isActive(b, t)).reduce((a, b) => a + F().replaceCost(c, b), 0);
+      const wornCost = c.batches.filter(b => !F().isActive(b, t)).reduce((a, b) => a + F().replaceCost(s, c, b), 0);
       const packs = f.packs.map((p, i) => `<button class="btn stack" data-act="expand" data-arg="${i}" data-dis="pk:${i}">
           +${p.add} places<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(p.minutes * 60)}</span></button>`).join('');
       const health = F().health(c, t);
@@ -131,12 +131,12 @@
       const cls = p.cls || f.classes[0].id;
       const chips = f.classes.map(k => `<button class="${k.id === cls ? 'on' : ''}" data-act="cls" data-arg="${k.id}">${k.name}</button>`).join('');
       const cards = f.models.filter(m => m.cls === cls).map(m => {
-        const ret = F().lifetimeReturn(c.type, m);
+        const ret = F().lifetimeReturn(c.type, m, s);
         return `<div class="card vehicle">
           ${Media.photo(m.wiki, vIcon(c), 'wide')}
           <div class="top"><div class="grow"><div class="name" style="font-weight:600;font-size:17px">${m.name}</div>
             <div class="muted" style="font-size:13px">${f.classes.find(k => k.id === m.cls).name}</div></div>
-            <div class="money" style="font-weight:700;font-size:17px">${Fmt.money(m.price)}</div></div>
+            <div class="money" style="font-weight:700;font-size:17px">${Fmt.money(F().priceOf(s, m))}</div></div>
           <div class="stats">
             <div class="stat"><div class="k">Income</div><div class="v green">${Fmt.money(m.incomeHr, true)}/hr</div></div>
             <div class="stat"><div class="k">Lasts</div><div class="v">${lifeText(c.type, m)}</div></div>
@@ -163,14 +163,14 @@
 
   /* ---------- How many? ---------- */
   function openBuySheet(uid, modelId) {
-    const s = UI.state(), c = E.byUid(s, uid), m = F().model(c.type, modelId);
+    const s = UI.state(), c = E.byUid(s, uid), m = F().model(c.type, modelId), price = F().priceOf(s, m);
     UI.sheet({
       render(p) {
         const max = F().maxBuyable(s, c, modelId);
         p.n = Math.max(1, Math.min(p.n || 1, max || 1));
         return `${Media.photo(m.wiki, vIcon(c), 'wide')}
           <h2>${m.name}</h2>
-          <p>${Fmt.money(m.price)} each · earns ${Fmt.perHr(m.incomeHr)} · lasts ${lifeText(c.type, m)}</p>
+          <p>${Fmt.money(price)} each · earns ${Fmt.perHr(m.incomeHr)} · lasts ${lifeText(c.type, m)}</p>
           <div class="stepper">
             <button class="icon-btn" data-act="dec">${Icon('minus', 20)}</button>
             <div class="qty">${p.n}</div>
@@ -178,10 +178,10 @@
             <button class="btn small" data-act="max">Max ${max}</button>
           </div>
           <div class="card tight">
-            ${View.kv('Total price', Fmt.money(m.price * p.n))}
+            ${View.kv('Total price', Fmt.money(price * p.n))}
             ${View.kv('Extra income', `<span class="green">+${Fmt.perHr(m.incomeHr * p.n)}</span>`)}
           </div>
-          <button class="btn primary" data-act="buy" ${max < 1 ? 'disabled' : ''}>Buy ${p.n} for ${Fmt.money(m.price * p.n)}</button>
+          <button class="btn primary" data-act="buy" ${max < 1 ? 'disabled' : ''}>Buy ${p.n} for ${Fmt.money(price * p.n)}</button>
           <button class="btn" data-act="close-sheet">Cancel</button>`;
       },
       actions: {

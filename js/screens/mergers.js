@@ -30,6 +30,8 @@
       const c = p.uid && E.byUid(s, p.uid);
       return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} cars${r.kind === 'sold' ? ' sold' : ''}` : 'None yet';
     }
+    if (r.kind === 'grid') return p.uid ? `${Fmt.count(p.have)} / ${Fmt.count(p.need)} MW` : 'None yet';
+    if (r.kind === 'node') return p.uid ? `Makes ${D.chips.steps[p.have].name} chips now` : 'None yet';
     if (r.kind === 'shares') return `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}`;
     const c = p.uid && E.byUid(s, p.uid);
     return c ? `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}` : 'None yet';
@@ -42,6 +44,7 @@
     title: 'Mergers',
     render(p, s, t) {
       return `<p class="hint">A merger <b>uses up</b> the companies listed and opens one exclusive company in their place that earns far more. Requirements are checked against your companies automatically. Short on levels? Pay to skip them: every upgrade you do makes the skip cheaper.</p>
+        <p class="hint">Each kind of merger also gives a small <b>perk</b>. You keep it for good, even if you close the company or use it up later.</p>
         ${D.mergers.map(m => {
           const ty = E.type(m.type), skips = skipsOf(p, m.id), prog = Mergers.progress(s, m, t, skips);
           const skipSum = Mergers.skipTotal(s, m, t, skips);
@@ -58,6 +61,7 @@
                 <div class="bar" style="width:100%"><i data-w="mg:${m.id}:${i}:w" style="width:${x.frac * 100}%"></i></div>
                 <div class="sub muted" style="font-size:12px" data-live="mg:${m.id}:${i}">${progressText(x, s)}</div>
               </div>`).join('')}
+            <div class="perk ${s.perks[m.type] ? 'on' : ''}">${Icon('award', 16)}<span><b>${s.perks[m.type] ? 'Your perk' : 'Perk'}</b> ${D.perks[m.type].text}</span></div>
             <details class="effect"><summary>${Icon('info', 14)} Potential effect</summary><p>${m.effect}</p></details>
             ${skipSum ? `<div style="margin-top:8px">
               ${View.kv('Level skips', Fmt.money(skipSum, true))}
@@ -97,16 +101,17 @@
         // A skipped building with an upgrade running gets cheaper if you wait.
         const soon = Mergers.progress(s, m, t, skips).filter(x => x.skipped).map(x => E.byUid(s, x.uid)).filter(c => c.busyUntil);
         UI.confirm({
-          icon: 'merge', title: `Open a ${E.type(m.type).name}?`,
+          icon: 'merge', title: `Open ${m.type === 'ailab' ? 'an' : 'a'} ${E.type(m.type).name}?`,
           body: `These companies will be <b>used up</b>: ${used.map(c => c.name).join(', ')}.<br><br>
             Cost: <b>${Fmt.money(cost)}</b>${parts.length > 1 ? ` (${parts.join(' + ')})` : ''}.${
             skip > 0 ? '<br><br>Skip money is spent for good: it does not count toward the new company\'s value.' : ''}${
             soon.length ? `<br><br>${soon.map(c => c.name).join(' and ')} ${soon.length > 1 ? 'have upgrades' : 'has an upgrade'} running. Skipping costs less once it finishes.` : ''}`,
           ok: 'Merge',
           onOk: () => {
+            const fresh = !s.perks[m.type];          // the first of its kind brings a perk
             const c = Mergers.merge(s, id, UI.now(), skips);
             if (!c) return UI.toast('alert', 'Not enough cash', '', true);
-            UI.toast('merge', `${c.name} is open`, 'Merger complete');
+            UI.toast('merge', `${c.name} is open`, fresh ? `New perk: ${D.perks[m.type].text}` : 'Merger complete');
             UI.openIn('business', 'company', { uid: c.uid });
           },
         });
