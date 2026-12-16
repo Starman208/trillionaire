@@ -58,6 +58,7 @@
     const same = c.batches.find(b => b.model === modelId && b.boughtAt === now);
     if (same) same.n += n;
     else c.batches.push({ model: modelId, n, boughtAt: now, endsAt });
+    E.did(s, 'vehicle', n, now);            // for the daily goals
     return true;
   }
 
@@ -74,6 +75,7 @@
     s.cash -= replaceCost(c, b);
     b.boughtAt = now;
     b.endsAt = now + lifeHours(c.type, model(c.type, b.model)) * HOUR;
+    E.did(s, 'vehicle', b.n, now);
     return true;
   }
 
@@ -120,6 +122,7 @@
       else { b.n -= n; c.batches.push(fresh); }      // the rest stay worn out
     }
     s.cash = Math.max(0, s.cash - plan.cost);
+    if (plan.n) E.did(s, 'vehicle', plan.n, t);
     return plan;
   }
 

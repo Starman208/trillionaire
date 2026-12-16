@@ -22,6 +22,8 @@ const Save = (() => {
     // A save from before the net worth chart: fill in what it remembers.
     // Happens once, because from then on the save has a story.
     if (old) s.story = Story.begin(s);
+    // A daily goal this version doesn't know (from another version)? Pick new ones.
+    if (s.goals.list.some(g => !Goals.KINDS[g.id])) s.goals = fresh.goals;
     return s;
   }
   const valid = s => s && s.version === 2 && typeof s.cash === 'number' && Array.isArray(s.companies);
@@ -74,6 +76,16 @@ const Main = (() => {
     badges.forEach(b => UI.toast(b.icon, 'Badge: ' + b.name, b.desc));
   }
 
+  // Daily goals: pays for finished ones, brings new ones at midnight, and
+  // says so. Returns true if something changed (the screen needs a redraw).
+  function dailyGoals(now) {
+    const r = Goals.update(state, now);
+    const pay = n => (state.dev ? 'Daily goal done' : `+${n} Stars`);
+    if (r.bonus) UI.toast('star', pay(r.stars), 'All daily goals done');
+    else r.paid.forEach(x => UI.toast('star', pay(x.stars), GoalsView.text(x.g).title));
+    return r.paid.length > 0 || r.renewed;
+  }
+
   // Called when you come back to the app (or open it fresh).
   function catchUp() {
     const now = Date.now();
@@ -102,6 +114,7 @@ const Main = (() => {
       announce(report);
     }
     if (!state.dev) celebrate(Economy.checkBadges(state, now));
+    dailyGoals(now);
     UI.render();
     save();
   }
@@ -118,9 +131,10 @@ const Main = (() => {
     }
   }
 
-  // Badges and Star milestones depend on net worth etc.: checked once a
-  // second. Neither is awarded in the developer test game.
+  // Daily goals, badges and Star milestones are checked once a second.
+  // Badges and milestones aren't awarded in the developer test game.
   function slowTick() {
+    if (dailyGoals(Date.now())) { UI.render(); save(); }
     if (state.dev) return;
     const fresh = Economy.checkBadges(state, Date.now());
     const stars = Economy.checkMilestones(state, Date.now());

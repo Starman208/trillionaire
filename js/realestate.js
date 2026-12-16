@@ -81,6 +81,7 @@ const RealEstate = (() => {
     x.spent += cost;
     s.propsSpent = (s.propsSpent || 0) + cost;
     x.work = { id: upId, endsAt: now + upTime(propId, upId) };
+    E.did(s, 'improve', 1, now);            // for the daily goals
     return true;
   }
   // Improvements not done yet (the one in progress included).

@@ -2,7 +2,7 @@
    screens/stars.js — STARS (the premium currency)
    ---------------------------------------------------------------------
    Opened from the Stars counter in the top bar (or Profile). Shows your
-   Stars, boosts that are running, the all-business boost, and every
+   Stars, today's goals (drawn by screens/goals.js), boosts that are running, the all-business boost, and every
    milestone ladder with how far along you are.
    ===================================================================== */
 
@@ -34,8 +34,10 @@
           <div class="big-money star" style="display:flex;gap:8px;justify-content:center;align-items:center">${Icon('star', 30)}<span data-live="st:n">${Fmt.count(s.stars)}</span></div>
           <div class="big-label">Stars · ${Fmt.count(s.starsEarned || 0)} earned, ${Fmt.count(s.starsSpent || 0)} spent</div>
         </div>
-        <p class="hint">Stars come from milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, or boost every business here.</p>
-        ${s.dev ? '<p class="hint">Developer mode: milestones are switched off; you start with plenty of Stars.</p>' : ''}
+        <p class="hint">Stars come from daily goals and milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, or boost every business here.</p>
+        ${s.dev ? '<p class="hint">Developer mode: milestones are off and daily goals pay nothing; you start with plenty of Stars.</p>' : ''}
+
+        ${GoalsView.card(s, t)}
 
         ${View.section('Boosts running', running.length || '')}
         ${running.length ? `<div class="card tight">${running.map((b, i) => View.kv(`+${Math.round(b.pct * 100)}% · ${name(b)}`,
@@ -49,9 +51,10 @@
     live(p, s, t) {
       const out = { 'st:n': Fmt.count(s.stars) };
       (s.boosts || []).filter(b => b.endsAt > t).forEach((b, i) => { out['st:b' + i] = Fmt.time((b.endsAt - t) / 1000); });
-      return out;
+      return GoalsView.live(s, t, out);
     },
     actions: {
+      goalswap: i => GoalsView.openSwap(i),
       boostall() { View.openBoost(0); },
     },
   });

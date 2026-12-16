@@ -12,7 +12,7 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
@@ -21,7 +21,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
-  global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js');
+  global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js');
 }
 const say = typeof print !== 'undefined' ? print : console.log;
 const E = Economy, H = E.HOUR, D = E.D;
@@ -876,6 +876,110 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   check('older save: start, $1M badge, then only the highest shared step', o.story.past.map(x => x[1]).join() === '10000,1000000,1000000000');
   check('older save: history in time order', o.story.log.map(x => x.k).join() === 'badge,open,merge,prop,worth,worth' || o.story.log.map(x => x.k).join() === 'open,badge,merge,prop,worth,worth');
   check('older save: guessed growth is steady in percent', near(Story.worthAt(o, Story.series(o, o.lastTick), T0 + 2 * DAY), 1e5) && Story.realFrom(o) === o.lastTick);
+})();
+
+/* ---- Daily goals ---- */
+(() => {
+  const GD = D.goals, copy = o => JSON.parse(JSON.stringify(o));
+  const day = new Date(2026, 11, 17).getTime(), T8 = day + 8 * H;      // 08:00 on the phone's clock
+  // A day with exactly these goals, so each test knows what it's counting.
+  const set = (s, until, ...list) => { s.goals = { list: list.map(([id, need]) => ({ id, need, have: 0, paid: 0 })), until, swapped: false, bonus: 0, last: [] }; };
+  const have = s => s.goals.list.map(g => g.have);
+
+  // New games: nothing until a company earns.
+  const n = E.newGame(T8);
+  check('no goals before your first company', !Goals.update(n, T8).renewed && n.goals.list.length === 0);
+  E.startCompany(n, 'shop', 'local', T8);
+  check('first shop: three goals, one of each size', Goals.update(n, T8).renewed && n.goals.list.map(g => Goals.KINDS[g.id].size).join() === 'easy,medium,big');
+  check('goals end at midnight', n.goals.until === new Date(2026, 11, 18).getTime());
+  check('a whole day pays 75 Stars', GD.stars.easy + GD.stars.medium + GD.stars.big + GD.bonus === 75);
+
+  // A big empire: many days of goals. Always doable, never two alike.
+  const g = E.newGame(T8); g.cash = 1e13; g.slotsBought = D.slotPrices.length;
+  const shop = E.startCompany(g, 'shop', 'local', T8), bank = E.startCompany(g, 'bank', null, T8);
+  const taxi = E.startCompany(g, 'taxi', null, T8), con = E.startCompany(g, 'construction', null, T8);
+  const deal = E.startCompany(g, 'dealership', null, T8), it = E.startCompany(g, 'it', null, T8);
+  F.buy(g, taxi, 'corolla', 3, T8); RealEstate.buy(g, 'barbican', T8);
+  const seen = {}; let alike = 0, again = 0, odd = 0, prev = [];
+  for (let k = 0; k < 300; k++) {
+    g.goals.until = 0; Goals.update(g, T8);
+    const ids = g.goals.list.map(x => x.id), on = ids.map(id => Goals.KINDS[id].on);
+    if (new Set(on).size < 3) alike++;
+    if (ids.some(id => prev.includes(id))) again++;
+    if (g.goals.list.some(x => !(x.need > 0) || x.have !== 0)) odd++;
+    ids.forEach(id => { seen[id] = 1; }); prev = ids;
+  }
+  check('never two goals about the same thing, or with no target', alike === 0 && odd === 0);
+  check('never the same goal two days running (when there is a choice)', again === 0);
+  check('every size has several kinds', ['earn1', 'tax', 'share', 'upgrade', 'builds', 'cars', 'earn3', 'improve', 'open'].every(id => seen[id]));
+  check('no goals you can\'t do (no car maker, no IT staff, no room for 5 taxis)', !seen.design && !seen.projects && !seen.vehicles && !seen.earn2);
+  // Short on time or money.
+  const late = Goals.options(g, 'big', day + 23 * H, day + 24 * H).find(x => x.id === 'earn3').need, early = Goals.options(g, 'big', T8, day + 24 * H).find(x => x.id === 'earn3').need;
+  check('late in the day the earning goal is smaller', Math.abs(late / ((E.totalIncomePerHr(g, day + 23 * H) + E.portfolioIncome(g, day + 23 * H)) * 12 / 15) - 1) < 0.05);
+  check('at 8 in the morning it is the full 12 hours', Math.abs(early / ((E.totalIncomePerHr(g, T8) + E.portfolioIncome(g, T8)) * 12) - 1) < 0.05);
+  const poor = copy(g); poor.cash = 0; poor.props = []; poor.companies = poor.companies.filter(c => c.type === 'dealership');
+  check('no goals you can\'t afford', !Goals.options(poor, 'medium', T8, day + 24 * H).length);
+  g.boosts = [{ uid: 0, pct: 2, endsAt: T8 + 99 * H }];
+  check('a boost doesn\'t make the goal harder', Goals.options(g, 'big', T8, day + 24 * H).find(x => x.id === 'earn3').need === early);
+  g.boosts = [];
+
+  // Everything that should count does.
+  const END = day + 24 * H, MUCH = [['tax', 99], ['upgrade', 99], ['open', 99]];
+  let t = T8 + H;
+  set(g, END, ...MUCH); E.advance(g, t);
+  L.upgrade(g, shop, t); E.mechanics.bank.upgrade(g, bank, t); const owed = g.companies.filter(c => c.taxDebt > 0).length;
+  E.payAllTaxes(g, t); const fac = E.startCompany(g, 'factory', 'large', t), ship = E.startCompany(g, 'shipping', null, t);
+  check('tax bills, upgrades and new companies count', owed >= 2 && have(g).join() === [owed, 2, 2].join());
+  set(g, END, ['share', 99], ['vehicles', 99], ['improve', 99]);
+  Shares.buy(g, 'quill', 10, t); F.buy(g, ship, 'transit', 4, t); RealEstate.startUp(g, 'barbican', RealEstate.todo(g.props[0])[0].id, t);
+  ship.batches[0].endsAt = t; F.replaceAll(g, ship, t);
+  taxi.batches[0].endsAt = t; F.replaceEverywhere(g, t);
+  check('shares, vehicles (bought and replaced) and improvements count', have(g).join() === '1,11,1');
+  set(g, END, ['tax', 99], ['builds', 99], ['open', 99]);
+  con.builds.push({ id: D.construction.buildings[0].id, startAt: 0, endsAt: 1, ready: true }, { id: D.construction.buildings[0].id, startAt: 0, endsAt: 1, ready: true });
+  E.mechanics.construction.sellAll(g, con, t);
+  check('buildings sold count', have(g)[1] === 2);
+  E.mechanics.dealership.market(deal, t); const car = E.mechanics.dealership.buy(g, deal, 0, t); E.mechanics.dealership.list(g, deal, car.id, t);
+  set(g, END, ['earn1', 1e15], ['cars', 3], ['open', 9]);
+  const sold = copy(g); E.advance(sold, t + H);
+  check('a used car sold while away counts', have(sold)[1] === 1);
+  check('earned money = income + sales + rent + dividends', near(have(sold)[0], sold.totalEarned - g.totalEarned + sold.rentEarned - g.rentEarned + sold.dividends - g.dividends));
+  const bad = copy(sold); bad.goals.list[1].have = 3; bad.goals.list[0].need = 5; bad.goals.list[0].have = 5;
+  E.did(bad, 'sale:dealership', 5, t + H);
+  check('progress stops at the target', have(bad)[1] === 3);
+
+  // Away over midnight: only what happened before it counts, to the cent,
+  // and the goals change nothing about your money.
+  const mid = t + 2.5 * H;
+  const away = copy(g); set(away, mid, ['earn1', 1e15], ['cars', 3], ['open', 9]);
+  const upTo = copy(away); E.advance(upTo, mid); E.advance(away, mid + 9 * H);
+  const none = copy(g); none.goals = { list: [], until: 0, swapped: false, bonus: 0, last: [] }; E.advance(none, mid + 9 * H);
+  check('money earned after midnight doesn\'t count', near(have(away)[0], have(upTo)[0]));
+  check('goals never change income or tax', away.cash === none.cash && E.totalTaxDebt(away) === E.totalTaxDebt(none));
+
+  // Paying.
+  const p = copy(g); p.stars = p.starsEarned = 0; set(p, END, ['share', 1], ['upgrade', 1], ['open', 1]);
+  E.did(p, 'share', 1, t);
+  let r = Goals.update(p, t);
+  check('a finished goal pays once', r.stars === 10 && p.stars === 10 && Goals.update(p, t).stars === 0 && p.stars === 10);
+  check('a finished goal can\'t be swapped', !Goals.swap(p, 0, t));
+  E.did(p, 'upgrade', 1, t); E.did(p, 'open', 1, t);
+  r = Goals.update(p, END + H);                     // noticed the next morning
+  check('finished yesterday: still paid in full, then new goals', r.stars === 65 && r.bonus && r.renewed && p.stars === 75 && p.starsEarned === 75 && p.goals.until === new Date(2026, 11, 19).getTime() && !p.goals.bonus);
+  const dev = copy(g); dev.dev = true; dev.stars = 5; set(dev, END, ['share', 1], ['upgrade', 1], ['open', 1]); E.did(dev, 'share', 1, t); Goals.update(dev, t);
+  check('developer mode ticks goals off but pays nothing', dev.goals.list[0].paid === t && dev.stars === 5);
+
+  // Swapping: one a day, same size, nothing already on the list.
+  const w = copy(g); set(w, END, ['tax', 3], ['upgrade', 1], ['open', 1]); w.goals.list[0].have = 1;
+  const x = Goals.swap(w, 0, t);
+  check('swap gives another goal of the same size', x && x.id !== 'tax' && Goals.KINDS[x.id].size === 'easy' && x.have === 0);
+  check('only one swap a day', !Goals.swap(w, 1, t) && w.goals.list[1].id === 'upgrade');
+
+  // Clocks.
+  const back = copy(w); Goals.update(back, t - 48 * H);
+  check('turning the clock back gives no new goals', back.goals.until === END && back.goals.list.map(y => y.id).join() === w.goals.list.map(y => y.id).join());
+  E.shiftTime(w, H);
+  check('fast-forward moves the deadline', w.goals.until === END - H);
 })();
 
 /* ---- Pacing: a simple robot that checks in every 30 min while awake ---- */

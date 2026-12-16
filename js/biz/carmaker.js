@@ -109,6 +109,7 @@
     c.devSpent += cost;
     c.made++;
     c.lines[lineNo].dev = dev;
+    E.did(s, 'design', 1, now);             // for the daily goals
     // The company's first design goes in the history.
     if (c.made === 1) E.note(s, now, { k: 'car', name: dev.name, group: dev.group });
     return dev;

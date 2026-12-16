@@ -104,7 +104,17 @@ businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order 
       seed + time since `createdAt`. Portfolio hooks now get `value(s,t)`, and can set
       `id` (for `E.portfolioValue`) and `report` (own line in "Welcome back").
       `Chart.block(s,t,true,shareId)` draws a share price with the same chart.
-      Next: batch 4, Daily goals; see docs/HANDOVER.md.
+- [x] Batch 4, Daily goals (17 Dec 2026): js/goals.js (rules) + js/screens/goals.js (the card,
+      used by the Business tab and the Stars screen), numbers in data.js → goals. Saved in
+      `s.goals` `{list: [{id, need, have, paid}], until, swapped, bonus, last}`; size = place in
+      the list. 75 Stars a day.
+      - Rules call `Economy.did(s, what, n, at)` when the player does something; goals listen.
+        One-off sales are counted in `earnLump` as `'sale:' + type`. **A new business should
+        call `did` and get an entry in `KINDS` (goals.js) and `WORDS` (screens/goals.js).**
+      - `need(s, t, left)` returns 0 when a goal can't be done today.
+      - Income counts up to midnight without making midnight an event, so tax stays the same.
+      - `Goals.update` (once a second + on return) pays first, then brings new goals.
+      Next: batch 5, Mining and Power company; see docs/HANDOVER.md.
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:

@@ -58,6 +58,7 @@
     s.cash -= p.cost;
     c.invested += p.cost;
     c.busyUntil = now + p.seconds * 1000;
+    E.did(s, 'upgrade', 1, now);            // for the daily goals
     return true;
   }
 

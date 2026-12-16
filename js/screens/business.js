@@ -103,8 +103,9 @@
         ? `<div class="list">${s.companies.map(c => View.companyRow(c, t)).join('')}</div>`
         : `<div class="card empty">${Icon('briefcase', 36)}<div>No companies yet.<br>Start with a shop: you have ${Fmt.money(s.cash)}.</div></div>`;
       soonShown = Todo.dueSoon(s, t).length;
-      return `${todoCard(p, s, t)}
-        <div class="card"${Todo.list(s, t).length ? ' style="margin-top:14px"' : ''}>
+      const above = todoCard(p, s, t) + GoalsView.card(s, t, true);
+      return `${above}
+        <div class="card"${above ? ' style="margin-top:14px"' : ''}>
           <div class="big-money green" data-live="h:income">${Fmt.money(E.totalIncomePerHr(s, t))}</div>
           <div class="big-label">Total income per hour</div>
           ${E.totalCostPerHr(s, t) ? `<div class="kv" style="padding-bottom:0"><span class="k">Wages</span><span class="v red" data-live="h:wages">−${Fmt.perHr(E.totalCostPerHr(s, t))}</span></div>` : ''}
@@ -122,9 +123,11 @@
       const soon = Todo.dueSoon(s, t);
       if (soon.length !== soonShown) { soonShown = soon.length; setTimeout(() => UI.render()); }
       const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'b:due': Fmt.time((Math.min(...soon.map(E.taxDueAt)) - t) / 1000) };
+      GoalsView.live(s, t, out);
       return View.companyRowLive(s, t, out);
     },
     actions: {
+      goalswap: i => GoalsView.openSwap(i),
       slots: () => openSlots(),
       wornall: () => openReplaceAll(),
       alltodo(a, el, p) { p.allTodo = !p.allTodo; },

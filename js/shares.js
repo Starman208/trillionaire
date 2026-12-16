@@ -92,6 +92,7 @@ const Shares = (() => {
     }
     x.n += n;
     x.paid += cost;
+    E.did(s, 'share', 1, t);                // for the daily goals
     return n;
   }
 

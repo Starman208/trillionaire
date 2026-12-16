@@ -198,7 +198,7 @@ Done: Level skip, Ride-hailing app, Car maker (all 16 Dec 2026).
   - [x] Net worth chart (it can only show data from the day it's added)
   - [x] Company history
 - [x] 3. Shares (Investing tab); Holding now needs a $40B portfolio instead of a $2T fortune (17 Dec 2026)
-- [ ] 4. Daily goals
+- [x] 4. Daily goals (17 Dec 2026)
 - [ ] 5. Mining (also add it to Car maker), Power company
 - [ ] 6. Merger perks for every merger so far; later mergers get theirs as they're built
 - [ ] 7. Chip maker, AI lab
@@ -239,6 +239,22 @@ Long-term:
 
 To explore later, not agreed: start again with a permanent income boost once everything is
 built (after Mars colony).
+
+### Batch 4 details (built 17 Dec 2026, agreed with Tushar)
+- Three goals a day, one of each size, new at midnight on the phone's clock. No streaks.
+- Stars: easy 10, medium 20, big 30, +15 for all three = **75 a day** (Tushar asked for a
+  substantial amount; the biggest company boost costs 70). Paid automatically.
+- Easy: earn 4 hours' worth of income, pay tax bills, buy shares.
+- Medium: start upgrades (shop, factory, bank), buy or replace vehicles, sell buildings, sell
+  used cars, deliver IT projects.
+- Big: earn 12 hours' worth of income, improve a property, open a company, design a car.
+- Only goals you can do that day: you own the business, and your cash + 6 hours of income
+  covers it. Never two about the same thing; no repeats from the day before if avoidable.
+- Earning goals ignore boosts and shrink when fewer than 15 hours are left in the day.
+- One free swap a day, for another goal of the same size (not for a finished one).
+- Progress while away counts, up to midnight. Turning the clock back gives nothing.
+- A card on the Business tab under the to-do list (one line once all are done), and the same
+  goals on the Stars screen. Developer mode shows them but pays no Stars.
 
 ### Batch 2 details (built 17 Dec 2026, agreed with Tushar)
 **Net worth chart**

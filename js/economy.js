@@ -59,6 +59,12 @@ const Economy = (() => {
   const registerStory = rules => { story = rules; };
   const note = (s, at, entry) => { if (story) story.log(s, at, entry); };
 
+  // Daily goals (js/goals.js) plug in here. did() calls out that the
+  // player did something: what it was, how many, and when.
+  let goals = null;
+  const registerGoals = rules => { goals = rules; };
+  const did = (s, what, n, at) => { if (goals) goals.did(s, what, n, at); };
+
   const type = id => TYPES[id];
   const mech = c => mechanics[TYPES[c.type].mechanic];
 
@@ -96,6 +102,8 @@ const Economy = (() => {
       sharesGain: 0,        // profit (or loss) on shares you sold
       // Net worth chart and company history (see story.js).
       story: { past: [], pts: [[now, D.startingCash]], log: [], best: null },
+      // Today's three goals (see goals.js). Empty = picked on the next check.
+      goals: { list: [], until: 0, swapped: false, bonus: 0, last: [] },
       settings: { theme: 'graphite', numFmt: 'short' },
     };
   }
@@ -155,6 +163,7 @@ const Economy = (() => {
     s.cash -= made.price;
     s.companies.push(c);
     if (!quiet) note(s, now, { k: 'open', name: c.name, type: c.type });
+    did(s, 'open', 1, now);
     return c;
   }
 
@@ -207,11 +216,13 @@ const Economy = (() => {
     c.taxDebt = 0;
     c.taxSince = 0;
     s.taxPayments++;
+    did(s, 'tax', 1, now);
     // Sales made while frozen were held back; they arrive now.
     if (c.held > 0) {
       const amount = c.held;
       c.held = 0;
       credit(s, c, amount, lumpRate(c), now, null);
+      did(s, 'earn', amount, now);
     }
     return true;
   }
@@ -268,11 +279,13 @@ const Economy = (() => {
      Returns true if the money arrived, false if it was held. */
   function earnLump(s, c, amount, t, report) {
     amount *= 1 + boostFor(s, c, t);         // boosts count for sales too
+    did(s, 'sale:' + c.type, 1, t);          // 'sale:it' = a project delivered, and so on
     if (isFrozen(c, t)) {
       c.held = (c.held || 0) + amount;
       return false;
     }
     credit(s, c, amount, lumpRate(c), t, report);
+    did(s, 'earn', amount, t);
     return true;
   }
 
@@ -339,6 +352,15 @@ const Economy = (() => {
 
       // Net worth chart: one point for every whole hour in this stretch.
       if (story) for (let q = story.nextAt(t); q <= next; q += HOUR) story.point(s, q, worthDuring(s, t, q, costs));
+
+      // Daily goals: money earned in this stretch, but only up to midnight.
+      // Like the chart, we work it out without stopping the clock there.
+      const goalEnd = goals ? Math.min(next, goals.earnUntil(s)) : 0;
+      if (goalEnd > t) {
+        let sum = portfolioIncome(s, t) * ((goalEnd - t) / HOUR);
+        for (const c of s.companies) sum += earnedBetween(s, c, t, goalEnd);
+        did(s, 'earn', sum, t);
+      }
 
       // 2. Pay income for the stretch t → next.
       const hours = (next - t) / HOUR;
@@ -416,6 +438,7 @@ const Economy = (() => {
     for (const x of s.items || []) x.at = back(x.at);
     for (const p of portfolios) p.shift(s, back);
     if (story) story.shift(s, back);
+    if (goals) goals.shift(s, back);
   }
 
   /* ---------- Stars: boosts, "finish now", milestones ----------------- */
@@ -552,7 +575,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, note, portfolioIncome, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, note, registerGoals, did, portfolioIncome, portfolioValue, type,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,

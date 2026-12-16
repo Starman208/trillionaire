@@ -480,3 +480,15 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 .item.story:active { background: none; }
 /* Share market: the tick beside companies you own */
 .own { display: inline-block; vertical-align: -1px; margin-left: 6px; }
+
+/* ---------- Daily goals (screens/goals.js) ---------- */
+.item.goal:active { background: none; }
+.goal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.goal .star { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+.goal .name { white-space: normal; }                      /* long titles wrap */
+.goal .bar { margin-top: 7px; }
+.goal.bonus { color: var(--muted); font-size: 14px; padding-top: 10px; padding-bottom: 10px; }
+.goals-done { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.goals-done .green { display: inline-flex; }
+.goals-done .grow { flex: 1; }
+.goal .icon-btn { color: var(--muted); }                  /* swap: quiet, it is rarely used */

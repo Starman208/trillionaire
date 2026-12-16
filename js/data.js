@@ -1137,6 +1137,18 @@ const GameData = {
     ],
   },
 
+  /* ------------------------------------------------------------------
+     DAILY GOALS: three a day, rules in js/goals.js. All three plus the
+     bonus pay 75 Stars, enough for the biggest company boost (70).
+     ------------------------------------------------------------------ */
+  goals: {
+    stars: { easy: 10, medium: 20, big: 30 },
+    bonus: 15,                   // for finishing all three
+    earnHours: { easy: 4, medium: 8, big: 12 },   // "earn this many hours' worth of income"
+    fullDay: 15,                 // with fewer hours left than this, those amounts shrink
+    budgetHours: 6,              // a goal may cost your cash + this many hours of income
+  },
+
   badges: [
     { id: 'first',    icon: 'key',      name: 'Open for business', desc: 'Own your first company' },
     { id: 'million',  icon: 'coins',    name: 'Rich',              desc: 'Net worth of $1 million' },
