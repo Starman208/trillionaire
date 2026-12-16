@@ -15,6 +15,7 @@
      power    { uid, mw }        demand you can't meet, and could pay to fix
      chips    { uid, empty, low }  chip lines standing still, or better off switching
      train    { uid }            AI lab not training, and you can afford it
+     short    { uid, need }      a manager is waiting for cash to do a routine job
      staff    { uid, free, repeat }   idle IT staff who could start work
    ===================================================================== */
 
@@ -65,11 +66,17 @@ const Todo = (() => {
     }
     for (const c of ofKind('ailab')) if (K.ailab.canTrain(s, c)) out.push({ kind: 'train', uid: c.uid });
 
+    // (Short of cash for vehicles or mines shows up in the rows above.)
+    for (const c of s.companies) {
+      if (E.managed(c) && c.manager.short && !['fleet', 'mining'].includes(E.type(c.type).mechanic)) out.push({ kind: 'short', uid: c.uid, need: c.manager.need });
+    }
+
     // There are nearly always a few spare people, so only speak up when
     // they could really start something.
     const IT = E.mechanics.it;
     for (const c of ofKind('it')) {
-      if (c.strike) continue;
+      // A manager repeats projects; only speak up if nobody has work.
+      if (c.strike || (E.managed(c) && c.jobs.length)) continue;
       const free = c.staff.filter(x => !x.p).length;
       if (!free) continue;
       const repeat = IT.repeatable(c).length;

@@ -345,7 +345,7 @@
         c.done++;
         c.paid += j.pay;
         earn(j.pay);
-        report.events.push({ uid: c.uid, icon: 'laptop', text: `${project(j.proj).name} delivered`, sub: 'Payment received' });
+        report.events.push({ job: 'routine', uid: c.uid, icon: 'laptop', text: `${project(j.proj).name} delivered`, sub: 'Payment received' });
       }
       if (c.done > before) tidyRecent(c);
     },

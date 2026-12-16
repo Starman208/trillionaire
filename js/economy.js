@@ -63,7 +63,15 @@ const Economy = (() => {
   // player did something: what it was, how many, and when.
   let goals = null;
   const registerGoals = rules => { goals = rules; };
-  const did = (s, what, n, at) => { if (goals) goals.did(s, what, n, at); };
+  // A manager's work doesn't count, except the money it brings in.
+  const did = (s, what, n, at) => { if (goals && (!managing || what === 'earn')) goals.did(s, what, n, at); };
+
+  // Managers (js/managers.js) plug in here. cut(c) = the share of a
+  // company's income its manager takes (0 = no manager).
+  let managers = null, managing = false;
+  const registerManagers = rules => { managers = rules; };
+  const managed = c => !!managers && managers.has(c);
+  const cut = c => (managers ? managers.cut(c) : 0);
 
   const type = id => TYPES[id];
   const mech = c => mechanics[TYPES[c.type].mechanic];
@@ -91,6 +99,7 @@ const Economy = (() => {
       boosts: [],           // [{ uid (0 = every company), pct, endsAt }]
       mergersDone: 0,       // how many mergers you have made
       perks: {},            // merged business type → time its perk was earned
+      keepCash: 0,          // managers never spend below this (see managers.js)
       items: [],            // cars, jets, homes, paintings… (see items.js)
       nextItem: 1,          // gives each item a unique number
       itemsSpent: 0,
@@ -302,11 +311,13 @@ const Economy = (() => {
 
   // Adds earnings to your cash and the company's tax debt.
   function credit(s, c, amount, rate, t, report) {
-    s.cash += amount;
+    const fee = amount * cut(c);              // the manager's share
+    s.cash += amount - fee;
     s.totalEarned += amount;
     s.earnedBy[c.type] = (s.earnedBy[c.type] || 0) + amount;
     c.earned += amount;
     if (report) report.earned += amount;
+    if (fee) { c.manager.paid += fee; if (report) report.fees += fee; }
     // Tax builds up as a debt; the 72-hour clock starts with it.
     if (c.taxDebt === 0) c.taxSince = t;
     c.taxDebt += amount * rate * taxPerk(s);
@@ -320,7 +331,7 @@ const Economy = (() => {
      Returns true if the money arrived, false if it was held. */
   function earnLump(s, c, amount, t, report) {
     amount *= (1 + boostFor(s, c, t)) * perkIncome(s, c);   // boosts and perks count for sales too
-    did(s, 'sale:' + c.type, 1, t);          // 'sale:it' = a project delivered, and so on
+    if (!managed(c)) did(s, 'sale:' + c.type, 1, t);   // 'sale:it' = a project delivered, and so on
     if (isFrozen(c, t)) {
       c.held = (c.held || 0) + amount;
       return false;
@@ -347,7 +358,7 @@ const Economy = (() => {
      income into shorter pieces and change some tax bills.) */
   function worthDuring(s, t0, q, costs) {
     let gain = (portfolioIncome(s, t0) - costs) * ((q - t0) / HOUR);
-    for (const c of s.companies) gain += earnedBetween(s, c, t0, q);
+    for (const c of s.companies) gain += earnedBetween(s, c, t0, q) * (1 - cut(c));
     return netWorth(s, q) - s.cash + Math.max(0, s.cash + gain);
   }
 
@@ -359,11 +370,21 @@ const Economy = (() => {
      So we walk forward from event to event, paying the right income
      for each stretch in between. Returns a report of what happened. */
   function advance(s, now) {
-    const report = { earned: 0, rent: 0, dividends: 0, wages: 0, events: [], frozen: [] };
+    const report = { earned: 0, rent: 0, dividends: 0, wages: 0, fees: 0, managers: {}, events: [], frozen: [] };
     let t = s.lastTick;
     if (now <= t) return report;
 
-    for (let guard = 0; guard < 100000; guard++) {
+    // Managers do their jobs after every event, and once at the start (you
+    // may have changed their settings just before closing the game).
+    const manage = at => {
+      if (!managers) return;
+      managing = true;
+      managers.work(s, at, report);
+      managing = false;
+    };
+    manage(t);
+
+    for (let guard = 0; guard < 2000000; guard++) {
       // 1. When is the next thing going to happen (before `now`)?
       let next = now;
       for (const c of s.companies) {
@@ -381,12 +402,14 @@ const Economy = (() => {
       }
       // A boost running out changes income too.
       for (const b of s.boosts || []) if (b.endsAt > t && b.endsAt < next) next = b.endsAt;
+      // Managers stop the clock when they have something to do.
+      if (managers) next = Math.min(next, managers.nextEvent(s, t));
       // Running costs (IT wages): if they are bigger than what comes in,
       // when does your cash hit zero? That is an event too.
       const costs = s.companies.reduce((a, c) => a + costPerHr(c, t), 0);
       let broke = Infinity;
       if (costs > 0) {
-        const net = totalIncomePerHr(s, t) + portfolioIncome(s, t) - costs;
+        const net = netIncomePerHr(s, t);
         if (net < 0 && s.cash > 0) broke = t + s.cash / -net * HOUR;
         if (broke > t && broke < next) next = broke;
       }
@@ -449,15 +472,19 @@ const Economy = (() => {
           }
         }
       }
+      // Managers do their jobs, now that everything up to t has happened.
+      manage(t);
       if (t >= now) break;
     }
-    s.lastTick = now;
+    s.lastTick = t;
     if (s.boosts) s.boosts = s.boosts.filter(b => b.endsAt > now);   // forget used-up boosts
     return report;
   }
 
   // What a company costs to run per hour (only IT companies have this).
   const costPerHr = (c, t) => (mech(c).costPerHr ? mech(c).costPerHr(c, t) : 0);
+  // What really reaches your cash every hour: after managers and wages.
+  const netIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s) * (1 - cut(c)), 0) + portfolioIncome(s, t) - totalCostPerHr(s, t);
   const totalCostPerHr = (s, t) => s.companies.reduce((a, c) => a + costPerHr(c, t), 0);
 
   /* ---------- Fast-forward (developer mode only) --------------------- */
@@ -474,6 +501,7 @@ const Economy = (() => {
       c.createdAt = back(c.createdAt);
       c.taxSince = back(c.taxSince);
       if (mech(c).shift) mech(c).shift(c, back);
+      if (managers) managers.shift(c, back);
     }
     for (const b of s.boosts || []) b.endsAt = back(b.endsAt);
     for (const x of s.items || []) x.at = back(x.at);
@@ -618,7 +646,7 @@ const Economy = (() => {
 
   return {
     D, HOUR, mechanics, register, registerPortfolio, registerStory, note, registerGoals, did, portfolioIncome, portfolioValue, type,
-    mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
+    registerManagers, managed, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,

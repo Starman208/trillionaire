@@ -202,7 +202,10 @@ Done: Level skip, Ride-hailing app, Car maker (all 16 Dec 2026).
 - [x] 5. Mining (also added to Car maker), Power company (17 Dec 2026)
 - [x] 6. Merger perks for every merger so far (17 Dec 2026); later mergers get theirs as they're built
 - [x] 7. Chip maker, AI lab (17 Dec 2026)
-- [ ] 8. Managers
+- [x] 8. Managers (17 Dec 2026)
+
+**On hold from here:** Tushar hasn't reviewed batches 9 to 14 yet. Don't start or plan them until he has.
+
 - [ ] 9. Farm, Food giant
 - [ ] 10. World events
 - [ ] 11. Football club, Telecom
@@ -239,6 +242,29 @@ Long-term:
 
 To explore later, not agreed: start again with a permanent income boost once everything is
 built (after Mars colony).
+
+### Batch 8 details (built 17 Dec 2026, agreed with Tushar)
+
+A manager runs one company's routine jobs for a share of its income, also while the game is
+closed. No hiring fee; let go any time (their settings are kept).
+- **10%** of the income: Shop, Factory, Bank (upgrades) · Taxi, Shipping (replace worn-out
+  vehicles, buy the ticked models, buy places) · Construction (sell, build the same again) ·
+  Car dealership (a round every 2 hours, no diagnostics) · IT (repeat projects) · Oil & Gas
+  (sign contracts) · Mining (survey for the chosen mineral, dig the best-looking site) · Chip
+  maker (switch lines when 15% better) · AI lab (training runs) · Airline (48h service).
+- **3%**: Power company and every merger except Chip maker and AI lab. They only pay tax.
+- Every manager pays the company's tax 24 hours before the deadline.
+- Taxi and Shipping (Tushar's addition): tick one or more models once. The manager fills free
+  places with them in equal numbers, and replaces other models with them as they wear out.
+  "Buy more places" expands whenever the fleet is full. Nothing ticked: same model again.
+- Off until switched on: upgrades, training runs, buying places.
+- One setting for all: "Always keep at least $X". Only tax may go below it.
+- Their work doesn't count towards daily goals (the money does), and you get no goals for
+  jobs a manager does.
+- Balance (tools/balance.js, 30 days): doing it yourself 4 times a day earns about 10-15% more
+  (dealership 25%), the manager wins if you check in every 3 days for anything that stops by
+  itself. IT is the exception: the manager earns far more than 4 check-ins a day, because
+  projects are short and wages keep running.
 
 ### Batches 5, 6 and 7 details (built 17 Dec 2026, agreed with Tushar)
 **Mining ($160M)**

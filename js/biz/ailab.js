@@ -88,7 +88,7 @@
       if (c.run && endsAt(c) <= t) {
         c.run = null;
         c.model++;
-        report.events.push({ uid: c.uid, icon: 'brain', text: `${c.name}: model ${c.model + 1} is ready`, sub: `Earns ${K.gain * 100}% more than the last one` });
+        report.events.push({ job: 'big', uid: c.uid, icon: 'brain', text: `${c.name}: model ${c.model + 1} is ready`, sub: `Earns ${K.gain * 100}% more than the last one` });
       }
       if (c.centreUntil && c.centreUntil <= t) {
         rebase(c, t);                         // at the old speed up to now

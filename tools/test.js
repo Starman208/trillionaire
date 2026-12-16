@@ -13,7 +13,7 @@ if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
    'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js', 'js/biz/ailab.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
@@ -23,7 +23,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/mining.js'); require('../js/biz/power.js'); require('../js/biz/chips.js'); require('../js/biz/ailab.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
-  global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js');
+  global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js'); global.Managers = require('../js/managers.js');
 }
 const say = typeof print !== 'undefined' ? print : console.log;
 const E = Economy, H = E.HOUR, D = E.D;
@@ -1074,6 +1074,118 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   const long = copy(g), many = copy(g);
   E.advance(long, T + 60 * H); for (let h = 2; h <= 60; h++) E.advance(many, T + h * H);
   check('60 hours away = checking in every hour', long.companies.every((c, i) => near(c.earned, many.companies[i].earned)));
+})();
+
+/* ---- Managers ---- */
+(() => {
+  const G = Managers, T0 = new Date(2026, 11, 17, 8).getTime(), copy = o => JSON.parse(JSON.stringify(o));
+  const game = cash => { const g = E.newGame(T0); g.cash = cash; g.slotsBought = 12; g.sharesSeed = 1; return g; };
+  // Money: 10% of the income, tax on all of it, tax paid in time.
+  {
+    const g = game(1e6), c = E.startCompany(g, 'shop', 'large', T0), cash = g.cash, inc = E.incomePerHr(c, T0);
+    G.hire(c, T0);
+    E.advance(g, T0 + 10 * H);
+    check('a manager takes 10% of the income', near(g.cash - cash, inc * 9) && near(c.manager.paid, inc) && near(c.earned, inc * 10));
+    check('tax is worked out on the full income', near(c.taxDebt, inc * 10 * E.taxRate(inc)));
+    E.advance(g, T0 + 400 * H);
+    check('tax is always paid in time, also while away', near(c.earned, inc * 400) && c.manager.tax > 0 && c.taxDebt > 0 && !E.isFrozen(c, T0 + 400 * H));
+    check('upgrades are off until you switch them on', c.level === 1 && c.manager.spent === 0);
+    G.set(c, { invest: true });
+    const r = E.advance(g, T0 + 600 * H);
+    check('…then they follow each other', c.level > 5 && r.managers[c.uid].did.upgrade >= c.level - 1 && !r.events.some(e => /reached/.test(e.text)));
+    G.letGo(c); const lv = c.level, e0 = c.earned, c0 = g.cash; E.advance(g, T0 + 601 * H);
+    check('letting them go keeps the settings and ends the share', c.manager.invest && E.cut(c) === 0 && near(g.cash - c0, c.earned - e0) && c.level <= lv + 1);
+  }
+  // Keeping cash.
+  {
+    const g = game(1e6), c = E.startCompany(g, 'shop', 'large', T0);
+    G.hire(c, T0); G.set(c, { invest: true }); g.keepCash = g.cash;
+    E.advance(g, T0 + 1);
+    check('managers leave the cash you set alone', !c.busyUntil && g.cash >= g.keepCash && c.manager.need > g.keepCash && !c.manager.short);
+    E.advance(g, T0 + 100 * H);
+    check('…and start as soon as there is more, even while away', c.level > 1 && g.cash >= g.keepCash);
+    g.cash = 0; g.keepCash = 1e12; c.taxSince = T0 + 40 * H; c.taxDebt = 100; c.busyUntil = 0;
+    E.advance(g, T0 + 101 * H);
+    check('tax is paid even below that amount', c.taxDebt < 1e5 && c.manager.tax >= 100 && g.cash > 0);
+  }
+  // Fleets.
+  {
+    const g = game(1e9), c = E.startCompany(g, 'taxi', null, T0); let t = T0;
+    F.buy(g, c, 'corolla', 3, t); G.hire(c, t);
+    const r = E.advance(g, t += 100 * H);
+    check('worn-out cars are replaced the moment they stop', near(c.earned, 3 * F.model('taxi', 'corolla').incomeHr * 100) && F.wornCount(c, t) === 0 && F.free(c) === 2);
+    check('…without "wore out" messages or goals', !r.events.some(e => /wore out/.test(e.text)) && r.managers[c.uid].did.replace === 6);
+    G.set(c, { models: ['octavia', 'corolla'] }); E.advance(g, t += 1);
+    const n = id => c.batches.reduce((a, b) => a + (b.model === id ? b.n : 0), 0);
+    check('two ticked models are kept in balance', F.free(c) === 0 && n('octavia') === 2 && n('corolla') === 3 && c.capacity === 5);
+    G.set(c, { models: ['octavia'], expand: true }); E.advance(g, t += 24 * 3 * H);
+    check('expanding fills the new places with the chosen model', c.capacity > 300 && n('corolla') === 0 && n('octavia') >= c.capacity - 20);
+    check('groups bought close together are joined', c.batches.length < 25 && F.used(c) <= c.capacity);
+    E.advance(g, t += 24 * 4 * H);
+    check('it stops at the biggest size', c.capacity === 500 && !c.expandUntil && F.used(c) === 500);
+    g.cash = 0; g.keepCash = 1e12; E.advance(g, t += 60 * H);
+    check('no cash: nothing is bought, and you are told', F.wornCount(c, t) > 0 && c.manager.short && Todo.list(g, t).some(x => x.kind === 'worn'));
+  }
+  // Construction: sell and build again.
+  {
+    const g = game(1e8), c = E.startCompany(g, 'construction', null, T0), C = E.mechanics.construction, b = D.construction.buildings[0];
+    C.buildMany(g, c, b.id, 2, T0); G.hire(c, T0);
+    E.advance(g, T0 + (b.hours * 3 + 0.01) * H);
+    check('buildings are sold and started again', c.sold === 6 && c.builds.length === 2 && !c.builds.some(x => x.ready) && c.stock.builders === 2 * b.needs.builders);
+    G.letGo(c); E.advance(g, T0 + b.hours * 5 * H);
+    check('without a manager they wait for you again', c.sold === 6 && C.readyCount(c) === 2);
+  }
+  // Dealership: buys, repairs, sells, with a profit.
+  {
+    const g = game(1e8), c = E.startCompany(g, 'dealership', null, T0); c.seed = 3;
+    G.hire(c, T0); E.advance(g, T0 + 100 * H);
+    check('the dealership runs by itself and makes a profit', c.sold > 100 && c.profit > 0 && c.cars.length <= 10);
+  }
+  // IT, oil, airline, mining, chips, AI lab.
+  {
+    const g = game(1e14), I = E.mechanics.it, c = E.startCompany(g, 'it', null, T0); c.seats = 60; c.seed = 5;
+    ['junior', 'middle', 'designer', 'lead', 'tester'].forEach(r => I.interview(g, c, r, 12));
+    const p = D.it.projects.find(x => I.start(g, c, x.id, T0)); G.hire(c, T0);
+    E.advance(g, T0 + 200 * H);
+    check('finished projects are repeated', !!p && c.done > 5 && c.jobs.length === 1);
+    const o = E.startCompany(g, 'oil', null, T0 + 200 * H); G.hire(o, T0 + 200 * H);
+    const a = E.startCompany(g, 'airline', null, T0 + 200 * H), A = E.mechanics.airline; let t = T0 + 200 * H;
+    a.licences = ['me']; a.planes.S = 50; A.launch(g, a, A.FLIGHTS.find(f => f.region === 'me').id, t); G.hire(a, t);
+    const m = E.startCompany(g, 'mining', null, t); G.hire(m, t); G.set(m, { mineral: 'gold' });
+    const ch = E.startCompany(g, 'chips', null, t); E.mechanics.chips.buyLine(g, ch); G.hire(ch, t);
+    const ai = E.startCompany(g, 'ailab', null, t); G.hire(ai, t);
+    const pw = E.startCompany(g, 'power', null, t); G.hire(pw, t);
+    E.advance(g, t += 200 * H);
+    check('contracts the wells can supply get signed', E.mechanics.oil.canSign(o) === false && (o.done > 0 || !E.mechanics.oil.meets));
+    check('planes never miss their service', !A.grounded(a, t) && a.costsPaid > 0);
+    check('crews keep digging gold', E.mechanics.mining.idle(m) <= 2 && m.opened >= 3 && m.crews.every(w => !w.mine || w.mine.mineral === 'gold'));
+    check('every chip line has a chip', ch.lines.every(l => l.chip));
+    check('AI training waits for its switch', ai.model === 0 && !ai.run);
+    G.set(ai, { invest: true }); E.advance(g, t += 200 * H);
+    check('…and then runs without a break', ai.model >= 2 && !!ai.run);
+    check('businesses with only tax cost 3%', near(pw.manager.paid, pw.earned * 0.03) && !E.isFrozen(pw, t));
+    check('nothing left to do for you', !Todo.list(g, t).some(x => ['taxlate', 'taxdue', 'mines', 'chips', 'train', 'worn'].includes(x.kind)));
+    // Fast-forward moves the managers' clocks too.
+    const z = copy(g); E.shiftTime(z, 5 * H);
+    check('fast-forward moves the managers too', z.companies.every((x, i) => !x.manager || x.manager.since === g.companies[i].manager.since - 5 * H));
+    // Checking in often or once gives the same result.
+    const x1 = copy(g), x2 = copy(g);
+    E.advance(x1, t + 48 * H); for (let k = 1; k <= 96; k++) E.advance(x2, t + k * H / 2);
+    const worth = y => E.netWorth(y, t + 48 * H);
+    check('one long absence = many short ones (within 1%)', Math.abs(worth(x1) / worth(x2) - 1) < 0.01);
+  }
+  // Goals: a manager's work doesn't count, the money does.
+  {
+    const g = game(1e9), c = E.startCompany(g, 'taxi', null, T0); F.buy(g, c, 'corolla', 5, T0); G.hire(c, T0);
+    g.goals = { list: ['vehicles', 'tax', 'earn3'].map(id => ({ id, need: 5, have: 0, paid: 0 })), until: T0 + 1000 * H, swapped: false, bonus: 0, last: [] };
+    E.advance(g, T0 + 60 * H);
+    check("a manager's work doesn't count towards goals", g.goals.list[0].have === 0 && g.goals.list[1].have === 0 && g.goals.list[2].have > 0);
+    let seen = {};
+    for (let k = 0; k < 200; k++) { g.goals.until = 0; Goals.update(g, T0 + 60 * H); g.goals.list.forEach(x => { seen[x.id] = 1; }); }
+    check('you get no goals for jobs a manager does', !seen.vehicles && !seen.tax);
+  }
+  // An older save has no managers at all.
+  { const g = game(1e6), c = E.startCompany(g, 'shop', 'local', T0); check('no manager until you hire one', !c.manager && E.cut(c) === 0 && !E.managed(c)); }
 })();
 
 /* ---- Daily goals ---- */

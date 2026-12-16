@@ -137,7 +137,7 @@
         if (!b.ready && b.endsAt <= t) {
           b.ready = true;
           c.built[b.id] = (c.built[b.id] || 0) + 1;
-          report.events.push({ uid: c.uid, icon: 'crane', text: `${building(b.id).name} finished`, sub: 'Ready to sell' });
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'crane', text: `${building(b.id).name} finished`, sub: 'Ready to sell' });
         }
       }
     },

@@ -180,14 +180,14 @@
     applyEvents(c, t, report) {
       if (c.expandUntil && c.expandUntil <= t) {
         c.capacity += c.expandAdd;
-        report.events.push({ uid: c.uid, icon: 'parking', text: `${c.name}: +${c.expandAdd} places ready`, sub: `Capacity ${c.capacity}` });
+        report.events.push({ job: 'big', uid: c.uid, icon: 'parking', text: `${c.name}: +${c.expandAdd} places ready`, sub: `Capacity ${c.capacity}` });
         c.expandUntil = 0; c.expandAdd = 0;
       }
       for (const b of c.batches) {
         if (b.endsAt === t) {
           const m = model(c.type, b.model);
           const word = cfg(c).vehicleWord + (b.n > 1 ? 's' : '');
-          report.events.push({ uid: c.uid, icon: 'wrench', warn: true,
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'wrench', warn: true,
             text: `${c.name}: ${b.n} ${m.name} ${word} wore out` });
         }
       }

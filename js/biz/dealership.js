@@ -198,14 +198,14 @@
             c.skills[id] = (c.skills[id] || 0) + 1;
           }
           x.state = 'bay'; x.repairing = []; x.doneAt = 0;
-          report.events.push({ uid: c.uid, icon: 'wrench', text: `${m.name} repaired`, sub: 'Ready to list for sale' });
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'wrench', text: `${m.name} repaired`, sub: 'Ready to list for sale' });
         } else if (x.state === 'listed' && x.sellAt <= t) {
           c.cars.splice(i, 1);
           c.sold++;
           c.sales += x.salePrice;
           c.profit += x.salePrice - x.spent;
           earn(x.salePrice);
-          report.events.push({ uid: c.uid, icon: 'tag', text: `${m.name} sold`, sub: `Profit ${Math.round((x.salePrice / x.spent - 1) * 100)}%` });
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'tag', text: `${m.name} sold`, sub: `Profit ${Math.round((x.salePrice / x.spent - 1) * 100)}%` });
         }
       }
       if (c.bayUntil && c.bayUntil <= t) { c.bayLevel++; c.bayUntil = 0; report.events.push({ uid: c.uid, icon: 'wrench', text: `Service bay now holds ${baySize(c)} cars` }); }

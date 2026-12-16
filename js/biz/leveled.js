@@ -80,7 +80,7 @@
         c.level++;
         c.busyUntil = 0;
         const word = D.leveled[c.type].stageWord;
-        report.events.push({ uid: c.uid, icon: 'trending-up', text: `${c.name} reached ${word.toLowerCase()} ${c.level}` });
+        report.events.push({ job: 'big', uid: c.uid, icon: 'trending-up', text: `${c.name} reached ${word.toLowerCase()} ${c.level}` });
       }
     },
     value: c => c.invested,

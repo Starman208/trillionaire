@@ -107,9 +107,10 @@ const Main = (() => {
             ${report.rent ? View.kv('Rent collected', `<span class="green">${Fmt.money(report.rent)}</span>`) : ''}
             ${report.dividends ? View.kv('Dividends', `<span class="green">${Fmt.money(report.dividends)}</span>`) : ''}
             ${report.wages ? View.kv('Wages paid', `<span class="red">−${Fmt.money(report.wages)}</span>`) : ''}
+            ${report.fees ? View.kv('Managers\' share', `<span class="red">−${Fmt.money(report.fees)}</span>`) : ''}
             ${frozen ? View.kv('Stopped by unpaid tax', `<span class="red">${frozen}</span>`) : ''}
             ${View.kv('Tax owed', Fmt.money(Economy.totalTaxDebt(state)))}
-          </div>`,
+          </div>${ManagerView.report(state, report)}`,
         ok: 'Continue',
       });
     } else {
@@ -124,7 +125,7 @@ const Main = (() => {
   // The clock: runs ~5x per second while the app is open.
   function tick() {
     const report = Economy.advance(state, Date.now());
-    if (report.events.length || report.frozen.length) {
+    if (report.events.length || report.frozen.length || report.acted) {
       announce(report);
       UI.render();
       save();

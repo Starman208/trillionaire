@@ -1,0 +1,188 @@
+/* =====================================================================
+   screens/managers.js — HIRING MANAGERS AND SEEING WHAT THEY DO
+   ---------------------------------------------------------------------
+   ManagerView.button   the "Manager" row at the top of every company
+   ManagerView.open     the sheet: what they do, settings, hire / let go
+   ManagerView.report   one line per manager for "Welcome back"
+   Plus the Managers page (from the Business tab) with the one setting
+   they all share: the cash they must leave alone.
+   The rules are in js/managers.js.
+   ===================================================================== */
+
+const ManagerView = (() => {
+  const E = Economy, K = E.D.managers;
+  const mech = c => E.type(c.type).mechanic;
+  const pct = c => Math.round(Managers.share(c) * 100) + '%';
+
+  /* ---------- Words for each business ----------
+       jobs    what they always do (besides paying tax)
+       invest  the switch for big, expensive steps */
+  const WORDS = {
+    leveled:      { invest: ['Start upgrades', 'One after the other, as soon as there is enough cash'] },
+    bank:         { invest: ['Start upgrades', 'One after the other, as soon as there is enough cash'] },
+    fleet:        { jobs: ['Replaces worn-out vehicles'] },
+    construction: { jobs: ['Sells finished buildings', 'Starts the same building again, and buys the materials (7% fee)'] },
+    dealership:   { jobs: ['Buys, repairs and lists cars, every 2 hours', 'Skips diagnostics, so earns a bit less per car'] },
+    it:           { jobs: ['Repeats finished projects with the same team'] },
+    oil:          { jobs: ['Signs the next contract once your wells can supply it'] },
+    airline:      { jobs: ['Services the planes every 48 hours'] },
+    mining:       { jobs: ['Surveys for the mineral you choose', 'Sends free crews to the best-looking site'] },
+    chips:        { jobs: ['Gives every line a chip', 'Switches when another chip clearly pays more'] },
+    ailab:        { invest: ['Start training runs', 'The next one, as soon as there is enough cash'] },
+  };
+  // What was done: one → text for n times.
+  const many = (n, one, more) => `${Fmt.count(n)} ${n === 1 ? one : more}`;
+  const DID = {
+    tax:     n => (n === 1 ? 'paid tax' : `paid tax ${n} times`),
+    upgrade: n => `started ${many(n, 'upgrade', 'upgrades')}`,
+    replace: n => `replaced ${many(n, 'vehicle', 'vehicles')}`,
+    buy:     n => `bought ${many(n, 'vehicle', 'vehicles')}`,
+    expand:  n => `ordered ${n} places`,
+    sell:    n => `sold ${many(n, 'building', 'buildings')}`,
+    build:   n => `started ${many(n, 'building', 'buildings')}`,
+    car:     n => `bought ${many(n, 'car', 'cars')}`,
+    list:    n => `listed ${many(n, 'car', 'cars')}`,
+    repair:  n => `repaired ${many(n, 'car', 'cars')}`,
+    repeat:  n => `repeated ${many(n, 'project', 'projects')}`,
+    sign:    n => `signed ${many(n, 'contract', 'contracts')}`,
+    service: n => (n === 1 ? 'serviced the planes' : `serviced the planes ${n} times`),
+    survey:  n => `ordered ${many(n, 'survey', 'surveys')}`,
+    mine:    n => `opened ${many(n, 'mine', 'mines')}`,
+    switch:  n => `switched ${many(n, 'line', 'lines')}`,
+    train:   n => `started ${many(n, 'training run', 'training runs')}`,
+  };
+  const cap = x => x[0].toUpperCase() + x.slice(1);
+
+  // "Waiting for $2M": only while a routine job can't be paid.
+  const waiting = c => Managers.has(c) && c.manager.short;
+
+  /* ---------- On a company's screen ---------- */
+  function button(c) {
+    const on = Managers.has(c);
+    return `<button class="item mgr" data-act="manager" data-arg="${c.uid}">
+      <div class="badge-ic" style="--c:var(--${on ? (waiting(c) ? 'amber' : 'green') : 'accent'})">${Icon('user', 20)}</div>
+      <div class="grow"><div class="name">${on ? 'Manager' : 'Hire a manager'}</div>
+        <div class="sub">${on ? (waiting(c) ? 'Short of cash' : `Working for ${pct(c)} of the income`) : `Does the routine jobs for ${pct(c)} of the income`}</div></div>
+      ${Icon('chevron-right', 18)}</button>`;
+  }
+
+  const toggle = (act, on, title, sub) => `<button class="item" data-act="${act}">
+      <span class="toggle ${on ? 'on' : ''}">${Icon('check', 16)}</span>
+      <div class="grow"><div class="name">${title}</div><div class="sub">${sub}</div></div></button>`;
+
+  // Fleets: which models may the manager buy?
+  function modelList(c, s, m, p) {
+    const F = E.mechanics.fleet, k = F.cfg(c);
+    const cls = p.cls || (m.models[0] && F.model(c.type, m.models[0]).cls) || k.classes[0].id;
+    return `<p class="mgr-head">Models to buy${m.models.length ? `: ${m.models.map(id => F.model(c.type, id).name).join(', ')}` : ''}</p>
+      <div class="seg">${k.classes.map(x => `<button data-act="cls" data-arg="${x.id}" class="${x.id === cls ? 'on' : ''}">${x.name}</button>`).join('')}</div>
+      <div class="list" style="background:var(--surface-2)">${k.models.filter(x => x.cls === cls).map(x => `<button class="item" data-act="model" data-arg="${x.id}">
+        <span class="toggle ${m.models.includes(x.id) ? 'on' : ''}">${Icon('check', 16)}</span>
+        <div class="grow"><div class="name">${x.name}</div><div class="sub">${Fmt.perHr(x.incomeHr, true)} each</div></div>
+        <div class="right">${Fmt.money(F.priceOf(s, x), true)}</div></button>`).join('')}</div>
+      <p class="hint">${m.models.length ? `Free places are filled with ${m.models.length > 1 ? 'these models, in equal numbers' : 'this model'}, and worn-out vehicles of other models are replaced with ${m.models.length > 1 ? 'them' : 'it'}.` : 'Nothing ticked: worn-out vehicles are replaced by the same model, and free places stay empty.'}</p>`;
+  }
+
+  /* ---------- The manager sheet ---------- */
+  function open(uid) {
+    UI.sheet({
+      render(p, s, t) {
+        const c = E.byUid(s, uid), w = WORDS[mech(c)] || {}, m = Managers.settings(c), on = m.on;
+        const jobs = [...(w.jobs || []), `Pays its tax, ${K.taxHoursEarly} hours before the deadline`];
+        return `<div class="center">${View.typeIcon(c.type, 28, 'lg')}
+            <h2>${on ? 'Manager' : 'Hire a manager'}</h2><p>${c.name}. Also works while the game is closed.</p></div>
+          <div class="card tight mgr-jobs">${jobs.map(x => `<div>${Icon('check', 16)}<span>${x}</span></div>`).join('')}</div>
+          ${waiting(c) ? `<p style="color:var(--amber)">Short of cash: the next job needs ${Fmt.money(c.manager.need, true)}${s.keepCash ? `, including the ${Fmt.money(s.keepCash, true)} managers must leave alone` : ''}.</p>` : ''}
+          ${w.invest || mech(c) === 'fleet' ? `<div class="list" style="background:var(--surface-2)">
+            ${w.invest ? toggle('invest', m.invest, w.invest[0], w.invest[1]) : ''}
+            ${mech(c) === 'fleet' ? toggle('expand', m.expand, 'Buy more places', m.models.length ? 'Whenever the fleet is full' : 'Choose a model first') : ''}</div>` : ''}
+          ${mech(c) === 'fleet' ? modelList(c, s, m, p) : ''}
+          ${mech(c) === 'mining' ? `<p class="mgr-head">Mineral to look for</p><div class="seg">${E.D.mining.minerals.map(x =>
+            `<button data-act="mineral" data-arg="${x.id}" class="${x.id === m.mineral ? 'on' : ''}">${x.name}</button>`).join('')}</div>
+            <p class="hint">A survey and a mine cost about ${Fmt.money(E.mechanics.mining.surveyCost(m.mineral) + E.mechanics.mining.digCost(m.mineral), true)}.</p>` : ''}
+          <div class="card tight">
+            ${View.kv('Share of the income', pct(c))}
+            ${on ? View.kv('Paid to the manager', Fmt.money(m.paid), 'mg:paid') + View.kv('Tax paid for you', Fmt.money(m.tax), 'mg:tax') + View.kv('Spent on the company', Fmt.money(m.spent), 'mg:spent')
+              : View.kv('Right now that is', Fmt.perHr(E.incomePerHr(c, t, s) * Managers.share(c)))}
+            ${View.kv('Always keeps at least', Fmt.money(s.keepCash))}
+          </div>
+          ${on ? '<button class="btn primary" data-act="close-sheet">Done</button><button class="btn danger" data-act="fire">Let the manager go</button>'
+            : '<button class="btn primary" data-act="hire">Hire</button><button class="btn" data-act="close-sheet">Cancel</button>'}`;
+      },
+      live(p, s) {
+        const c = E.byUid(s, uid), m = c && c.manager;
+        return m ? { 'mg:paid': Fmt.money(m.paid), 'mg:tax': Fmt.money(m.tax), 'mg:spent': Fmt.money(m.spent) } : {};
+      },
+      actions: {
+        hire() {
+          const c = E.byUid(UI.state(), uid);
+          Managers.hire(c, UI.now());
+          UI.toast('user', 'Manager hired', c.name);
+        },
+        fire() {
+          const c = E.byUid(UI.state(), uid);
+          Managers.letGo(c);
+          UI.toast('user', 'The manager has left', 'Their settings are kept');
+        },
+        invest() { const c = E.byUid(UI.state(), uid); Managers.set(c, { invest: !Managers.settings(c).invest }); return 'keep'; },
+        expand() { const c = E.byUid(UI.state(), uid); Managers.set(c, { expand: !Managers.settings(c).expand }); return 'keep'; },
+        mineral(id) { Managers.set(E.byUid(UI.state(), uid), { mineral: id }); return 'keep'; },
+        cls(id, el, p) { p.cls = id; return 'keep'; },
+        model(id, el, p) {
+          const c = E.byUid(UI.state(), uid), list = Managers.settings(c).models;
+          p.cls = E.mechanics.fleet.model(c.type, id).cls;
+          Managers.set(c, { models: list.includes(id) ? list.filter(x => x !== id) : [...list, id] });
+          return 'keep';
+        },
+      },
+    });
+  }
+
+  /* ---------- "Always keep at least $X" ---------- */
+  function openKeep() {
+    const s = UI.state();
+    UI.sheet({
+      render: p => `<div class="center"><div class="badge-ic lg">${Icon('lock', 28)}</div>
+          <h2>Always keep at least</h2><p>Managers never spend below this, except to pay tax.</p></div>
+        ${View.numPicker('keep', { label: 'Cash', value: p.keep, min: 0, max: Math.max(1e6, Math.ceil(s.cash / 1000) * 1000, s.keepCash), step: 1000, prefix: '$', chips: [0, 1e5, 1e6, 1e9].filter(x => x <= Math.max(1e6, s.cash)) })}
+        ${View.kv('They leave alone', '', 'mk:now')}
+        <button class="btn primary" data-act="save">Save</button><button class="btn" data-act="close-sheet">Cancel</button>`,
+      live: p => ({ 'mk:now': Fmt.money(p.keep) }),
+      actions: { save(a, el, p) { s.keepCash = Math.max(0, p.keep || 0); UI.toast('lock', `Managers keep ${Fmt.money(s.keepCash)}`); } },
+    }, { keep: s.keepCash });
+  }
+
+  /* ---------- The Managers page ---------- */
+  const feesPerHr = (s, t) => s.companies.reduce((a, c) => a + E.incomePerHr(c, t, s) * E.cut(c), 0);
+  UI.screen('managers', {
+    title: 'Managers',
+    render(p, s, t) {
+      const n = s.companies.filter(Managers.has).length;
+      if (!s.companies.length) return `<div class="card empty">${Icon('user', 36)}<div>Open a company first. Then you can hire a manager for it.</div></div>`;
+      return `<div class="card tight">
+          ${View.kv('Managers', `${n} of ${s.companies.length} companies`)}
+          ${View.kv('They take', Fmt.perHr(feesPerHr(s, t)), 'mp:fees')}
+        </div>
+        <button class="card item mgr" data-act="keep"><div class="badge-ic">${Icon('lock', 20)}</div>
+          <div class="grow"><div class="name">Always keep at least ${Fmt.money(s.keepCash)}</div><div class="sub">Managers never spend below this, except on tax</div></div>${Icon('chevron-right', 18)}</button>
+        ${View.section('Your companies')}
+        <div class="list">${s.companies.map(c => `<button class="item" data-act="manager" data-arg="${c.uid}">${View.typeIcon(c.type)}
+          <div class="grow"><div class="name">${c.name}</div><div class="sub">${Managers.has(c)
+            ? (waiting(c) ? '<span class="pill amber">Short of cash</span>' : '<span class="green">Manager working</span>') : 'No manager'}</div></div>
+          <div class="right">${pct(c)}<div class="sub">of income</div></div></button>`).join('')}</div>
+        <p class="hint">A manager does the routine jobs, also while you're away. If you check in often, you earn a little more doing them yourself. Their work doesn't count towards daily goals.</p>`;
+    },
+    live: (p, s, t) => ({ 'mp:fees': Fmt.perHr(feesPerHr(s, t)) }),
+    actions: { manager: uid => open(Number(uid)), keep: () => openKeep() },
+  });
+
+  /* ---------- "Welcome back" ---------- */
+  function report(s, r) {
+    const rows = Object.keys(r.managers || {}).map(uid => ({ c: E.byUid(s, Number(uid)), x: r.managers[uid] })).filter(y => y.c);
+    if (!rows.length) return '';
+    return `<p class="mgr-head">Your managers</p><div class="card tight mgr-report">${rows.map(({ c, x }) => `<div><b>${c.name}</b>
+      <span>${cap(Object.keys(x.did).map(k => DID[k](x.did[k])).join(', '))}${x.spent ? `. Spent ${Fmt.money(x.spent, true)}` : ''}</span></div>`).join('')}</div>`;
+  }
+
+  return { button, open, report, feesPerHr };
+})();

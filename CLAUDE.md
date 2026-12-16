@@ -129,7 +129,18 @@ businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order 
       - New requirement kinds: `grid` (MW) and `node` (research step).
       - Company screens now get the screen's `p` as 4th argument of `render` and `live`
         (the AI lab slider lives in `p.split`).
-      Next: batch 8, Managers; see docs/HANDOVER.md.
+- [x] Batch 8, Managers (17 Dec 2026): js/managers.js (rules) + js/screens/managers.js (button on
+      every company, sheet, Managers page, "Welcome back" lines), numbers in data.js → managers.
+      Saved in `c.manager` (missing = never hired; `on` = working now) and `s.keepCash`.
+      - `Economy.advance` calls `Managers.work` after every event, and `Managers.nextEvent`
+        stops the clock for tax, dealership rounds and "there should be enough cash now".
+      - The share comes off in `credit` and `netIncomePerHr`; `incomePerHr`, tax and `earned`
+        stay on the full income.
+      - **A new business needs a job in `JOBS` (managers.js) and words in `WORDS`/`DID`
+        (screens/managers.js)**, or its manager only pays tax. Mark messages a manager makes
+        pointless with `job: 'routine'` or `'big'` in applyEvents.
+      - Manager work is muted in `Economy.did`, so it never counts towards goals.
+      Next: batches 9 to 14 are on hold until Tushar has reviewed them; see docs/HANDOVER.md.
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:

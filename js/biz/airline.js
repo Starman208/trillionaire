@@ -155,7 +155,7 @@
       }
       if (grounded(c, t) && !c.grounded && c.flights.length) {
         c.grounded = true;
-        report.events.push({ uid: c.uid, icon: 'alert', text: `${c.name}: fleet needs maintenance`, sub: 'Flights stopped earning', warn: true });
+        report.events.push({ job: 'routine', uid: c.uid, icon: 'alert', text: `${c.name}: fleet needs maintenance`, sub: 'Flights stopped earning', warn: true });
       }
     },
     value: c => c.invested,

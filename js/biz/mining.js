@@ -149,7 +149,7 @@
         const id = c.survey.mineral;
         for (let i = 0; i < K.sitesPerSurvey; i++) findSite(c, id);
         c.survey = null;
-        report.events.push({ uid: c.uid, icon: 'pickaxe', text: `${c.name}: ${K.sitesPerSurvey} ${mineral(id).name.toLowerCase()} sites found`, sub: 'Pick one to dig' });
+        report.events.push({ job: 'routine', uid: c.uid, icon: 'pickaxe', text: `${c.name}: ${K.sitesPerSurvey} ${mineral(id).name.toLowerCase()} sites found`, sub: 'Pick one to dig' });
       }
       for (const x of c.sites) if (x.look && x.look <= t) {
         x.look = 0;
@@ -161,10 +161,10 @@
           const { mineral: id, rich, days } = w.dig;
           w.mine = { mineral: id, rich, at: t, endsAt: t + days * DAY };
           w.dig = null;
-          report.events.push({ uid: c.uid, icon: 'pickaxe', text: `${c.name}: ${mineral(id).name.toLowerCase()} mine open`, sub: 'Earning every hour' });
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'pickaxe', text: `${c.name}: ${mineral(id).name.toLowerCase()} mine open`, sub: 'Earning every hour' });
         }
         if (w.mine && w.mine.endsAt <= t) {
-          report.events.push({ uid: c.uid, icon: 'pickaxe', warn: true, text: `${c.name}: a ${mineral(w.mine.mineral).name.toLowerCase()} mine ran dry`, sub: 'The crew needs a new site' });
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'pickaxe', warn: true, text: `${c.name}: a ${mineral(w.mine.mineral).name.toLowerCase()} mine ran dry`, sub: 'The crew needs a new site' });
           w.mine = null;
         }
       }

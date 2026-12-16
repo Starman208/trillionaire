@@ -489,6 +489,14 @@ const GameData = {
   ],
 
   /* ------------------------------------------------------------------
+     MANAGERS (js/managers.js). What they take of a company's income.
+       taxOnlyShare   for businesses where tax is the only routine job
+       taxHoursEarly  they pay tax this long before the deadline
+       roundMinutes   Car dealership: how often they buy and list cars
+     ------------------------------------------------------------------ */
+  managers: { share: 0.10, taxOnlyShare: 0.03, taxHoursEarly: 24, roundMinutes: 120 },
+
+  /* ------------------------------------------------------------------
      MERGER PERKS. The first time you make a merger you get its perk, and
      you keep it for good, even if that company is closed or used up
      later. Each kind counts once. Which ones you have is saved in

@@ -1,0 +1,321 @@
+/* =====================================================================
+   managers.js — MANAGERS: SOMEONE TO DO A COMPANY'S ROUTINE JOBS
+   ---------------------------------------------------------------------
+   You hire a manager for one company. From then on they take a share of
+   everything it earns (data.js → managers), and in return they:
+     - pay its tax before it's overdue;
+     - do the repeat jobs of that kind of business (see JOBS below),
+       also while the game is closed.
+   They spend YOUR cash, but never go below s.keepCash ("Always keep at
+   least"), except for tax.
+
+   How it plugs in: Economy.advance walks through time from event to
+   event. After every event it calls work(), so a car that wears out at
+   3:00 is replaced at 3:00, even if you only open the game at 8:00.
+   If there isn't enough cash, nextEvent() estimates when there will be.
+
+   The company stores `manager`, or nothing if you never hired one:
+     on         working now? (Letting someone go keeps the settings)
+     since, paid, spent, tax      hired when, and totals
+     expand, models   fleets: buy places? which models to buy (ids)
+     invest     may start big, expensive steps (upgrades, AI training)
+     mineral    Mining: what to look for
+     queue      Construction: buildings to start again
+     nextAt     Car dealership: the next round
+     need       cash it is waiting for (0 = nothing), short = true if a
+                routine job is waiting, not just an upgrade
+
+   TO ADD A BUSINESS: write its job in JOBS, mark the messages it makes
+   pointless with `job: 'routine'` or `'big'` in its applyEvents, and add
+   its words to screens/managers.js. Without a job: tax only.
+   ===================================================================== */
+
+const Managers = (() => {
+  const E = (typeof Economy !== 'undefined') ? Economy : require('./economy.js');
+  const D = E.D, K = D.managers, HOUR = E.HOUR, M = E.mechanics;
+
+  const mech = c => E.type(c.type).mechanic;
+  const has = c => !!(c.manager && c.manager.on);
+  // A business with no jobs of its own (tax only) has a cheaper manager.
+  const taxOnly = c => !JOBS[mech(c)];
+  const share = c => (taxOnly(c) ? K.taxOnlyShare : K.share);
+  const cut = c => (has(c) ? share(c) : 0);
+
+  /* ---------- Hiring and settings ---------- */
+
+  const fresh = c => ({
+    on: false, since: 0, paid: 0, spent: 0, tax: 0, expand: false, models: [], invest: false,
+    mineral: ((c.crews || []).map(w => (w.mine || w.dig || {}).mineral).find(x => x)) || 'iron',
+    queue: [], nextAt: 0, need: 0, short: false,
+  });
+  // The settings to show (nothing is saved until you change or hire).
+  const settings = c => c.manager || fresh(c);
+  function set(c, changes) { c.manager = { ...settings(c), ...changes }; }
+  const hire = (c, now) => set(c, { on: true, since: now, nextAt: 0 });
+  const letGo = c => set(c, { on: false, queue: [], need: 0, short: false });
+
+  /* ---------- Doing the work ----------
+     Each job gets a worker `w`:
+       w.s, w.c, w.m, w.t      the save, company, manager and time
+       w.money()               cash it may use
+       w.pay(cost, what, n, act)   does act() if there's enough money,
+                               otherwise waits for it; true if done
+       w.note(what, n)         for "Welcome back": what was done
+       w.wait(cost, big)       remember we're short of cash */
+  function worker(s, c, t, report) {
+    const m = c.manager;
+    const note = (what, n, cost = 0) => {
+      const r = report.managers[c.uid] || (report.managers[c.uid] = { spent: 0, tax: 0, did: {} });
+      r.did[what] = (r.did[what] || 0) + n;
+      r.spent += cost;
+      m.spent += cost;
+      report.acted = true;                    // the screen needs a redraw
+    };
+    const w = {
+      s, c, m, t, note,
+      money: () => Math.max(0, s.cash - s.keepCash),
+      wait(cost, big) {
+        const target = cost + s.keepCash;
+        m.need = m.need ? Math.min(m.need, target) : target;
+        if (!big) m.short = true;
+      },
+      pay(cost, what, n, act, big) {
+        if (cost > w.money()) { w.wait(cost, big); return false; }
+        if (act() === false) return false;
+        note(what, n, cost);
+        return true;
+      },
+    };
+    return w;
+  }
+
+  /* Vehicles bought within 4 hours of each other become one group, so the
+     list on the fleet's screen stays short. They share the average age:
+     together they still run exactly as many hours as before. */
+  function join(c, id, t) {
+    const b = c.batches.find(x => x.model === id && x.boughtAt === t);
+    const a = c.batches.find(x => x !== b && x.model === id && x.endsAt > t && t - x.boughtAt < 4 * HOUR);
+    if (!a || !b) return;
+    const n = a.n + b.n, mix = key => (a[key] * a.n + b[key] * b.n) / n;
+    Object.assign(a, { boughtAt: mix('boughtAt'), endsAt: mix('endsAt'), n });
+    c.batches.splice(c.batches.indexOf(b), 1);
+  }
+
+  // Upgrades for shops, factories and banks.
+  function upgrade(w, cost, rules) {
+    if (w.m.invest && !rules.isMaxed(w.c) && !w.c.busyUntil) w.pay(cost, 'upgrade', 1, () => rules.upgrade(w.s, w.c, w.t), true);
+  }
+
+  const JOBS = {
+    leveled: w => upgrade(w, M.leveled.upgradeCost(M.leveled.variant(w.c), w.c.level), M.leveled),
+    bank: w => upgrade(w, M.bank.upgradeCost(w.c), M.bank),
+
+    /* Taxis and trucks. Nothing ticked: a worn-out vehicle is replaced by
+       the same model. Models ticked: the manager buys only those, always
+       the one you have fewest of, so two ticked models end up half and
+       half. Then it fills the free places, and expands when full. */
+    fleet(w) {
+      const { s, c, m, t } = w, F = M.fleet;
+      const price = id => F.priceOf(s, F.model(c.type, id));
+      const picked = m.models.filter(id => F.model(c.type, id));
+      const fewest = () => {
+        const n = id => c.batches.reduce((a, b) => a + (b.model === id ? b.n : 0), 0);
+        return picked.slice().sort((a, b) => n(a) - n(b))[0];
+      };
+      // Short of cash? Buy in groups of at least 5% of the fleet, not one
+      // by one (each group is its own entry in the save).
+      const group = Math.ceil(c.capacity / 20);
+      // Buys up to n of a model; returns how many.
+      const buy = (id, n, what) => {
+        const k = Math.min(n, Math.floor(w.money() / price(id)));
+        if (k < Math.min(n, group)) { w.wait(price(id) * Math.min(n, group)); return 0; }
+        if (!w.pay(price(id) * k, what, k, () => F.buy(s, c, id, k, t))) return 0;
+        join(c, id, t);
+        if (k < n) w.wait(price(id) * Math.min(n - k, group));
+        return k;
+      };
+
+      // 1. Worn-out vehicles, the ones that earn back fastest first.
+      const pay = b => { const x = F.model(c.type, b.model); return x.price / x.incomeHr; };
+      for (const b of c.batches.filter(x => !F.isActive(x, t)).sort((x, y) => pay(x) - pay(y))) {
+        const old = b.n;
+        b.n = 0;                               // make room…
+        const id = !picked.length || picked.includes(b.model) ? b.model : fewest();
+        b.n = old - buy(id, old, 'replace');   // …and put back what we couldn't replace
+      }
+      c.batches = c.batches.filter(b => b.n > 0);
+      if (!picked.length) return;
+
+      // 2. Fill the free places, a share for each ticked model.
+      for (let left = picked.length; left > 0 && F.free(c) > 0; left--) {
+        if (!buy(fewest(), Math.ceil(F.free(c) / left), 'buy')) return;
+      }
+
+      // 3. All full: more places. The biggest pack you can pay for (small
+      //    ones back to back would be cheaper, but grow far too fast).
+      if (!m.expand || c.expandUntil || F.free(c) > 0) return;
+      const fits = F.cfg(c).packs.map((p, i) => ({ p, i })).filter(x => c.capacity + x.p.add <= F.cfg(c).maxCapacity)
+        .sort((x, y) => y.p.add - x.p.add);
+      const pack = fits.find(x => x.p.price <= w.money()) || fits[fits.length - 1];
+      if (pack) w.pay(pack.p.price, 'expand', pack.p.add, () => F.expand(s, c, pack.i, t), true);
+    },
+
+    // Sell what's finished and start the same buildings again.
+    construction(w) {
+      const { s, c, m, t } = w, C = M.construction;
+      for (let i = c.builds.length - 1; i >= 0; i--) {
+        if (!c.builds[i].ready) continue;
+        m.queue.push(c.builds[i].id);
+        C.sell(s, c, i, t);
+        w.note('sell', 1);
+      }
+      // Only with free builders: the manager doesn't hire.
+      const later = [];
+      for (const id of m.queue) {
+        const b = C.building(id);
+        if (C.freeBuilders(c) < b.needs.builders || !w.pay(C.missingCost(c, b), 'build', 1, () => C.build(s, c, id, t, true))) later.push(id);
+      }
+      m.queue = later.slice(0, 200);
+    },
+
+    /* One round every 2 hours: list what's ready, buy new cars, start
+       repairs. No diagnostics: the manager guesses each part's condition
+       as the middle of the range you can see, so some repairs don't pay. */
+    dealership(w) {
+      const { s, c, m, t } = w, C = M.dealership, X = D.dealership;
+      if (t < m.nextAt) return;
+      m.nextAt = t + K.roundMinutes * 60e3;
+      const tend = () => {
+        for (const x of c.cars.filter(y => y.state === 'bay')) {
+          const guess = X.parts.map((p, i) => (x.lo[i] + x.hi[i]) / 2);
+          const parts = X.parts.map((p, i) => i).filter(i => x.cond[i] < 1 &&
+            (1 - X.valueFloor) / X.parts.length * (1 - guess[i]) > X.labour + X.parts[i].rate * (1 - guess[i]));
+          if (parts.length) w.pay(parts.reduce((a, i) => a + C.repairCost(x, i), 0), 'repair', 1, () => C.repair(s, c, x.id, parts, t));
+          else if (C.list(s, c, x.id, t)) w.note('list', 1);
+        }
+      };
+      tend();
+      C.market(c, t);
+      // One car in the bay for each place in the showroom is enough.
+      while (c.market.length && C.inBay(c) < C.baySize(c) && c.cars.length < 2 * C.showSize(c)) {
+        const best = c.market.map((o, i) => [o.price, i]).sort((a, b) => a[0] - b[0])[0];
+        if (!w.pay(best[0], 'car', 1, () => !!C.buy(s, c, best[1], t))) break;
+      }
+      tend();
+    },
+
+    // Repeat finished projects with the same team.
+    it(w) {
+      const { s, c, t } = w, I = M.it;
+      if (c.strike && w.money() >= I.wagesPerHr(c)) I.resume(s, c, t);
+      const n = I.repeatAll(c, t);
+      if (n) w.note('repeat', n);
+    },
+
+    oil(w) { if (M.oil.sign(w.c, w.t)) w.note('sign', 1); },
+
+    // Service the planes at the very moment it's due.
+    airline(w) {
+      const { s, c, t } = w, A = M.airline;
+      if (c.flights.length && t >= c.serviceDue) w.pay(A.serviceCost(c), 'service', 1, () => A.service(s, c, t));
+    },
+
+    // Send free crews to the site that looks best; none left → survey.
+    mining(w) {
+      const { s, c, m, t } = w, I = M.mining, X = D.mining;
+      const worth = x => (x.known ? x.days * x.rich : (x.lo + x.hi) * (x.rlo + x.rhi) / 4) * I.mineral(x.mineral).perHr;
+      c.crews.forEach((crew, i) => {
+        if (crew.mine || crew.dig) return;
+        const sites = c.sites.filter(x => !x.look).sort((a, b) => worth(b) - worth(a));
+        const x = sites.find(y => I.digCost(y.mineral) <= w.money());
+        if (x) w.pay(I.digCost(x.mineral), 'mine', 1, () => I.dig(s, c, x.id, i, t));
+        else if (sites.some(y => y.mineral === m.mineral)) w.wait(I.digCost(m.mineral));
+        else if (!c.survey && c.sites.length + X.sitesPerSurvey <= X.maxSites) {
+          // Only look for something you could then afford to dig.
+          const all = I.surveyCost(m.mineral) + I.digCost(m.mineral);
+          if (all > w.money()) w.wait(all);
+          else w.pay(I.surveyCost(m.mineral), 'survey', 1, () => I.survey(s, c, m.mineral, t));
+        } else if (!c.survey) w.wait(Math.min(...sites.map(y => I.digCost(y.mineral)), Infinity));
+      });
+    },
+
+    // Empty lines get a chip; others switch when that pays at least 15%
+    // more before the next price change (its slow start included).
+    chips(w) {
+      const { c, t } = w, C = M.chips;
+      c.lines.forEach((l, i) => {
+        const best = D.chips.kinds.map(k => [C.until(c, i, k.id, t), k.id]).sort((a, b) => b[0] - a[0])[0];
+        if (!l.chip || best[0] > C.until(c, i, l.chip, t) * 1.15) if (C.switchTo(c, i, best[1], t)) w.note('switch', 1);
+      });
+    },
+
+    ailab(w) {
+      const { s, c, m, t } = w, A = M.ailab;
+      if (m.invest && !c.run && !A.isDone(c)) w.pay(A.fee(c), 'train', 1, () => A.startRun(s, c, t), true);
+    },
+  };
+
+  /* Everyone's work at time t. Tax comes first in every company, then
+     the routine jobs, then upgrades and expansions with what's left. */
+  const BIG = { leveled: 1, bank: 1, ailab: 1 };
+  function work(s, t, report) {
+    report.managers = report.managers || {};
+    const list = s.companies.filter(has);
+    for (const c of list) {
+      c.manager.need = 0;
+      c.manager.short = false;
+      if (c.taxDebt <= 0 || t < payAt(c)) continue;
+      const debt = c.taxDebt, w = worker(s, c, t, report);
+      if (s.cash >= debt && E.payTax(s, c.uid, t)) {
+        c.manager.tax += debt;
+        w.note('tax', 1);
+        report.managers[c.uid].tax += debt;
+      } else { c.manager.need = debt; c.manager.short = true; }
+    }
+    for (const big of [false, true]) {
+      for (const c of list) if (JOBS[mech(c)] && !!BIG[mech(c)] === big && !E.isFrozen(c, t)) JOBS[mech(c)](worker(s, c, t, report));
+    }
+    // "A car wore out" needn't be said when it has just been replaced.
+    const on = new Map(list.map(c => [c.uid, c]));
+    const from = report.checked || 0;
+    report.events = report.events.filter((e, i) => {
+      const c = i >= from && e.job && on.get(e.uid);
+      return !c || c.manager.short || (e.job === 'big' && !c.manager.invest && !c.manager.expand);
+    });
+    report.checked = report.events.length;
+  }
+
+  // Managers pay tax this long before the deadline.
+  const payAt = c => E.taxDueAt(c) - K.taxHoursEarly * HOUR;
+
+  /* When do managers want the clock to stop next? For a tax bill, a round
+     at the dealership, or the moment there should be enough cash. That
+     last one is an estimate, so we look again at least 5 minutes later. */
+  function nextEvent(s, t) {
+    let next = Infinity, need = Infinity;
+    const at = x => { if (x > t && x < next) next = x; };
+    for (const c of s.companies) {
+      if (!has(c)) continue;
+      // No debt yet? The 72 hours start with the first dollar, so now.
+      at(c.taxDebt > 0 ? payAt(c) : t + (D.taxDeadlineHours - K.taxHoursEarly) * HOUR);
+      if (mech(c) === 'dealership') at(c.manager.nextAt);
+      if (c.manager.need > 0) need = Math.min(need, c.manager.need);
+    }
+    if (need < Infinity) {
+      const perHr = E.netIncomePerHr(s, t);
+      if (perHr > 0) at(t + Math.max(5 * 60e3, (need - s.cash) / perHr * HOUR + 1000));
+    }
+    return next;
+  }
+
+  function shift(c, back) {
+    if (!c.manager) return;
+    c.manager.since = back(c.manager.since);
+    c.manager.nextAt = back(c.manager.nextAt);
+  }
+
+  const shared = { has, share, cut, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
+  E.registerManagers(shared);
+  return shared;
+})();
+if (typeof module !== 'undefined') module.exports = Managers;

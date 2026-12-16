@@ -48,6 +48,8 @@
         sub: `${c.name}. ${x.empty ? 'Choose a chip.' : 'Switch to a chip with a better price.'}` };
       case 'train': return { icon: 'brain', tone: 'accent', go: toCompany,
         title: 'No model in training', sub: `${c.name}. You can afford the next one.` };
+      case 'short': return { icon: 'user', tone: 'amber', go: toCompany,
+        title: 'A manager is short of cash', sub: `${c.name}. The next job needs ${Fmt.money(x.need, true)}.` };
       case 'staff': return { icon: 'laptop', tone: 'accent', go: toCompany,
         title: `${plural(x.free, 'person is', 'people are')} free`,
         sub: `${c.name}. ${x.repeat ? `${plural(x.repeat, 'project')} ready to repeat.` : 'Start a project.'}` };
@@ -118,20 +120,22 @@
           <div class="big-money green" data-live="h:income">${Fmt.money(E.totalIncomePerHr(s, t))}</div>
           <div class="big-label">Total income per hour</div>
           ${E.totalCostPerHr(s, t) ? `<div class="kv" style="padding-bottom:0"><span class="k">Wages</span><span class="v red" data-live="h:wages">−${Fmt.perHr(E.totalCostPerHr(s, t))}</span></div>` : ''}
+          ${ManagerView.feesPerHr(s, t) ? `<div class="kv" style="padding-bottom:0"><span class="k">Managers</span><span class="v red" data-live="h:fees">−${Fmt.perHr(ManagerView.feesPerHr(s, t))}</span></div>` : ''}
         </div>
         <div class="btns">
           <button class="btn primary" data-act="open" data-to="start">${Icon('plus', 18)} Start a business</button>
           <button class="btn" data-act="open" data-to="mergers">${Icon('merge', 18)} Mergers</button>
         </div>
-        <div class="section"><h3>My companies</h3>
-          <button class="pill blue" data-act="slots">${Icon('grid', 12)} ${s.companies.length}/${E.slotsTotal(s)} slots</button></div>
+        <div class="section"><h3>My companies</h3><span class="pills">
+          ${s.companies.length ? `<button class="pill blue" data-act="open" data-to="managers">${Icon('user', 12)} Managers</button>` : ''}
+          <button class="pill blue" data-act="slots">${Icon('grid', 12)} ${s.companies.length}/${E.slotsTotal(s)} slots</button></span></div>
         ${list}`;
     },
     live(p, s, t) {
       // A bill has just come within 12 hours: redraw the to-do list once.
       const soon = Todo.dueSoon(s, t);
       if (soon.length !== soonShown) { soonShown = soon.length; setTimeout(() => UI.render()); }
-      const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'b:due': Fmt.time((Math.min(...soon.map(E.taxDueAt)) - t) / 1000) };
+      const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'h:fees': '−' + Fmt.perHr(ManagerView.feesPerHr(s, t)), 'b:due': Fmt.time((Math.min(...soon.map(E.taxDueAt)) - t) / 1000) };
       GoalsView.live(s, t, out);
       return View.companyRowLive(s, t, out);
     },
@@ -355,6 +359,7 @@
       }
       all['close-co'] = arg => View.askClose(Number(arg));
       all['pay-tax-here'] = arg => View.payTaxHere(Number(arg));
+      all.manager = arg => ManagerView.open(Number(arg));
       all['boost-co'] = arg => View.openBoost(Number(arg));
       all['rush-co'] = arg => View.openRush(Number(arg));
       return all;

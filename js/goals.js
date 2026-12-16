@@ -34,6 +34,10 @@ const Goals = (() => {
 
   const ofKind = (s, mech) => s.companies.filter(c => E.type(c.type).mechanic === mech);
 
+  // Jobs a manager does don't count, so only companies without one do.
+  const byHand = (s, mech) => ofKind(s, mech).filter(c => !E.managed(c));
+  const investing = c => E.managed(c) && c.manager.invest;
+
   // Income per hour WITHOUT boosts: a boost running at midnight shouldn't
   // make the whole day's goal harder.
   const steady = (s, t) => s.companies.reduce((a, c) => a + E.incomePerHr(c, t) * E.perkIncome(s, c), 0) + E.portfolioIncome(s, t);
@@ -61,7 +65,7 @@ const Goals = (() => {
     const costs = [];
     for (const c of s.companies) {
       const kind = E.type(c.type).mechanic;
-      if (kind !== 'leveled' && kind !== 'bank') continue;
+      if ((kind !== 'leveled' && kind !== 'bank') || investing(c)) continue;
       // An upgrade is already running? Then look at the one after it.
       if (c.busyUntil > t + left * HOUR) continue;
       const next = c.busyUntil > t ? { ...c, level: c.level + 1 } : c;
@@ -75,7 +79,7 @@ const Goals = (() => {
 
   // Vehicles: is there room (or will worn-out ones make room) for enough?
   function vehicles(s, t, left) {
-    const F = M.fleet, fleets = ofKind(s, 'fleet');
+    const F = M.fleet, fleets = byHand(s, 'fleet');
     let room = 0, running = 0, cheapest = Infinity;
     for (const c of fleets) {
       room += F.free(c) + F.wornCount(c, t + left * HOUR);
@@ -88,7 +92,7 @@ const Goals = (() => {
 
   function buildings(s, t, left) {
     const K = M.construction;
-    for (const c of ofKind(s, 'construction')) {
+    for (const c of byHand(s, 'construction')) {
       const n = 3 + Math.min(7, Math.floor((c.sold || 0) / 25));
       if (K.readyCount(c) >= n) return n;
       // The 7% is the fee for buying missing materials.
@@ -100,7 +104,7 @@ const Goals = (() => {
 
   function usedCars(s, t, left) {
     const K = M.dealership, n = 3;
-    return ofKind(s, 'dealership').some(c => {
+    return byHand(s, 'dealership').some(c => {
       if (left < 2 || c.switchUntil > t + (left - 2) * HOUR) return false;   // too late to buy, repair and sell
       const price = Math.max(...K.spec(c.spec).models.map(m => m.value));
       return c.cars.length >= n || budget(s, t) >= price * n;
@@ -108,7 +112,7 @@ const Goals = (() => {
   }
 
   function projects(s, t, left) {
-    for (const c of ofKind(s, 'it')) {
+    for (const c of byHand(s, 'it')) {
       if (c.strike) continue;
       const n = 2 + Math.min(4, Math.floor(c.done / 50));
       if (c.jobs.filter(j => j.doneAt <= t + left * HOUR).length >= n) return n;
@@ -128,7 +132,7 @@ const Goals = (() => {
 
   // A crew that is free (or will be by half of the day), money for a
   // survey and a mine, and time for the survey.
-  const minable = (s, t, left) => left >= 3 && ofKind(s, 'mining').some(c =>
+  const minable = (s, t, left) => left >= 3 && byHand(s, 'mining').some(c =>
     c.crews.some(w => !w.dig && (!w.mine || w.mine.endsAt <= t + left * HOUR / 2)) &&
     Math.min(...D.mining.minerals.map(m => M.mining.digCost(m.id) + M.mining.surveyCost(m.id))) <= budget(s, t));
   // Room for another plant, and it would really be used: some demand goes
@@ -140,7 +144,7 @@ const Goals = (() => {
     const x = D.chips.steps[c.node + (c.research ? 2 : 1)];     // one is running? Then the one after it
     return x && c.research <= t + left * HOUR / 2 && x.cost <= budget(s, t);
   });
-  const trainable = (s, t, left) => ofKind(s, 'ailab').some(c =>
+  const trainable = (s, t, left) => ofKind(s, 'ailab').some(c => !investing(c) &&
     c.model + (c.run ? 1 : 0) < D.ailab.models && (!c.run || M.ailab.endsAt(c) <= t + left * HOUR / 2) && M.ailab.fee(c) <= budget(s, t));
 
   /* ---------- The goals ----------
@@ -151,7 +155,7 @@ const Goals = (() => {
        spare  only used when nothing else of that size is possible */
   const KINDS = {
     earn1:    { size: 'easy',   on: 'earn',    need: earn(G.earnHours.easy) },
-    tax:      { size: 'easy',   on: 'tax',     need: (s, t) => Math.min(3, s.companies.filter(c => c.taxDebt > 0 || E.incomePerHr(c, t) > 0).length) },
+    tax:      { size: 'easy',   on: 'tax',     need: (s, t) => Math.min(3, s.companies.filter(c => !E.managed(c) && (c.taxDebt > 0 || E.incomePerHr(c, t) > 0)).length) },
     share:    { size: 'easy',   on: 'share',   need: (s, t) => (Shares.list.some(x => Shares.maxBuy(s, x.id, t) > 0) ? 1 : 0) },
     upgrade:  { size: 'medium', on: 'upgrade', need: upgrades },
     vehicles: { size: 'medium', on: 'vehicle', need: vehicles },

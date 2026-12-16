@@ -1,7 +1,7 @@
 /* tools/balance.js — prints each business's price, income and payback time
    (how many hours of income it takes to earn back what you put in).
    Run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/balance.js */
-['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/shares.js'].forEach(f=>load(f));
+['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/shares.js','js/managers.js'].forEach(f=>load(f));
 const E=Economy,D=E.D,M=E.mechanics; const f=x=>x>=1e12?(x/1e12).toFixed(2)+'T':x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K';
 // leveled
 for (const ty of ['shop','factory']) for (const v of D.leveled[ty].variants){let inv=v.price,hrs=0;for(let l=1;l<v.maxLevel;l++){inv+=M.leveled.upgradeCost(v,l);hrs+=M.leveled.upgradeSeconds(v,l)/3600;} print(ty,v.id,'price',f(v.price),'inc1',f(v.income1),'payback',(v.price/v.income1).toFixed(1)+'h','| maxed: invest',f(inv),'income',f(v.incomeMax),'timers',hrs.toFixed(1)+'h','ROI',(inv/v.incomeMax).toFixed(1)+'h');}
@@ -75,3 +75,38 @@ for(const who of ['good','advice','stays']){const C=M.chips,tot=[],sw=[];for(con
 for(const tr of [5,10,20,35,50,70,90]){const A=M.ailab,s=E.newGame(0);s.cash=60e9;s.slotsBought=1;const c=E.startCompany(s,'ailab',null,0);A.setTrain(c,tr,0);let t=0,marks=[];
  for(let h=2;h<=720;h+=2){E.advance(s,t=h*E.HOUR);E.payTax(s,c.uid,t);A.startRun(s,c,t);A.build(s,c,t);if([72,168,336,504,720].includes(h))marks.push('day '+h/24+' '+f(c.earned-c.trainSpent-c.invested+50e9)+' (model '+(c.model+1)+')');}
  print('AI lab',tr+'% training | profit so far',marks.join(' | '));}
+
+// managers: profit per hour over 30 days from a company that stays the same size, with the jobs done by a manager, or by
+// hand at every check-in (tax, fees, vehicles and materials taken off). "by hand" leaves out what the player would expand.
+{const MG=Managers,DAY=24*E.HOUR;
+ const setup={
+  taxi(s,c){c.capacity=100;M.fleet.buy(s,c,'corolla',100,0);}, shipping(s,c){c.capacity=100;M.fleet.buy(s,c,D.fleet.shipping.models.slice(-1)[0].id,100,0);},
+  construction(s,c,t){const b=D.construction.buildings[3];D.construction.buildings.forEach(x=>c.built[x.id]=99);M.construction.buildMany(s,c,b.id,5,0);},
+  dealership(s,c){c.bayLevel=2;c.showLevel=2;c.spec='premium';},
+  it(s,c){c.seats=60;for(let i=0;i<60;i++)M.it.interview(s,c,['junior','middle','designer','lead','tester'][i%5],1,0);},
+  oil(s,c){}, airline(s,c){c.licences=['me'];c.planes.S=50;for(const f of M.airline.FLIGHTS)if(f.region==='me')M.airline.launch(s,c,f.id,0);},
+  mining(s,c){while(M.mining.buyCrew(s,c));}, chips(s,c){while(M.chips.buyLine(s,c));}, shop(){}, power(){} };
+ const hand={
+  taxi:(s,c,t)=>M.fleet.replaceAll(s,c,t), shipping:(s,c,t)=>M.fleet.replaceAll(s,c,t),
+  construction(s,c,t){const n=M.construction.readyCount(c);M.construction.sellAll(s,c,t);M.construction.buildMany(s,c,D.construction.buildings[3].id,n,t);},
+  // checks everything, repairs only what pays, and stays 10 minutes a visit: two rounds of the market
+  dealership(s,c,t){const X=M.dealership;const tend=()=>{for(const x of c.cars.filter(y=>y.state==='bay')){X.diagnoseAll(s,c,x.id);const p=D.dealership.parts.map((_,i)=>i).filter(i=>X.worthRepairing(x,i));if(p.length)X.repair(s,c,x.id,p,t);else X.list(s,c,x.id,t);}};tend();X.market(c,t);while(X.buy(s,c,0,t));tend();},
+  it(s,c,t){M.it.repeatAll(c,t);}, oil(s,c,t){M.oil.sign(c,t);}, airline(s,c,t){if(c.serviceDue-t<9*E.HOUR)M.airline.service(s,c,t);},
+  mining(s,c,t){const I=M.mining;c.crews.forEach((w,i)=>{if(!w.mine&&!w.dig&&c.sites.length){const x=c.sites.slice().sort((a,b)=>(b.lo+b.hi)*(b.rlo+b.rhi)-(a.lo+a.hi)*(a.rlo+a.rhi))[0];I.dig(s,c,x.id,i,t);}});if(c.sites.length<=3)I.survey(s,c,'gold',t);},
+  chips(s,c,t){c.lines.forEach((l,i)=>{const b=D.chips.kinds.map(k=>[M.chips.until(c,i,k.id,t),k.id]).sort((x,y)=>y[0]-x[0])[0];if(!l.chip||b[0]>1.1*M.chips.until(c,i,l.chip,t))M.chips.switchTo(c,i,b[1],t);});}, shop(){}, power(){} };
+ const run=(ty,gap)=>{const s=E.newGame(0);s.cash=1e13;s.slotsBought=9;const c=E.startCompany(s,ty,ty==='shop'?'large':null,0);c.seed=5;setup[ty](s,c);
+  if(ty==='it'){for(const p of D.it.projects.slice().reverse())M.it.startMany(s,c,p.id,9,0);}
+  if(!gap){MG.hire(c,0);MG.set(c,{mineral:'gold'});}
+  let start=0;for(let h=1;h<=36*24;h++){E.advance(s,h*E.HOUR);const hour=h%24;
+   if(gap&&(gap===8?[8,14,20,23].includes(hour):h%gap===0)){E.payTax(s,c.uid,h*E.HOUR);hand[ty](s,c,h*E.HOUR);}
+   if(h===6*24)start=s.cash-c.taxDebt;}
+  return (s.cash-c.taxDebt-start)/(30*24);};
+ for(const ty in setup){const m=run(ty,0);print('manager',ty.padEnd(12),'| manager',f(m)+'/h','| by hand 4x a day',f(run(ty,8))+'/h','| once a day',f(run(ty,24))+'/h','| every 3 days',f(run(ty,71))+'/h');}
+}
+// a growing taxi company started with $100K: a manager who expands and buys one model, against a player who puts all the
+// company's cash into +20 places and the same model at every check-in (awake 8:00-23:00, every 3 hours)
+for(const id of ['corolla',D.fleet.taxi.models[4].id]){const out=[];for(const who of ['manager','by hand']){const s=E.newGame(0);s.cash=120e3;const c=E.startCompany(s,'taxi',null,0),F=M.fleet,marks=[];
+ if(who==='manager'){Managers.hire(c,0);Managers.set(c,{expand:true,models:[id]});}
+ for(let h=1;h<=240;h++){E.advance(s,h*E.HOUR);const hour=(h+8)%24;if(who!=='manager'&&hour>=8&&hour%3===2){E.payTax(s,c.uid,h*E.HOUR);F.replaceAll(s,c,h*E.HOUR);F.buy(s,c,id,F.maxBuyable(s,c,id),h*E.HOUR);if(!F.free(c))[2,1,0].some(i=>F.expand(s,c,i,h*E.HOUR));}
+  if([24,72,120,240].includes(h))marks.push('day '+h/24+' '+c.capacity+' places '+f(E.incomePerHr(c,h*E.HOUR))+'/h cash '+f(s.cash));}
+ print('growing taxi',id,who,'|',marks.join(' | '),'| groups of cars',c.batches.length);}}

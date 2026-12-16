@@ -106,7 +106,7 @@
         const x = next(c);
         c.done++;
         c.signing = 0;
-        report.events.push({ uid: c.uid, icon: 'droplet', text: `${c.name}: contract with ${x.customer}`, sub: 'Pays every hour from now on' });
+        report.events.push({ job: 'routine', uid: c.uid, icon: 'droplet', text: `${c.name}: contract with ${x.customer}`, sub: 'Pays every hour from now on' });
       }
     },
     value: c => c.invested,

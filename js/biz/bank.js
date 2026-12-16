@@ -91,7 +91,7 @@
         rebase(c, t);           // with the old size, then grow the vault
         c.level++;
         c.busyUntil = 0;
-        report.events.push({ uid: c.uid, icon: 'bank', text: `${c.name} reached level ${c.level}`, sub: 'The vault is bigger' });
+        report.events.push({ job: 'big', uid: c.uid, icon: 'bank', text: `${c.name} reached level ${c.level}`, sub: 'The vault is bigger' });
       }
     },
     value: c => c.invested,
