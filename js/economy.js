@@ -51,6 +51,12 @@ const Economy = (() => {
   function registerPortfolio(rules) { portfolios.push(rules); }
   const portfolioIncome = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t), 0);
 
+  // The net worth chart and company history (js/story.js) plug in here.
+  // note() tells it that something worth remembering happened.
+  let story = null;
+  const registerStory = rules => { story = rules; };
+  const note = (s, at, entry) => { if (story) story.log(s, at, entry); };
+
   const type = id => TYPES[id];
   const mech = c => mechanics[TYPES[c.type].mechanic];
 
@@ -82,6 +88,8 @@ const Economy = (() => {
       props: [],            // properties you own (see realestate.js)
       propsSpent: 0,        // money put into property (buying + improving)
       rentEarned: 0,        // all rent ever collected
+      // Net worth chart and company history (see story.js).
+      story: { past: [], pts: [[now, D.startingCash]], log: [], best: null },
       settings: { theme: 'graphite', numFmt: 'short' },
     };
   }
@@ -121,7 +129,8 @@ const Economy = (() => {
     return 'ok';
   }
 
-  function startCompany(s, typeId, variantId, now) {
+  // quiet = don't put it in the company history (a merger logs itself).
+  function startCompany(s, typeId, variantId, now, quiet) {
     if (canStart(s, typeId, variantId) !== 'ok') return null;
     const made = mechanics[TYPES[typeId].mechanic].create(typeId, variantId, now);
     const n = s.letters[made.baseName] || 0;
@@ -139,6 +148,7 @@ const Economy = (() => {
     };
     s.cash -= made.price;
     s.companies.push(c);
+    if (!quiet) note(s, now, { k: 'open', name: c.name, type: c.type });
     return c;
   }
 
@@ -151,8 +161,10 @@ const Economy = (() => {
     const i = s.companies.findIndex(c => c.uid === uid);
     if (i < 0) return false;
     const c = s.companies[i];
-    s.cash += closeValue(s, c, now);
+    const got = closeValue(s, c, now);
+    s.cash += got;
     s.companies.splice(i, 1);
+    note(s, now, { k: 'close', name: c.name, type: c.type, got });
     return true;
   }
 
@@ -258,6 +270,27 @@ const Economy = (() => {
     return true;
   }
 
+  // What a company earns from t0 to t1, boosts included. Only right while
+  // nothing changes in between, i.e. within one stretch of advance().
+  // Most businesses earn a steady amount per hour. A Bank's income grows
+  // while its vault fills, so it works out the exact total.
+  function earnedBetween(s, c, t0, t1) {
+    if (isFrozen(c, t0)) return 0;
+    const m = mech(c);
+    const base = m.incomeBetween ? m.incomeBetween(c, t0, t1) : m.incomePerHr(c, t0) * ((t1 - t0) / HOUR);
+    return base * (1 + boostFor(s, c, t0));
+  }
+
+  /* Your net worth at a moment q inside the stretch that starts at t0,
+     WITHOUT moving the game there. The net worth chart uses it to read a
+     value every hour. (Stopping the clock every hour instead would cut
+     income into shorter pieces and change some tax bills.) */
+  function worthDuring(s, t0, q, costs) {
+    let gain = (portfolioIncome(s, t0) - costs) * ((q - t0) / HOUR);
+    for (const c of s.companies) gain += earnedBetween(s, c, t0, q);
+    return netWorth(s, q) - s.cash + Math.max(0, s.cash + gain);
+  }
+
   /* ---------- Time passing ------------------------------------------- */
 
   /* Moves the game forward to `now`. Things can happen in the middle of
@@ -298,17 +331,18 @@ const Economy = (() => {
         if (broke > t && broke < next) next = broke;
       }
 
+      // Net worth chart: one point for every whole hour in this stretch.
+      if (story) for (let q = story.nextAt(t); q <= next; q += HOUR) story.point(s, q, worthDuring(s, t, q, costs));
+
       // 2. Pay income for the stretch t → next.
       const hours = (next - t) / HOUR;
       for (const c of s.companies) {
-        if (isFrozen(c, t)) continue;
-        const m = mech(c), perHr = m.incomePerHr(c, t);
-        // Most businesses earn a steady amount per hour. A Bank's income
-        // grows while its vault fills, so it works out the exact total.
-        const base = m.incomeBetween ? m.incomeBetween(c, t, next) : perHr * hours;
-        const amount = base * (1 + boostFor(s, c, t));
+        const amount = earnedBetween(s, c, t, next);
         if (amount <= 0) continue;
-        credit(s, c, amount, taxRate(perHr), t, report);
+        const m = mech(c);
+        // Car maker: add up what each car has sold (for the history).
+        if (m.countSales && story) m.countSales(c, t, next, 1 + boostFor(s, c, t), car => story.carSales(s, car));
+        credit(s, c, amount, taxRate(m.incomePerHr(c, t)), t, report);
       }
       // Rent (and later dividends) for the same stretch. No tax bill.
       for (const p of portfolios) {
@@ -375,6 +409,7 @@ const Economy = (() => {
     for (const b of s.boosts || []) b.endsAt = back(b.endsAt);
     for (const x of s.items || []) x.at = back(x.at);
     for (const p of portfolios) p.shift(s, back);
+    if (story) story.shift(s, back);
   }
 
   /* ---------- Stars: boosts, "finish now", milestones ----------------- */
@@ -449,6 +484,7 @@ const Economy = (() => {
           s.milestones[key] = t;
           s.stars += stars;
           s.starsEarned += stars;
+          if (m.id === 'networth') note(s, t, { k: 'worth', goal });
           fresh.push({ m, goal, stars });
         }
       });
@@ -485,7 +521,8 @@ const Economy = (() => {
       billion:  () => nw >= 1e9,
       trillion: () => nw >= 1e12,
       fleet50:  () => vehicles >= 50,
-      maxed:    () => s.companies.some(c => c.level && mechanics.leveled.isMaxed(c)),
+      // Shops and factories only: banks have levels too, but no variants.
+      maxed:    () => s.companies.some(c => c.variant && mechanics.leveled.isMaxed(c)),
       taxes:    () => s.taxPayments >= 10,
       slots10:  () => s.companies.length >= 10,
       merger:   () => (s.mergersDone || 0) >= 1,
@@ -500,6 +537,7 @@ const Economy = (() => {
     for (const b of D.badges) {
       if (!s.badges[b.id] && tests[b.id] && tests[b.id]()) {
         s.badges[b.id] = t;
+        note(s, t, { k: 'badge', id: b.id });
         fresh.push(b);
       }
     }
@@ -507,7 +545,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, portfolioIncome, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, note, portfolioIncome, type,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,

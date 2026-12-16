@@ -6,7 +6,8 @@ in plain language and keep the code commented in the same "learning mode" style.
 
 **The plan for v2 is `docs/SPEC.md`** (Tushar's decisions; don't change them
 without asking) and `docs/MOCKUPS.md` (what each screenshot in
-`Reference Images/` shows). The original v1 code is kept in `archive/v1/`.
+`Reference Images/` shows). **Starting a new session? Read `docs/HANDOVER.md` first**:
+where we are, how Tushar likes to work, and what's next. The original v1 code is kept in `archive/v1/`.
 
 ## Where v2 stands (Dec 2026)
 SPEC.md build order, steps 1–10 are done, plus Real estate (Shares still to come):
@@ -88,7 +89,17 @@ businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order 
       - Swiping: end of ui.js. Listeners sit on the touched element because a redraw in
         mid-swipe removes it from the page. Swiping lands on a tab's main page; tapping
         a tab still returns to where you were in it.
-      Next: batch 2 of SPEC.md → "Build order" (agree the details with Tushar first).
+- [x] Batch 2, your story (17 Dec 2026): js/story.js (rules) + js/screens/story.js
+      (chart, history page). Saved in `s.story` `{past, pts, log, best}`.
+      - Points: `advance` reads the net worth at every whole hour inside a stretch with
+        `worthDuring`, without stopping there, so income and tax are exactly as before.
+      - Log something with `Economy.note(s, at, {k, …})`. **A new kind needs a line in
+        `ROWS` and in `FILTERS`** (screens/story.js). New mergers are logged already.
+      - Older saves: `Save.migrate` calls `Story.begin` once, when there's no `s.story`.
+      - `countSales` (carmaker) adds up `car.sales` for the best-selling car.
+      - Anything that uses sideways drags itself must be listed in ui.js `usesSideways`.
+      - Also fixed: `checkBadges` crashed if you owned a Bank without the "maxed" badge.
+      Next: batch 3, Shares; see docs/HANDOVER.md.
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:

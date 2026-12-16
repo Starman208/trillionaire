@@ -41,16 +41,19 @@ const Items = (() => {
     s.cash -= p;
     s.items.push(x);
     s.itemsSpent = (s.itemsSpent || 0) + p;
+    // Cars are small change; the rest goes in the company history.
+    if (catId !== 'car') E.note(s, now, { k: 'item', cat: catId, id, price: p });
     return x;
   }
 
   const sellPrice = x => x.price * I.sellBack;
-  function sell(s, n) {
+  function sell(s, n, now = s.lastTick) {
     const i = s.items.findIndex(x => x.n === n);
     if (i < 0) return 0;
-    const got = sellPrice(s.items[i]);
+    const x = s.items[i], got = sellPrice(x);
     s.cash += got;
     s.items.splice(i, 1);
+    if (x.cat !== 'car') E.note(s, now, { k: 'unitem', cat: x.cat, id: x.id, got });
     return got;
   }
 

@@ -1,0 +1,268 @@
+/* =====================================================================
+   screens/story.js — NET WORTH CHART AND COMPANY HISTORY
+   ---------------------------------------------------------------------
+   Chart.card(s,t)   the small chart on the Profile page
+   networth          the full-size chart (tap the small one)
+   history           everything that happened, newest first
+
+   How the chart is drawn: an SVG picture that is 100 × 100 units, which
+   the browser stretches to fit. So x = 0…100 is the time range and
+   y = 0…100 is top to bottom. The words around it are normal HTML laid
+   on top, because stretched text would look squashed.
+
+   Sliding a finger along the line only changes the text above it and
+   moves a marker. It never calls UI.render(), which would rebuild the
+   chart under your finger.
+   The points themselves come from js/story.js.
+   ===================================================================== */
+
+const Chart = (() => {
+  const E = Economy, HOUR = E.HOUR, DAY = 24 * HOUR;
+
+  const RANGES = [
+    { id: 'day',   name: '24h', label: 'last 24 hours', ms: DAY },
+    { id: 'week',  name: '7d',  label: 'last 7 days',   ms: 7 * DAY },
+    { id: 'month', name: '30d', label: 'last 30 days',  ms: 30 * DAY },
+    { id: 'all',   name: 'All', label: 'since you started', ms: Infinity },
+  ];
+  let range = RANGES[0];        // shared by the small and the big chart
+  const setRange = id => { range = RANGES.find(r => r.id === id) || range; };
+
+  /* ---------- Dates ---------- */
+  const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+  /* ---------- What to draw ---------- */
+
+  // Everything about the chosen range at this moment.
+  function view(s, t) {
+    const list = Story.series(s, t), real = Story.realFrom(s);
+    const from = Math.max(list[0][0], t - range.ms), to = Math.max(t, from + 1);
+    const at = x => Story.worthAt(s, list, x);
+    // The line starts exactly at the left edge, then visits every point.
+    let pts = [[from, at(from)], ...list.filter(([x]) => x > from)];
+    // A brand-new game has one point: draw it as a flat line.
+    if (pts.length === 1) pts.push([to, pts[0][1]]);
+    // Guessed growth is a curve: add in-between points so it looks like one.
+    if (from < real) {
+      const end = Math.min(real, to);
+      for (let i = 1; i < 60; i++) { const x = from + (end - from) * i / 60; pts.push([x, at(x)]); }
+      pts.sort((a, b) => a[0] - b[0]);
+    }
+    // rough = the starting amount is a guess (the $10K start itself isn't).
+    return { pts, at, from, to, real, rough: from < real && from > list[0][0], log: range.id === 'all' };
+  }
+
+  // Tidy steps for the gridlines: 1, 2 or 5 followed by zeros.
+  function niceStep(span) {
+    const mag = Math.pow(10, Math.floor(Math.log10(span / 4)));
+    return [1, 2, 5, 10].map(k => k * mag).find(x => span / x <= 5);
+  }
+  // Gridline text: "$4.122B" when the lines are close together.
+  function gridText(v, step) {
+    if (v <= 0) return '$0';
+    const k = Math.pow(1000, Math.max(0, Math.floor(Math.log10(v) / 3 + 1e-9)));
+    const digits = step ? Math.max(0, Math.ceil(-Math.log10(step / k) - 1e-9)) : 0;
+    return '$' + (v / k).toFixed(digits) + Fmt.short(k).replace('1', '');
+  }
+
+  /* The up/down scale. Normally evenly spaced. "All" uses a "log" scale:
+     each gridline is 10× the one below, so $10K and $10B both show.
+     y(w) gives 0 (top) … 100 (bottom). */
+  function scale(v) {
+    const ws = v.pts.map(p => p[1]), lo = Math.min(...ws), hi = Math.max(...ws);
+    if (v.log) {
+      const L = w => Math.log10(Math.max(1, w));
+      const a = Math.floor(L(lo)), b = Math.max(a + 1, Math.ceil(L(hi)));
+      const grid = [];
+      for (let k = a; k <= b; k++) grid.push([Math.pow(10, k)]);
+      return { y: w => (b - L(w)) / (b - a) * 100, grid };
+    }
+    const pad = (hi - lo) * 0.08 || Math.max(1, hi * 0.05);
+    const a = Math.max(0, lo - pad), b = hi + pad, step = niceStep(b - a), grid = [];
+    for (let g = Math.ceil(a / step) * step; g <= b; g += step) grid.push([g, step]);
+    return { y: w => (b - w) / (b - a) * 100, grid };
+  }
+
+  function draw(s, t, big) {
+    const v = view(s, t), { y, grid } = scale(v);
+    const x = at => (at - v.from) / (v.to - v.from) * 100;
+    const line = pts => pts.map(([at, w], i) => `${i ? 'L' : 'M'}${x(at).toFixed(2)} ${y(w).toFixed(2)}`).join('');
+    const guess = v.pts.filter(p => p[0] <= v.real), known = v.pts.filter(p => p[0] >= v.real);
+    const when = at => (v.to - v.from <= 2 * DAY ? clock(at) : day(at));
+    return `<div class="chart ${big ? 'big' : ''}" role="img" aria-label="Net worth, ${range.label}" ${big ? '' : 'data-act="open" data-to="networth"'}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          ${big ? grid.map(([g]) => `<path class="grid" d="M0 ${y(g).toFixed(2)}H100"/>`).join('') : ''}
+          <path class="fill" d="${line(v.pts)}L100 100L0 100Z"/>
+          ${guess.length > 1 ? `<path class="line guess" d="${line(guess)}"/>` : ''}
+          ${known.length > 1 ? `<path class="line" d="${line(known)}"/>` : ''}
+        </svg>
+        ${big ? grid.map(([g, step]) => `<span class="y" style="top:${y(g).toFixed(2)}%">${gridText(g, step)}</span>`).join('') : ''}
+        <i class="cursor" hidden><b></b></i>
+      </div>
+      <div class="chart-x"><span>${when(v.from)}</span>${big ? `<span>${when((v.from + v.to) / 2)}</span>` : ''}<span>Now</span></div>`;
+  }
+
+  /* ---------- The text above the chart ---------- */
+
+  // "+$1.2M (+12%)" over the chosen range.
+  function gain(s, t) {
+    const v = view(s, t), a = v.pts[0][1], b = E.netWorth(s, t), d = b - a;
+    const sign = d < 0 ? '−' : '+', pc = a > 0 ? Math.abs(d) / a * 100 : 0;
+    const pct = pc < 100 ? pc.toFixed(1) : Fmt.short(pc);
+    return { up: d >= 0, text: `${v.rough ? 'About ' : ''}${sign}${Fmt.money(Math.abs(d))}${a > 0 ? ` (${sign}${pct}%)` : ''}` };
+  }
+  const label = s => (range.ms !== Infinity && UI.now() - s.createdAt < range.ms ? 'since you started' : range.label);
+
+  // Gain line + chart + range buttons. While a finger is on the chart,
+  // .chart-read (worth and time under the finger) replaces .chart-gain.
+  function block(s, t, big) {
+    const g = gain(s, t);
+    return `<div class="chart-box">
+      <div class="chart-gain"><b class="${g.up ? 'green' : 'red'}" data-live="ch:gain">${g.text}</b> <span class="muted">${label(s)}</span></div>
+      <div class="chart-read" hidden><b></b> <span class="muted"></span></div>
+      ${draw(s, t, big)}
+      <div class="chart-tabs">${RANGES.map(r => `<button class="${r === range ? 'on' : ''}" data-act="range" data-arg="${r.id}">${r.name}</button>`).join('')}</div>
+    </div>`;
+  }
+  const live = (s, t) => ({ 'ch:gain': gain(s, t).text });
+
+  /* ---------- Sliding a finger along the line ---------- */
+  // CSS (touch-action: pan-y) leaves up/down scrolling to the browser and
+  // gives sideways movement to us. If the page starts scrolling instead,
+  // we get a "pointercancel".
+  let drag = null, moved = false;
+
+  function show(clientX) {
+    const r = drag.el.getBoundingClientRect(), f = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    const { v, y } = drag, at = v.from + (v.to - v.from) * f, w = v.at(at), box = drag.el.parentElement;
+    const cur = drag.el.querySelector('.cursor'), read = box.querySelector('.chart-read');
+    cur.hidden = false;
+    cur.style.left = f * 100 + '%';
+    cur.firstChild.style.top = y(w) + '%';
+    read.hidden = false;
+    box.querySelector('.chart-gain').hidden = true;
+    read.firstElementChild.textContent = (at < v.real && (f > 0 || v.rough) ? 'About ' : '') + Fmt.money(w);
+    read.lastElementChild.textContent = `${day(at)}, ${clock(at)}`;
+  }
+  function stop() {
+    if (!drag) return;
+    const box = drag.el.parentElement;
+    drag = null;
+    if (!box) return;                      // the screen was redrawn meanwhile
+    box.querySelector('.cursor').hidden = true;
+    box.querySelector('.chart-read').hidden = true;
+    box.querySelector('.chart-gain').hidden = false;
+  }
+  document.addEventListener('pointerdown', e => {
+    moved = false;
+    const el = e.target.closest('.chart');
+    if (!el || !e.isPrimary) return;
+    const v = view(UI.state(), UI.now());
+    drag = { el, x: e.clientX, v, y: scale(v).y };
+    if (el.classList.contains('big')) show(e.clientX);      // the small one waits: it may be a tap
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || !e.isPrimary) return;
+    if (Math.abs(e.clientX - drag.x) > 6) moved = true;
+    if (moved) show(e.clientX);
+  });
+  document.addEventListener('pointerup', stop);
+  document.addEventListener('pointercancel', stop);
+  // Letting go after a slide isn't a tap: don't open the big chart.
+  window.addEventListener('click', e => {
+    if (moved && e.target.closest('.chart')) e.stopPropagation();
+    moved = false;
+  }, true);
+
+  return { block, live, setRange, view, clock, day };
+})();
+
+(() => {
+  const E = Economy, D = E.D;
+
+  /* ---------- Full-size chart ---------- */
+  UI.screen('networth', {
+    title: 'Net worth',
+    render(p, s, t) {
+      const v = Chart.view(s, t), ws = v.pts.map(x => x[1]);
+      return `<div class="card">
+          <div class="big-money" data-live="p:nw">${Fmt.money(E.netWorth(s, t))}</div>
+          ${Chart.block(s, t, true)}
+        </div>
+        <div class="card tight">
+          ${View.kv('At the start', (v.rough ? 'About ' : '') + Fmt.money(ws[0]))}
+          ${View.kv('Highest', Fmt.money(Math.max(...ws)))}
+          ${View.kv('Lowest', Fmt.money(Math.min(...ws)))}
+        </div>
+        <p class="hint">Slide your finger along the line to see any moment.${v.log ? ' Here each gridline is 10 times the one below, so small beginnings still show.' : ''}</p>
+        ${v.from < v.real ? `<p class="hint">The dotted part is a guess. The chart began on ${Chart.day(v.real)}; before that, the game only noted when you reached big amounts.</p>` : ''}`;
+    },
+    live: (p, s, t) => ({ 'p:nw': Fmt.money(E.netWorth(s, t)), ...Chart.live(s, t) }),
+    actions: { range: id => Chart.setRange(id) },
+  });
+
+  /* ---------- Company history ---------- */
+  const FILTERS = [
+    { id: 'all',    name: 'All' },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best'] },
+    { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
+    { id: 'things', name: 'Property & items', kinds: ['prop', 'unprop', 'item', 'unitem'] },
+  ];
+  // $1 million, $100 billion… (goals are round numbers)
+  const words = n => {
+    const [k, w] = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']].find(([x]) => n >= x) || [1, ''];
+    return `$${n / k} ${w}`;
+  };
+  const buyers = id => 'For ' + E.mechanics.carmaker.group(id).name.toLowerCase();
+
+  // One log entry → { icon, color, title, sub, right }
+  const ROWS = {
+    open:  x => ({ icon: E.type(x.type).icon, color: E.type(x.type).accent, title: `Opened ${x.name}` }),
+    close: x => ({ icon: 'trash', color: 'var(--red)', title: `Closed ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
+    merge: x => ({ icon: 'merge', color: E.type(x.type).accent, title: `Merged into ${x.name}`, sub: 'Used up ' + x.from.join(', ') }),
+    car:   x => ({ icon: 'car', color: E.type('carmaker').accent, title: `First car designed: ${x.name}`, sub: buyers(x.group) }),
+    best:  x => ({ icon: 'trophy', color: 'var(--amber)', title: `Best-selling car: ${x.name}`, sub: buyers(x.group), right: Fmt.money(x.sales, true) }),
+    worth: x => {
+      const b = D.badges.find(y => Story.WORTH_BADGES[y.id] === x.goal);
+      return { icon: 'trending-up', color: 'var(--green)', title: `Net worth passed ${words(x.goal)}`, sub: b ? `Badge: ${b.name}` : '' };
+    },
+    badge: x => { const b = D.badges.find(y => y.id === x.id); return { icon: b.icon, color: 'var(--amber)', title: `Badge: ${b.name}`, sub: b.desc }; },
+    prop:   x => { const m = RealEstate.model(x.id), c = RealEstate.catOf(x.id); return { icon: c.icon, color: c.color, title: `Bought ${m.name}`, sub: m.where, right: Fmt.money(x.price, true) }; },
+    unprop: x => { const m = RealEstate.model(x.id), c = RealEstate.catOf(x.id); return { icon: c.icon, color: c.color, title: `Sold ${m.name}`, sub: m.where, right: '+' + Fmt.money(x.got, true) }; },
+    item:   x => { const m = Items.model(x.cat, x.id), c = Items.cat(x.cat); return { icon: c.icon, color: c.color, title: `Bought ${m.name}`, sub: m.by, right: Fmt.money(x.price, true) }; },
+    unitem: x => { const m = Items.model(x.cat, x.id), c = Items.cat(x.cat); return { icon: c.icon, color: c.color, title: `Sold ${m.name}`, sub: m.by, right: '+' + Fmt.money(x.got, true) }; },
+  };
+
+  // "Today", "Yesterday" or "Wed 16 Dec 2026"
+  function dayName(at, t) {
+    const key = x => new Date(x).toDateString(), y = new Date(t);
+    y.setDate(y.getDate() - 1);
+    if (key(at) === key(t)) return 'Today';
+    if (key(at) === y.toDateString()) return 'Yesterday';
+    return new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  UI.screen('history', {
+    title: 'History',          // short, so it fits beside the cash counter
+    render(p, s, t) {
+      const f = FILTERS.find(x => x.id === p.filter) || FILTERS[0], st = s.story;
+      const list = [...st.log, ...(st.best ? [{ k: 'best', ...st.best }] : [])]
+        .filter(x => !f.kinds || f.kinds.includes(x.k)).sort((a, b) => a.at - b.at).reverse();
+      let html = '', last = '';
+      for (const x of list) {
+        const d = dayName(x.at, t), r = ROWS[x.k](x);
+        if (d !== last) { html += (last ? '</div>' : '') + View.section(d) + '<div class="list">'; last = d; }
+        html += `<div class="item story">
+          <div class="badge-ic" style="--c:${r.color}">${Icon(r.icon, 20)}</div>
+          <div class="grow"><div class="name">${r.title}</div>${r.sub ? `<div class="sub">${r.sub}</div>` : ''}</div>
+          <div class="right">${r.right || ''}<div class="sub">${Chart.clock(x.at)}</div></div></div>`;
+      }
+      if (last) html += '</div>';
+      return `<div class="seg">${FILTERS.map(x => `<button class="${x === f ? 'on' : ''}" data-act="filter" data-arg="${x.id}">${x.name}</button>`).join('')}</div>
+        ${html || `<div class="card empty">${Icon('clock', 34)}<div>Nothing here yet.</div></div>`}
+        ${st.past.length ? `<p class="hint">Your history began on ${Chart.day(Story.realFrom(s))}. Anything closed, sold or merged away before that had no saved date, so it isn't shown.</p>` : ''}`;
+    },
+    actions: { filter: (id, el, p) => { p.filter = id; } },
+  });
+})();

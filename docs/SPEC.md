@@ -182,9 +182,9 @@ Done: Level skip, Ride-hailing app, Car maker (all 16 Dec 2026).
   - [x] Repeat IT projects with the same employees
   - [x] To-do list on the Business tab
   - [x] Replace all worn-out vehicles across every fleet
-- [ ] 2. Your story
-  - [ ] Net worth chart (it can only show data from the day it's added)
-  - [ ] Company history
+- [x] 2. Your story (17 Dec 2026)
+  - [x] Net worth chart (it can only show data from the day it's added)
+  - [x] Company history
 - [ ] 3. Shares (Investing tab); then Holding needs a $40B portfolio instead of a $2T fortune
 - [ ] 4. Daily goals
 - [ ] 5. Mining (also add it to Car maker), Power company
@@ -227,3 +227,32 @@ Long-term:
 
 To explore later, not agreed: start again with a permanent income boost once everything is
 built (after Mars colony).
+
+### Batch 2 details (built 17 Dec 2026, agreed with Tushar)
+**Net worth chart**
+- At the top of Profile, under the net worth. Tap it for a full-size version.
+- Ranges: 24 hours, 7 days, 30 days, All. Each shows the gain in dollars and percent.
+- Slide a finger along the line to read the net worth at any moment; that drag never
+  changes tabs.
+- The All view uses a scale where each gridline is 10 times the one below.
+- Time away is worked out hour by hour, so there are no gaps.
+- Before the update: start of the game + the net worth milestones, drawn as a dotted line
+  because the path between them is a guess.
+- Points kept: hourly for 7 days, every 6 hours for 90 days, then one a day.
+
+**Company history**
+- A "Company history" page in Profile, newest first, grouped by day.
+- In it: companies opened and closed; mergers, with the companies used; net worth milestones
+  and badges; property bought or sold; big items (jets, yachts, homes, paintings); the first
+  car designed and the best-selling one.
+- Left out: everyday things (taxes, upgrades, projects, replaced vehicles).
+- Filters: All, Companies, Milestones, Property & items.
+- Before the update: badges, milestones, and the companies, mergers, property and items
+  still owned. Anything closed, sold or used up has no saved date, so it can't be shown.
+- Keeps the latest 500 entries, and never drops mergers or milestones.
+
+Neither changes income or balance. Developer mode has its own separate chart and history.
+
+As built: the "Rich", "Billionaire" and "Trillionaire" badges share one line with the
+matching net worth milestone. The best-selling car is the one that has really sold the most
+(boosts and shared buyers included); cars already on sale at the update count from then on.

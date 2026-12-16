@@ -57,6 +57,7 @@ const RealEstate = (() => {
     s.cash -= price;
     s.props.push(x);
     s.propsSpent = (s.propsSpent || 0) + price;
+    E.note(s, now, { k: 'prop', id: propId, price });
     return x;
   }
 
@@ -102,12 +103,13 @@ const RealEstate = (() => {
 
   const marketValue = x => x.spent;
   const sellPrice = x => x.spent * (1 - R.salesTax);
-  function sell(s, propId) {
+  function sell(s, propId, now = s.lastTick) {
     const i = (s.props || []).findIndex(x => x.id === propId);
     if (i < 0) return 0;
     const got = sellPrice(s.props[i]);
     s.cash += got;
     s.props.splice(i, 1);
+    E.note(s, now, { k: 'unprop', id: propId, got });
     return got;
   }
   const value = s => (s.props || []).reduce((a, x) => a + marketValue(x), 0);

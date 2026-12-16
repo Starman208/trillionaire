@@ -12,7 +12,7 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/todo.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/story.js', 'js/todo.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
@@ -21,7 +21,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
-  global.RealEstate = require('../js/realestate.js'); global.Todo = require('../js/todo.js');
+  global.RealEstate = require('../js/realestate.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js');
 }
 const say = typeof print !== 'undefined' ? print : console.log;
 const E = Economy, H = E.HOUR, D = E.D;
@@ -731,6 +731,93 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
 
   // Every improvement pays back faster than the property itself.
   check('improvements pay back faster than buying', D.realEstate.cats.every(c => c.ups.every(u => u.cost / u.add < 1)));
+})();
+
+/* ---- Badges work when you own a bank (it has levels but no variants) ---- */
+(() => {
+  const g = E.newGame(0); g.cash = 1e9; g.slotsBought = 3;
+  E.startCompany(g, 'bank', null, 0);
+  check('owning a bank doesn\'t break badges', E.checkBadges(g, 1).some(b => b.id === 'million') && !g.badges.maxed);
+  E.startCompany(g, 'shop', 'local', 0).level = 10;
+  check('a maxed shop still earns its badge', E.checkBadges(g, 2).some(b => b.id === 'maxed'));
+})();
+
+/* ---- Net worth chart and company history ---- */
+(() => {
+  const DAY = 24 * H, T0 = 1e12 + 12345, copy = o => JSON.parse(JSON.stringify(o));
+  const g = E.newGame(T0); g.cash = 1e12; g.slotsBought = 10; g.story.pts[0][1] = 1e12; let t = T0;
+  const shop = E.startCompany(g, 'shop', 'local', t), bank = E.startCompany(g, 'bank', null, t);
+  E.mechanics.bank.upgrade(g, bank, t);
+
+  // One exact point per hour while away, the same as playing along.
+  const one = copy(g), many = copy(g);
+  E.advance(one, t + 100 * H);
+  for (let k = 1; k <= 1000; k++) E.advance(many, t + k * H / 10);
+  const a = one.story.pts, b = many.story.pts;
+  check('a point for every hour away', a.length === 101 && a.slice(1).every(([x], i) => x % H === 0 && (i === 0 || x - a[i][0] === H)));
+  check('points are the same away or playing', a.length === b.length && a.every(([x, w], i) => x === b[i][0] && Math.abs(w / b[i][1] - 1) < 1e-9));
+  const half = copy(g); E.advance(half, a[40][0]);
+  check('a point = the real net worth at that hour', Math.abs(a[40][1] - E.netWorth(half, a[40][0])) < 1);
+
+  // Thinning: hourly 7 days, 6-hourly 90 days, then daily.
+  E.advance(one, t + 200 * DAY);
+  const p = one.story.pts, now = t + 200 * DAY, gaps = (from, to) => p.filter(([x]) => now - x > from * DAY && now - x < to * DAY).map(([x], i, l) => (i ? x - l[i - 1][0] : 0)).slice(1);
+  check('old points are thinned out', gaps(0, 6.9).every(d => d === H) && gaps(7.5, 89).every(d => d === 6 * H) && gaps(91, 199).every(d => d === DAY) && p[0][0] === T0);
+  check('200 days fit in under 700 points', p.length < 700);
+
+  // Reading between points.
+  const list = Story.series(one, now + H);
+  check('worth between two points is read off the line', near(Story.worthAt(one, [[T0, 100], [T0 + H, 200]], T0 + H / 4), 125) && list[list.length - 1][0] === now + H);
+
+  // The log.
+  const last = s => s.story.log[s.story.log.length - 1];
+  check('opening companies is logged', g.story.log.length === 2 && g.story.log[0].k === 'open' && g.story.log[0].name === shop.name);
+  E.closeCompany(g, shop.uid, t += H);
+  check('closing is logged with the money back', last(g).k === 'close' && last(g).at === t && last(g).got > 0);
+  RealEstate.buy(g, 'barbican', t); RealEstate.sell(g, 'barbican', t + 1);
+  Items.buy(g, 'car', 'supra', {}, t + 2); Items.sell(g, Items.buy(g, 'art', 'starry', {}, t + 3).n, t + 4);
+  check('property and big items are logged, cars are not', g.story.log.slice(3).map(x => x.k).join() === 'prop,unprop,item,unitem');
+  E.advance(g, t += 1000);
+  const fac = E.startCompany(g, 'factory', 'large', t), deal = E.startCompany(g, 'dealership', null, t), ship = E.startCompany(g, 'shipping', null, t);
+  fac.level = 40; deal.sold = 50; ship.capacity = 70; F.buy(g, ship, 'cascadia', 50, t); F.buy(g, ship, 'elf', 20, t);
+  const n = g.story.log.length, c = Mergers.merge(g, 'carmaker', t);
+  check('a merger is logged once, with what it used up', g.story.log.length === n + 1 && last(g).k === 'merge' && last(g).from.length === 3);
+
+  // Cars: the first design, and the best seller.
+  const CM = E.mechanics.carmaker;
+  const mk = (line, grp) => { const w = CM.wants(c, grp, t); CM.develop(g, c, line, { name: grp, group: grp, body: w.body, engine: w.engine, price: 'fair' }, t); };
+  g.cash = 1e12; E.advance(g, t); mk(0, 'students'); mk(1, 'families');
+  check('only the first design is logged', g.story.log.filter(x => x.k === 'car').length === 1 && last(g).name === 'students');
+  for (let k = 0; k < 12; k++) { E.advance(g, t += DAY); E.payAllTaxes(g, t); }
+  check('best seller = everything that car really sold', g.story.best.name === 'families' && near(g.story.best.sales, 200e6 * 120));
+
+  // Milestones passed while away get the hour they happened.
+  const r = E.newGame(T0); r.cash = 99_000; E.startCompany(r, 'shop', 'local', T0); r.cash = 90_000; r.story.pts[0][1] = 94_899;
+  E.advance(r, T0 + 10 * H); E.checkMilestones(r, T0 + 10 * H);
+  const w = last(r);
+  check('a milestone passed while away is dated to the hour', w.k === 'worth' && w.goal === 1e5 && w.at < T0 + 2 * H);
+
+  // The log keeps 500 entries and never drops mergers or milestones.
+  for (let k = 0; k < 600; k++) E.note(g, t + k, { k: 'open', name: 'x' + k, type: 'shop' });
+  check('the log stops at 500 and keeps the merger', g.story.log.length === Story.MAX_LOG && g.story.log.some(x => x.k === 'merge') && last(g).name === 'x599');
+
+  // Fast-forward moves every saved time.
+  const before = copy(g.story);
+  E.shiftTime(g, H);
+  check('fast-forward moves the chart and the history', g.story.pts.every((x, i) => x[0] === before.pts[i][0] - H) && g.story.log.every((x, i) => x.at === before.log[i].at - H) && g.story.best.at === before.best.at - H);
+
+  // An older save: filled in from what it remembers.
+  const o = E.newGame(T0); delete o.story; o.cash = 5e9; o.slotsBought = 10; o.lastTick = T0 + 10 * DAY;
+  E.startCompany(o, 'taxi', null, T0 + DAY); E.startCompany(o, 'shop', 'local', T0 + 2 * DAY);
+  o.companies[1].mergedFrom = ['A', 'B'];
+  Items.buy(o, 'car', 'supra', {}, T0); RealEstate.buy(o, 'barbican', T0 + 3 * DAY);
+  o.badges = { first: T0 + DAY, million: T0 + 4 * DAY };
+  // $100K…$1B were all noticed together on day 6, after the $1M badge.
+  for (let i = 0; i < 5; i++) o.milestones['networth:' + i] = T0 + 6 * DAY;
+  o.story = Story.begin(o);
+  check('older save: start, $1M badge, then only the highest shared step', o.story.past.map(x => x[1]).join() === '10000,1000000,1000000000');
+  check('older save: history in time order', o.story.log.map(x => x.k).join() === 'badge,open,merge,prop,worth,worth' || o.story.log.map(x => x.k).join() === 'open,badge,merge,prop,worth,worth');
+  check('older save: guessed growth is steady in percent', near(Story.worthAt(o, Story.series(o, o.lastTick), T0 + 2 * DAY), 1e5) && Story.realFrom(o) === o.lastTick);
 })();
 
 /* ---- Pacing: a simple robot that checks in every 30 min while awake ---- */

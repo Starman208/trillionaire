@@ -16,9 +16,12 @@ const Save = (() => {
 
   // Fill in anything an older v2 save might be missing.
   function migrate(s) {
-    const fresh = Economy.newGame(Date.now());
+    const fresh = Economy.newGame(Date.now()), old = !s.story;
     for (const k in fresh) if (s[k] === undefined) s[k] = fresh[k];
     s.settings = { ...fresh.settings, ...s.settings };
+    // A save from before the net worth chart: fill in what it remembers.
+    // Happens once, because from then on the save has a story.
+    if (old) s.story = Story.begin(s);
     return s;
   }
   const valid = s => s && s.version === 2 && typeof s.cash === 'number' && Array.isArray(s.companies);
@@ -138,6 +141,7 @@ const Main = (() => {
     const s = Economy.newGame(Date.now());
     s.dev = true;
     s.cash = DEV_CASH;
+    s.story.pts[0][1] = DEV_CASH;             // the chart starts there too
     s.stars = Economy.D.stars.devStars;
     s.slotsBought = Economy.D.slotPrices.length;
     if (real) s.settings = { ...real.settings };

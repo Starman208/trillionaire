@@ -8,18 +8,18 @@
    new files instead of using their old copies.
    ===================================================================== */
 
-const CACHE = 'trillionaire-v2-16';
+const CACHE = 'trillionaire-v2-17';
 const PHOTOS = 'trillionaire-photos';   // real photos; kept across versions
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
   'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-  'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/todo.js',
+  'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/story.js', 'js/todo.js',
   'js/icons.js', 'js/format.js', 'js/media.js', 'js/ui.js',
   'js/screens/common.js', 'js/screens/business.js', 'js/screens/leveled.js',
   'js/screens/fleet.js', 'js/screens/construction.js', 'js/screens/dealership.js',
   'js/screens/it.js', 'js/screens/bank.js', 'js/screens/oil.js', 'js/screens/airline.js', 'js/screens/mergers.js', 'js/screens/ridehail.js', 'js/screens/carmaker.js', 'js/screens/items.js', 'js/screens/realestate.js', 'js/screens/stars.js',
-  'js/screens/profile.js', 'js/main.js',
+  'js/screens/story.js', 'js/screens/profile.js', 'js/main.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

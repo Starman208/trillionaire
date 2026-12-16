@@ -76,6 +76,9 @@
   const sharing = (c, car, t) => onSale(c, t).filter(x => x.group === car.group).length;
   const carIncome = (c, car, t) => (endsAt(car) > t ? peak(car) * level(car, t) / sharing(c, car, t) : 0);
 
+  // A car's average income per hour over a stretch (see incomeBetween).
+  const carBetween = (c, car, t0, t1) => peak(car) / sharing(c, car, t0) * (level(car, t0) + level(car, t1)) / 2;
+
   /* ---------- Designing a car ---------- */
 
   const devCost = groupId => group(groupId).market * K.devHours;
@@ -106,6 +109,8 @@
     c.devSpent += cost;
     c.made++;
     c.lines[lineNo].dev = dev;
+    // The company's first design goes in the history.
+    if (c.made === 1) E.note(s, now, { k: 'car', name: dev.name, group: dev.group });
     return dev;
   }
   // "Nova", "Comet"… then "Nova 2" once the list has been used up.
@@ -148,8 +153,16 @@
     // every bend in the line, which keeps this exact.
     incomeBetween(c, t0, t1) {
       let perHr = K.base;
-      for (const car of onSale(c, t0)) perHr += peak(car) / sharing(c, car, t0) * (level(car, t0) + level(car, t1)) / 2;
+      for (const car of onSale(c, t0)) perHr += carBetween(c, car, t0, t1);
       return perHr * (t1 - t0) / HOUR;
+    },
+    // Adds up what each car has sold, then passes the car on. (Cars that
+    // were already on sale before this existed count from then on.)
+    countSales(c, t0, t1, boost, tell) {
+      for (const car of onSale(c, t0)) {
+        car.sales = (car.sales || 0) + carBetween(c, car, t0, t1) * (t1 - t0) / HOUR * boost;
+        tell(car);
+      }
     },
     nextEvent(c, t) {
       let n = Infinity;

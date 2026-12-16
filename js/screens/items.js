@@ -162,7 +162,7 @@
             <button class="btn" data-act="close-sheet">Keep it</button>`,
           actions: {
             sell() {
-              const got = Items.sell(UI.state(), x.n);
+              const got = Items.sell(UI.state(), x.n, UI.now());
               if (got) UI.toast('coins', `Sold ${m.name}`, `+${Fmt.money(got)}`);
             },
           },

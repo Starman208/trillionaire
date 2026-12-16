@@ -260,7 +260,7 @@
           icon: 'coins', color: 'var(--red)', title: `Sell ${m.name}?`,
           body: `Market value ${Fmt.money(RE.marketValue(x))}, minus ${Math.round(R.salesTax * 100)}% sales tax: you get <b>${Fmt.money(RE.sellPrice(x))}</b>. You lose ${Fmt.perHr(RE.rent(x))} of rent.`,
           ok: 'Sell', danger: true,
-          onOk: () => { const got = RE.sell(UI.state(), p.id); if (got) UI.toast('coins', `Sold ${m.name}`, `+${Fmt.money(got)}`); },
+          onOk: () => { const got = RE.sell(UI.state(), p.id, UI.now()); if (got) UI.toast('coins', `Sold ${m.name}`, `+${Fmt.money(got)}`); },
         });
       },
     },

@@ -453,3 +453,28 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 #sheet-root .seg button.paint { width: 34px; height: 34px; padding: 0; border-radius: 50%; background: var(--paint);
   border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
 #sheet-root .seg button.paint.on { box-shadow: 0 0 0 2px var(--accent); }
+
+/* ---------- Net worth chart and company history ---------- */
+.chart-box { margin-top: 12px; }
+.chart-gain, .chart-read { font-size: 14px; font-variant-numeric: tabular-nums; min-height: 20px; }
+/* pan-y: up/down still scrolls the page, sideways is ours */
+.chart { position: relative; height: 110px; margin-top: 10px; touch-action: pan-y; cursor: pointer; }
+.chart.big { height: 270px; margin-right: 52px; }       /* room for the $ labels */
+.chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* non-scaling-stroke: the picture is stretched, the line's thickness isn't */
+.chart path { fill: none; vector-effect: non-scaling-stroke; }
+.chart .line { stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .guess { stroke-dasharray: 1 5; opacity: .8; }
+.chart .fill { fill: var(--accent); opacity: .1; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .y { position: absolute; left: calc(100% + 6px); transform: translateY(-50%); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .cursor { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--muted); pointer-events: none; }
+.chart .cursor b { position: absolute; left: -6px; width: 11px; height: 11px; margin-top: -6px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+.chart-x { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 11px; }
+.chart.big + .chart-x { margin-right: 52px; }
+.chart-tabs { display: flex; gap: 6px; margin-top: 10px; }
+.chart-tabs button { flex: 1; padding: 8px 0; border-radius: 10px; color: var(--muted); font-weight: 600; font-size: 13px; }
+.chart-tabs button.on { background: var(--surface-2); color: var(--text); }
+/* History rows: long names wrap instead of being cut off */
+.item.story .name { white-space: normal; }
+.item.story:active { background: none; }

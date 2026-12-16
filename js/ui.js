@@ -291,7 +291,7 @@ const UI = (() => {
 
   // Does something under the finger need sideways drags for itself?
   function usesSideways(el) {
-    if (el.closest('input, textarea')) return true;
+    if (el.closest('input, textarea, .chart')) return true;   // .chart: you slide along the line
     for (; el && el.id !== 'screen'; el = el.parentElement) {
       if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
     }
@@ -312,7 +312,7 @@ const UI = (() => {
     if (swipe) return swipeStop();                     // a second finger cancels
     if (sheet || e.touches.length !== 1 || !e.target.closest('#screen')) return;
     const { clientX: x, clientY: y } = e.touches[0], deep = stacks[tab].length > 1;
-    if (deep ? x > EDGE || e.target.closest('input') : usesSideways(e.target)) return;
+    if (deep ? x > EDGE || e.target.closest('input, .chart') : usesSideways(e.target)) return;
     swipe = { el: e.target, x, y, dx: 0, at: now(), on: false, back: deep };
     swipe.el.addEventListener('touchmove', swipeMove, { passive: false });
     swipe.el.addEventListener('touchend', swipeEnd);

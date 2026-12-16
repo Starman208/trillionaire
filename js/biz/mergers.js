@@ -128,11 +128,12 @@ const Mergers = (() => {
     // Computers round big sums by tiny fractions of a cent. If that leaves
     // you a hair under the fee, call it exact, so opening can't be refused.
     s.cash = Math.max(s.cash, m.fee);
-    const c = E.startCompany(s, m.type, null, now);
+    const c = E.startCompany(s, m.type, null, now, true);
     if (!c) return null;                      // can't happen: blocker checked the cash
     c.invested += worth;
     c.mergedFrom = used.map(x => x.name);
     s.mergersDone = (s.mergersDone || 0) + 1;
+    E.note(s, now, { k: 'merge', name: c.name, type: c.type, from: c.mergedFrom });
     return c;
   }
 

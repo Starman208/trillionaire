@@ -1,8 +1,8 @@
 /* =====================================================================
    screens/profile.js — PROFILE AND SETTINGS
    ---------------------------------------------------------------------
-   profile     fortune (with a coloured bar per category), taxes card,
-               rich-list rank, statistics, earned by source, badges,
+   profile     fortune (net worth chart, coloured bar per category), taxes
+               card, rich-list rank, company history, statistics, earned by source, badges,
                settings list
    theme       pick a colour theme
    numfmt      pick how money is written ($4.1M / 4,100,199 / 41,00,199)
@@ -88,6 +88,7 @@
       return `<div class="card">
           <div class="big-money" data-live="p:nw">${Fmt.money(nw)}</div>
           <div class="big-label">Fortune</div>
+          ${Chart.block(s, t)}
           <div class="stackbar">${bar}</div>
           <div class="legend">${legend}</div>
         </div>
@@ -105,6 +106,12 @@
             <div class="sub">${rank === 1 ? 'Richer than anyone alive' : `About ${Fmt.count(rank - 1)} people are richer`}</div></div>
           <div class="right" style="font-size:20px;font-weight:700">#${Fmt.count(rank)}</div>
         </div>
+
+        <button class="card item" style="margin-bottom:10px" data-act="open" data-to="history">
+          <div class="badge-ic" style="--c:var(--green)">${Icon('clock')}</div>
+          <div class="grow"><div class="name">Company history</div><div class="sub">Companies, milestones, property and more</div></div>
+          ${Icon('chevron-right', 18)}
+        </button>
 
         ${View.section('Statistics')}
         <div class="card tight">
@@ -143,9 +150,11 @@
       return {
         'p:nw': Fmt.money(E.netWorth(s, t)), 'p:debt': Fmt.money(E.totalTaxDebt(s)),
         'p:due': Fmt.time((due - t) / 1000), 'p:earned': Fmt.money(s.totalEarned), 'p:age': fmtAge(t - s.createdAt),
+        ...Chart.live(s, t),
       };
     },
     actions: {
+      range: id => Chart.setRange(id),
       reset() {
         UI.confirm({
           icon: 'trash', color: 'var(--red)', title: 'Start over?',
