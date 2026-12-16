@@ -86,6 +86,43 @@
     return done;
   }
 
+  /* ---------- Every fleet at once ----------
+     Works out which worn-out vehicles, in all your taxi and shipping
+     companies, your cash can replace. The ones that earn back their
+     price fastest go first; companies stopped by overdue tax go last.
+     If a group is too expensive, part of it is replaced.
+     Returns { jobs: [{ c, b, n, cost }], n, cost } (what you can afford)
+     plus { count, total } (everything that's worn out). */
+  function replacePlan(s, t) {
+    const jobs = [];
+    for (const c of s.companies) {
+      if (E.type(c.type).mechanic !== 'fleet') continue;
+      for (const b of c.batches) if (!isActive(b, t)) jobs.push({ c, b, m: model(c.type, b.model), late: E.isFrozen(c, t) });
+    }
+    jobs.sort((x, y) => x.late - y.late || x.m.price / x.m.incomeHr - y.m.price / y.m.incomeHr);
+    let left = s.cash;
+    const plan = { jobs, n: 0, cost: 0, count: 0, total: 0 };
+    for (const j of jobs) {
+      j.n = Math.min(j.b.n, Math.floor(left / j.m.price));
+      j.cost = j.n * j.m.price;
+      left -= j.cost;
+      plan.n += j.n; plan.cost += j.cost;
+      plan.count += j.b.n; plan.total += j.b.n * j.m.price;
+    }
+    return plan;
+  }
+  function replaceEverywhere(s, t) {
+    const plan = replacePlan(s, t);
+    for (const { c, b, m, n } of plan.jobs) {
+      if (!n) continue;
+      const fresh = { model: b.model, n, boughtAt: t, endsAt: t + lifeHours(c.type, m) * HOUR };
+      if (n === b.n) Object.assign(b, fresh);
+      else { b.n -= n; c.batches.push(fresh); }      // the rest stay worn out
+    }
+    s.cash = Math.max(0, s.cash - plan.cost);
+    return plan;
+  }
+
   // Scrap a worn-out batch (frees its places, no money back).
   function scrap(s, c, index, now) {
     const b = c.batches[index];
@@ -165,6 +202,6 @@
 
     // Extra helpers the screens use:
     cfg, model, lifeHours, lifetimeReturn, isActive, used, free, activeCount, wornCount,
-    health, buy, maxBuyable, replaceCost, replace, replaceAll, scrap, canExpand, expand,
+    health, buy, maxBuyable, replaceCost, replace, replaceAll, replacePlan, replaceEverywhere, scrap, canExpand, expand,
   });
 })();

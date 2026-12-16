@@ -168,15 +168,62 @@ whether Resort group uses up the hotel property or only checks that it is owned.
 - Check-ins about every 8 hours; nobody is punished for sleeping.
 - Each should play differently: no more "start a stage, wait, repeat" programmes like
   Space agency and Holding.
-- Idea, not decided: a small permanent perk per merger (e.g. Car maker makes vehicles 10% cheaper).
+- Each merger gets a small permanent perk (e.g. Car maker makes vehicles 10% cheaper): see
+  "Smaller updates". The perks themselves aren't agreed yet.
 
-### Build order
-Aim for one business or merger per session, and check the balance after each.
-- [x] 1. Level skip (16 Dec 2026)
-- [x] 2. Two parts:
-  - [x] Ride-hailing app (16 Dec 2026)
-  - [x] Car maker (16 Dec 2026)
+### Build order (agreed with Tushar, 16 Dec 2026)
+One batch at a time: agree the details, build, check the balance, then Tushar decides when
+to publish. "Smaller updates" below describes the items that aren't businesses or mergers.
+
+Done: Level skip, Ride-hailing app, Car maker (all 16 Dec 2026).
+
+- [x] 1. Quicker check-ins (17 Dec 2026)
+  - [x] Swipeable menus
+  - [x] Repeat IT projects with the same employees
+  - [x] To-do list on the Business tab
+  - [x] Replace all worn-out vehicles across every fleet
+- [ ] 2. Your story
+  - [ ] Net worth chart (it can only show data from the day it's added)
+  - [ ] Company history
 - [ ] 3. Shares (Investing tab); then Holding needs a $40B portfolio instead of a $2T fortune
-- [ ] 4. Mining (add it to Car maker), Power company, Chip maker, then AI lab
-- [ ] 5. Farm, Food giant, Football club, Telecom, Film studio, Media group
-- [ ] 6. Pharma company, Resort group, Mars colony
+- [ ] 4. Daily goals
+- [ ] 5. Mining (also add it to Car maker), Power company
+- [ ] 6. Merger perks for every merger so far; later mergers get theirs as they're built
+- [ ] 7. Chip maker, AI lab
+- [ ] 8. Managers
+- [ ] 9. Farm, Food giant
+- [ ] 10. World events
+- [ ] 11. Football club, Telecom
+- [ ] 12. Film studio, Media group
+- [ ] 13. Pharma company, Resort group
+- [ ] 14. Mars colony
+
+### Smaller updates (asked for by Tushar, 16 Dec 2026)
+What each one is. Tick them off in the build order above, not here.
+- Swipe left and right to move between the 4 bottom tabs, on each tab's main page. Deeper
+  in, swipe right from the left edge to go back. Sliders and rows that scroll sideways
+  keep their own drags.
+- IT company: repeat an old project with the same employees. "Recent projects" lists
+  finished ones with a Repeat button, and "Repeat all" restarts every one whose whole team
+  is free. If someone left or is busy, the game says who and offers stand-ins.
+
+Less tapping:
+- To-do list on the Business tab, shown only when something needs you. Order: overdue tax,
+  IT staff stopped, tax due within 12 hours, worn-out vehicles, cars fading or empty
+  production lines, idle IT staff who could start a project. Five rows, then "Show all".
+- Replace all worn-out vehicles across every fleet, from the to-do list, showing the cost
+  per company and the total first. Short of cash: fastest payback first.
+
+More reasons to come back:
+- Daily goals: three small ones a day that pay Stars. Missing a day costs nothing.
+- World events: for a day or two something changes (high oil prices, a travel boom).
+  Only ever bonuses.
+- Managers: hire someone to run one company's routine jobs for a share of its income.
+
+Long-term:
+- Merger perks: each merger gives a permanent bonus.
+- Company history: a timeline of the empire (first shop, each merger, first billion).
+- Net worth chart over days and weeks.
+
+To explore later, not agreed: start again with a permanent income boost once everything is
+built (after Mars colony).

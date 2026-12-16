@@ -16,20 +16,83 @@
   // Mechanic screens register themselves here (see screens/leveled.js).
   window.CompanyScreens = {};
 
-  /* ---------- Warning banner for taxes ---------- */
-  function taxBanner(s, t) {
-    const frozen = s.companies.filter(c => E.isFrozen(c, t));
-    if (frozen.length) {
-      return `<button class="banner red" data-act="open" data-to="taxes">${Icon('alert')}
-        <div class="grow"><b>${frozen.length} ${frozen.length > 1 ? 'companies are' : 'company is'} not earning</b>Tax is overdue. Tap to pay.</div>${Icon('chevron-right')}</button>`;
+  /* ---------- To-do list ----------
+     What needs you now, most urgent first. js/todo.js decides what's on
+     it; here each entry becomes a row you can tap. */
+  const TODO_SHOWN = 5;
+  const plural = (n, one, many = one + 's') => `${Fmt.count(n)} ${n === 1 ? one : many}`;
+
+  // One entry → { icon, tone, title, sub, go } (go = the button's attributes).
+  function todoText(x, s, t) {
+    const c = x.uid && E.byUid(s, x.uid);
+    const toCompany = `data-act="open" data-to="company" data-uid="${x.uid}"`;
+    const toTaxes = 'data-act="open" data-to="taxes"';
+    switch (x.kind) {
+      case 'taxlate': return { icon: 'alert', tone: 'red', go: toTaxes,
+        title: `${plural(x.n, 'company is', 'companies are')} not earning`, sub: 'Tax is overdue. Tap to pay.' };
+      case 'strike': return { icon: 'users', tone: 'red', go: toCompany,
+        title: `${c.name}: staff stopped`, sub: 'You ran out of cash for wages.' };
+      case 'taxdue': return { icon: 'receipt', tone: 'amber', go: toTaxes,
+        title: `Tax due in <span data-live="b:due">${Fmt.time((x.at - t) / 1000)}</span>`, sub: `${plural(x.n, 'company', 'companies')} to pay for` };
+      case 'worn': return { icon: 'wrench', tone: 'amber', go: 'data-act="wornall"',
+        title: `${plural(x.n, 'vehicle')} worn out`, sub: `In ${plural(x.fleets, 'fleet')}. Tap to replace.` };
+      case 'cars': return { icon: 'car', tone: 'accent', go: toCompany,
+        title: x.fading ? `${plural(x.fading, 'car is', 'cars are')} fading` : `${plural(x.empty, 'production line')} empty`,
+        sub: `${c.name}${x.fading && x.empty ? `, and ${plural(x.empty, 'empty line')}` : ''}. Design the next one.` };
+      case 'staff': return { icon: 'laptop', tone: 'accent', go: toCompany,
+        title: `${plural(x.free, 'person is', 'people are')} free`,
+        sub: `${c.name}. ${x.repeat ? `${plural(x.repeat, 'project')} ready to repeat.` : 'Start a project.'}` };
     }
-    const due = E.closestTaxDue(s);
-    if (due - t < D.taxWarnHours * HOUR) {
-      return `<button class="banner" data-act="open" data-to="taxes">${Icon('receipt')}
-        <div class="grow"><b>Tax due in <span data-live="b:due">${Fmt.time((due - t) / 1000)}</span></b>Pay before then or income stops.</div>${Icon('chevron-right')}</button>`;
-    }
-    return '';
   }
+  function todoCard(p, s, t) {
+    const all = Todo.list(s, t);
+    if (!all.length) return '';
+    const shown = p.allTodo ? all : all.slice(0, TODO_SHOWN);
+    return `${View.section('To do', all.length)}
+      <div class="list">${shown.map(x => {
+        const r = todoText(x, s, t);
+        return `<button class="item" ${r.go}><div class="badge-ic" style="--c:var(--${r.tone})">${Icon(r.icon, 20)}</div>
+          <div class="grow"><div class="name">${r.title}</div><div class="sub">${r.sub}</div></div>${Icon('chevron-right', 18)}</button>`;
+      }).join('')}</div>
+      ${all.length > TODO_SHOWN ? `<button class="btn small" style="width:100%;margin-top:8px" data-act="alltodo">${p.allTodo ? 'Show fewer' : `Show all ${all.length}`}</button>` : ''}`;
+  }
+
+  // Replace worn-out vehicles in every fleet: costs first, then pay.
+  function openReplaceAll() {
+    UI.sheet({
+      render(p, s, t) {
+        const F = E.mechanics.fleet, plan = F.replacePlan(s, t);
+        if (!plan.count) return `<div class="center"><div class="badge-ic lg">${Icon('check', 28)}</div><h2>Nothing is worn out</h2></div>
+          <button class="btn primary" data-act="close-sheet">OK</button>`;
+        // Add the groups up per company.
+        const rows = new Map();
+        for (const { c, b, m, late } of plan.jobs) {
+          const r = rows.get(c) || { n: 0, cost: 0, late };
+          r.n += b.n; r.cost += b.n * m.price;
+          rows.set(c, r);
+        }
+        const short = plan.n < plan.count;
+        return `<div class="center"><div class="badge-ic lg" style="--c:var(--amber)">${Icon('wrench', 28)}</div>
+            <h2>Replace worn-out vehicles</h2><p>Each one is replaced with a new one of the same model.</p></div>
+          <div class="card tight">
+            ${[...rows].map(([c, r]) => View.kv(`${c.name}: ${plural(r.n, F.cfg(c).vehicleWord)}${r.late ? ' <span class="red">(tax overdue)</span>' : ''}`, Fmt.money(r.cost))).join('')}
+            ${View.kv('<b>Total</b>', Fmt.money(plan.total))}
+          </div>
+          ${short ? `<p>${plan.n ? `You can afford ${Fmt.count(plan.n)} of ${Fmt.count(plan.count)} now. The ones that earn back their price fastest go first.` : `You have ${Fmt.money(s.cash)}, which isn't enough for any of them yet.`}</p>` : ''}
+          <button class="btn primary" data-act="go" ${plan.n ? '' : 'disabled'}>Replace ${short && plan.n ? Fmt.count(plan.n) : 'all'} for ${Fmt.money(plan.n ? plan.cost : plan.total, true)}</button>
+          <button class="btn" data-act="close-sheet">Cancel</button>`;
+      },
+      actions: {
+        go() {
+          const done = E.mechanics.fleet.replaceEverywhere(UI.state(), UI.now());
+          if (done.n) UI.toast('refresh', `${plural(done.n, 'vehicle')} replaced`, Fmt.money(done.cost, true));
+          else UI.toast('alert', 'Not enough cash', '', true);
+        },
+      },
+    });
+  }
+
+  let soonShown = 0;       // how many "tax due soon" companies are on screen
 
   /* ---------- Home of the Business tab ---------- */
   UI.screen('business', {
@@ -39,8 +102,9 @@
       const list = s.companies.length
         ? `<div class="list">${s.companies.map(c => View.companyRow(c, t)).join('')}</div>`
         : `<div class="card empty">${Icon('briefcase', 36)}<div>No companies yet.<br>Start with a shop: you have ${Fmt.money(s.cash)}.</div></div>`;
-      return `${taxBanner(s, t)}
-        <div class="card">
+      soonShown = Todo.dueSoon(s, t).length;
+      return `${todoCard(p, s, t)}
+        <div class="card"${Todo.list(s, t).length ? ' style="margin-top:14px"' : ''}>
           <div class="big-money green" data-live="h:income">${Fmt.money(E.totalIncomePerHr(s, t))}</div>
           <div class="big-label">Total income per hour</div>
           ${E.totalCostPerHr(s, t) ? `<div class="kv" style="padding-bottom:0"><span class="k">Wages</span><span class="v red" data-live="h:wages">−${Fmt.perHr(E.totalCostPerHr(s, t))}</span></div>` : ''}
@@ -54,10 +118,17 @@
         ${list}`;
     },
     live(p, s, t) {
-      const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'b:due': Fmt.time((E.closestTaxDue(s) - t) / 1000) };
+      // A bill has just come within 12 hours: redraw the to-do list once.
+      const soon = Todo.dueSoon(s, t);
+      if (soon.length !== soonShown) { soonShown = soon.length; setTimeout(() => UI.render()); }
+      const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'b:due': Fmt.time((Math.min(...soon.map(E.taxDueAt)) - t) / 1000) };
       return View.companyRowLive(s, t, out);
     },
-    actions: { slots: () => openSlots() },
+    actions: {
+      slots: () => openSlots(),
+      wornall: () => openReplaceAll(),
+      alltodo(a, el, p) { p.allTodo = !p.allTodo; },
+    },
   });
 
   /* ---------- Business slots sheet ---------- */

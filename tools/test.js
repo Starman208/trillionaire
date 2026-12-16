@@ -12,7 +12,7 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/todo.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
@@ -21,7 +21,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
-  global.RealEstate = require('../js/realestate.js');
+  global.RealEstate = require('../js/realestate.js'); global.Todo = require('../js/todo.js');
 }
 const say = typeof print !== 'undefined' ? print : console.log;
 const E = Economy, H = E.HOUR, D = E.D;
@@ -211,6 +211,94 @@ check('advanced hiring costs more, gives what you asked', (() => {
 })());
 check('impossible wishes are refused', IT.advancedCost('junior', 10, 400, 1) === Infinity);
 check('desks take time to add', IT.expand(s7, it, 0, t + 20 * H) && it.seats === 10 && (E.advance(s7, t + 21 * H), it.seats === 25));
+
+/* ---- IT: repeating finished projects with the same people ---- */
+(() => {
+  const T0 = 1e12, g = E.newGame(T0); g.cash = 1e9; let now = T0;
+  const c = E.startCompany(g, 'it', null, now);
+  c.seats = 100;
+  const add = (r, sk) => { const x = { id: c.nextId++, r: D.it.roles.findIndex(y => y.id === r), s: sk, w: 1000, p: 0 }; c.staff.push(x); return x; };
+  const crew = () => [add('middle', 20), add('designer', 10), add('lead', 20)];
+  const a = crew(), b = crew();
+  IT.startMany(g, c, 'layout', 2, now);
+  const teams = c.jobs.map(j => j.staff.slice().sort().join());
+  check('nothing to repeat while projects run', IT.recent(c).length === 0 && !IT.repeatable(c).length);
+  E.advance(g, now += H);
+  check('finished projects remember their team', c.recent.length === 2 && c.recent.every(e => e.staff.length === 3));
+  add('middle', 20);                                  // someone new must not sneak in
+  check('repeat all restarts both', IT.repeatAll(c, now) === 2 && c.jobs.length === 2 && c.recent.length === 0);
+  check('…with exactly the same people', c.jobs.map(j => j.staff.slice().sort().join()).sort().join('|') === teams.sort().join('|'));
+  E.advance(g, now += H);
+  check('they come back to the list, no duplicates', c.recent.length === 2);
+
+  // Someone has left → the gap is filled with someone who is free.
+  const e0 = c.recent.find(e => e.staff.some(x => x.id === a[0].id));
+  IT.fire(c, a[0].id);
+  let pl = IT.repeatPlan(c, e0);
+  check('it says who left and finds a replacement', !pl.exact && pl.gone.length === 1 && pl.gone[0].id === a[0].id && pl.team.ok && pl.team.added.length === 1 && pl.team.people === 3);
+  check('repeat all skips a team with a gap', IT.repeatable(c).length === 1);
+  check('the stand-in is not taken from another ready team', !c.recent.find(e => e !== e0).staff.some(x => x.id === pl.team.added[0].id));
+  check('repeat with a replacement starts', IT.repeat(c, e0.id, now) && c.jobs[0].staff.includes(a[1].id) && c.jobs[0].staff.length === 3);
+  // Someone is busy and nobody can stand in.
+  const e1 = c.recent[0];
+  const boss = c.staff.find(x => D.it.roles[x.r].id === 'lead' && e1.staff.some(y => y.id === x.id));
+  boss.p = 999;
+  pl = IT.repeatPlan(c, e1);
+  check('busy people are reported; no stand-in = cannot start', pl.busy.some(x => x.id === boss.id) && !pl.team.ok && pl.team.short.lead === 5 && !IT.repeat(c, e1.id, now) && c.recent.includes(e1));
+  boss.p = 0;
+  c.strike = now;
+  check('no repeating while staff are stopped', !IT.repeat(c, e1.id, now) && IT.repeatable(c).length === 0);
+  c.strike = 0;
+
+  // One crew doing project after project keeps a short list.
+  E.advance(g, now += 2 * H);
+  for (let k = 0; k < 30; k++) { c.recent.unshift({ id: 1000 + k, proj: k % 2 ? 'layout' : 'landing', staff: [{ id: b[0].id + 0, r: 1, s: 20 }, { id: 5000 + k, r: 1, s: 1 }] }); }
+  IT.start(g, c, 'layout', now); E.advance(g, now += 2 * H);
+  check('the list stays short', c.recent.length <= 12);
+  delete c.recent;                                    // a save from before this update
+  check('older saves work', IT.recent(c).length === 0 && IT.repeatAll(c, now) === 0 && IT.start(g, c, 'layout', now) && (E.advance(g, now += 2 * H), c.recent.length === 1));
+})();
+
+/* ---- Replacing worn-out vehicles in every fleet, and the to-do list ---- */
+(() => {
+  const T0 = 1e12, g = E.newGame(T0); g.cash = 1e12; g.slotsBought = 10; let now = T0;
+  check('nothing to do in a new game', Todo.list(g, now).length === 0);
+  const taxi = E.startCompany(g, 'taxi', null, now), ship = E.startCompany(g, 'shipping', null, now);
+  taxi.capacity = ship.capacity = 100;
+  const tm = D.fleet.taxi.models[0], sm = D.fleet.shipping.models.find(m => m.id === 'scania');
+  F.buy(g, taxi, tm.id, 10, now); F.buy(g, ship, sm.id, 20, now);
+  [taxi, ship].forEach(c => c.batches.forEach(b => { b.endsAt = now; }));
+  const all = 10 * tm.price + 20 * sm.price;
+  let pl = F.replacePlan(g, now);
+  check('the plan covers every fleet', pl.count === 30 && pl.n === 30 && near(pl.total, all) && near(pl.cost, all));
+  check('one to-do for all worn vehicles', Todo.list(g, now).some(x => x.kind === 'worn' && x.n === 30 && x.fleets === 2));
+  const taxiFirst = tm.price / tm.incomeHr < sm.price / sm.incomeHr;
+  const first = taxiFirst ? tm : sm;
+  g.cash = first.price * 4 + 1;
+  pl = F.replacePlan(g, now);
+  check('short of cash: fastest payback first, part of a group', pl.jobs[0].m === first && pl.jobs[0].n === 4);
+  F.replaceEverywhere(g, now);
+  check('…4 are new, the rest still worn, cash never below $0', F.activeCount(taxiFirst ? taxi : ship, now) === 4 && F.wornCount(taxi, now) + F.wornCount(ship, now) === 30 - pl.n && g.cash >= 0);
+  check('no vehicle lost or made up', F.used(taxi) === 10 && F.used(ship) === 20);
+  g.cash = 1e12; F.replaceEverywhere(g, now);
+  check('with enough cash everything is replaced', F.replacePlan(g, now).count === 0 && near(1e12 - g.cash, all - pl.cost));
+
+  // Order: overdue tax, tax due soon, worn vehicles, cars, staff.
+  const it = E.startCompany(g, 'it', null, now), cm = E.startCompany(g, 'carmaker', null, now);
+  ['middle', 'designer', 'lead'].forEach(r => it.staff.push({ id: it.nextId++, r: D.it.roles.findIndex(y => y.id === r), s: 25, w: 1, p: 0 }));
+  taxi.batches.forEach(b => { b.endsAt = now; });
+  taxi.taxDebt = 1; taxi.taxSince = now - 73 * H;
+  ship.taxDebt = 1; ship.taxSince = now - 61 * H;
+  check('most urgent first', Todo.list(g, now).map(x => x.kind).join() === 'taxlate,taxdue,worn,cars,staff');
+  check('tax due in more than 12h is left alone', (ship.taxSince = now - 59 * H, !Todo.list(g, now).some(x => x.kind === 'taxdue')));
+  E.mechanics.carmaker.develop(g, cm, 0, { group: 'students', body: 'van', engine: 'petrol', price: 'low' }, now);
+  E.mechanics.carmaker.develop(g, cm, 1, { group: 'families', body: 'van', engine: 'petrol', price: 'low' }, now);
+  it.staff.pop();                                     // no lead: nothing can start
+  const kinds = Todo.list(g, now).map(x => x.kind);
+  check('quiet when cars are coming and staff can\'t start anything', !kinds.includes('cars') && !kinds.includes('staff'));
+  it.strike = now;
+  check('stopped staff are reported', Todo.list(g, now).some(x => x.kind === 'strike' && x.uid === it.uid));
+})();
 
 /* ---- Bank: vault fills, income follows, upgrades grow it ---- */
 const BK = E.mechanics.bank;

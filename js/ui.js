@@ -26,6 +26,9 @@
    the current screen's actions.upgrade('3', button). Built-in actions:
        data-act="open" data-to="screenId" (+ data-uid etc.) → push a screen
        data-act="back"                                      → go back
+
+   SWIPING — on a tab's main page, swipe left or right for the next tab.
+   On a page deeper in, swipe right from the screen's left edge to go back.
    ===================================================================== */
 
 const UI = (() => {
@@ -275,8 +278,98 @@ const UI = (() => {
     if (sheet && el.closest('#sheet-root')) renderSheet(); else render();
   }
 
+  /* ---------- Swiping ----------
+     The page follows your finger. Let go far enough across (or flick)
+     and it changes; otherwise it springs back. Things that use sideways
+     drags themselves (sliders, rows that scroll sideways) keep them.
+
+     We listen on the element under your finger, not the whole page: if
+     the screen is redrawn in mid-swipe, an iPhone keeps sending the
+     swipe to that old element, and the page would never hear the end. */
+  const EDGE = 28;                  // px from the left that count as the edge
+  let swipe = null;
+
+  // Does something under the finger need sideways drags for itself?
+  function usesSideways(el) {
+    if (el.closest('input, textarea')) return true;
+    for (; el && el.id !== 'screen'; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
+  }
+  // Where a swipe leads: dx > 0 = finger moves right. null = nowhere.
+  function swipeTo(dx) {
+    if (swipe.back) return dx > 0 ? back : null;
+    const next = TABS[TABS.findIndex(x => x.id === tab) + (dx > 0 ? -1 : 1)];
+    return next ? () => {
+      top().scroll = $('screen').scrollTop;
+      tab = next.id;
+      stacks[tab].length = 1;       // its main page, so you can keep swiping
+      render(top().scroll || 0);
+    } : null;
+  }
+  function swipeStart(e) {
+    if (swipe) return swipeStop();                     // a second finger cancels
+    if (sheet || e.touches.length !== 1 || !e.target.closest('#screen')) return;
+    const { clientX: x, clientY: y } = e.touches[0], deep = stacks[tab].length > 1;
+    if (deep ? x > EDGE || e.target.closest('input') : usesSideways(e.target)) return;
+    swipe = { el: e.target, x, y, dx: 0, at: now(), on: false, back: deep };
+    swipe.el.addEventListener('touchmove', swipeMove, { passive: false });
+    swipe.el.addEventListener('touchend', swipeEnd);
+    swipe.el.addEventListener('touchcancel', swipeStop);
+  }
+  function swipeMove(e) {
+    if (!swipe) return;
+    const dx = e.touches[0].clientX - swipe.x, dy = e.touches[0].clientY - swipe.y;
+    if (!swipe.on) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;             // too soon to tell
+      if (Math.abs(dx) < 1.3 * Math.abs(dy) || !e.cancelable) return swipeStop();   // scrolling up/down
+      swipe.on = true;
+    }
+    e.preventDefault();                                // no scrolling while swiping
+    swipe.dx = dx;
+    const pull = swipe.pull = swipeTo(dx) ? dx : dx * 0.2;   // nothing that way: it resists
+    $('screen').style.transform = `translateX(${pull}px)`;
+    $('screen').style.opacity = 1 - Math.min(0.6, Math.abs(pull) / innerWidth);
+  }
+  // Slide the page into place from `from` pixels away.
+  function settle(from) {
+    const st = $('screen').style;
+    st.transition = 'none';
+    st.transform = `translateX(${from}px)`;
+    void $('screen').offsetWidth;                      // make the browser notice the start position
+    st.transition = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'transform .22s ease-out, opacity .22s ease-out';
+    st.transform = ''; st.opacity = '';
+  }
+  function swipeDrop() {                               // stop listening
+    const g = swipe;
+    swipe = null;
+    g.el.removeEventListener('touchmove', swipeMove);
+    g.el.removeEventListener('touchend', swipeEnd);
+    g.el.removeEventListener('touchcancel', swipeStop);
+    return g;
+  }
+  function swipeStop() {                               // called off: spring back
+    if (!swipe) return;
+    const g = swipeDrop();
+    if (g.on) settle(g.pull);
+  }
+  function swipeEnd() {
+    if (!swipe) return;
+    const { on, dx, at } = swipe, go = on && swipeTo(dx);
+    const flick = Math.abs(dx) > 30 && Math.abs(dx) / Math.max(1, now() - at) > 0.4;
+    if (!go || (Math.abs(dx) < innerWidth * 0.28 && !flick)) return swipeStop();
+    swipeDrop();
+    go();
+    settle(dx > 0 ? -innerWidth * 0.4 : innerWidth * 0.4);   // the new page comes from the other side
+  }
+
   function init(state, save) {
     S = state; saveFn = save;
+    document.addEventListener('touchstart', swipeStart, { passive: true });
+    // iPhones only let a swipe stop the scrolling if the page has a
+    // listener like this one from the start. It does nothing itself.
+    document.addEventListener('touchmove', () => {}, { passive: false });
     document.addEventListener('click', onTap);
     document.addEventListener('input', onNumInput);
     document.addEventListener('change', onNumChange);

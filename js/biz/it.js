@@ -13,6 +13,8 @@
      seats, deskUntil, deskAdd   desks, and a desk expansion in progress
      devPref: 'fast' (seniors first) or 'cheap' (juniors first)
      pins:   favourite projects, shown first
+     recent: [{ id, proj, staff: [{ id, r, s }] }]  finished projects and
+             who worked on them, newest first (for "Repeat")
      strike: when staff stopped because you ran out of cash (0 = working)
      seed:   for the random skill/wage of new hires (see dealership.js)
    ===================================================================== */
@@ -154,32 +156,39 @@
   }
   const DEV_ORDER = { fast: ['senior', 'middle', 'junior'], cheap: ['junior', 'middle', 'senior'] };
 
-  function team(c, projId) {
-    const pr = project(projId), chosen = [], short = {};
+  // `base` = people already chosen (used by Repeat): the game then only
+  // looks for whatever skill is still missing. `avoid` = ids to leave alone.
+  function team(c, projId, base = [], avoid = new Set()) {
+    const pr = project(projId), chosen = base.slice(), short = {};
+    const has = area => skillSum(base.filter(x => roleOf(x).area === area));
+    const spare = x => isIdle(x) && !base.includes(x) && !avoid.has(x.id);
     // Developers: go through the kinds in order of preference.
-    let left = pr.need.dev;
+    let left = pr.need.dev - has('dev');
     for (const rid of DEV_ORDER[c.devPref || 'fast']) {
       if (left <= 0) break;
       const ri = T.roles.indexOf(role(rid));
-      const pool = c.staff.filter(x => x.r === ri && isIdle(x));
+      const pool = c.staff.filter(x => x.r === ri && spare(x));
       if (skillSum(pool) <= left) { chosen.push(...pool); left -= skillSum(pool); }
       else { const p = pickFrom(pool, left); chosen.push(...p.out); left = p.left; }
     }
     if (left > 0) short.dev = left;
-    const devs = chosen.slice();
+    const devs = chosen.filter(x => roleOf(x).area === 'dev');
     // Designers and testers.
     for (const area of ['design', 'test']) {
       if (!pr.need[area]) continue;
-      const p = pickFrom(freeIn(c, area), pr.need[area]);
+      const p = pickFrom(inArea(c, area).filter(spare), pr.need[area] - has(area));
       chosen.push(...p.out);
       if (p.left > 0) short[area] = p.left;
     }
     // One team lead: the least skilled one who is good enough.
-    const lead = freeIn(c, 'lead').filter(x => x.s >= pr.need.lead).sort((a, b) => a.s - b.s)[0];
-    if (lead) chosen.push(lead); else short.lead = pr.need.lead;
+    if (!base.some(x => roleOf(x).area === 'lead' && x.s >= pr.need.lead)) {
+      const lead = inArea(c, 'lead').filter(x => spare(x) && x.s >= pr.need.lead).sort((a, b) => a.s - b.s)[0];
+      if (lead) chosen.push(lead); else short.lead = pr.need.lead;
+    }
     return {
       ok: Object.keys(short).length === 0, short,
       ids: chosen.map(x => x.id), people: chosen.length,
+      added: chosen.slice(base.length),
       hours: hoursFor(pr, devs),
       wages: chosen.reduce((a, x) => a + x.w, 0),
     };
@@ -194,8 +203,11 @@
 
   function start(s, c, projId, now) {
     if (c.strike) return false;
-    const tm = team(c, projId);
-    if (!tm.ok) return false;
+    return startTeam(c, projId, team(c, projId), now);
+  }
+  // Put a chosen team to work.
+  function startTeam(c, projId, tm, now) {
+    if (c.strike || !tm.ok) return false;
     const id = c.nextId++, ids = new Set(tm.ids);
     c.staff.forEach(x => { if (ids.has(x.id)) x.p = id; });
     c.jobs.push({ id, proj: projId, startAt: now, doneAt: now + tm.hours * HOUR, pausedAt: 0,
@@ -214,6 +226,70 @@
     copy.strike = 0;
     return startMany({}, copy, projId, cap, 0);
   }
+
+  /* ---------- Repeating a finished project ----------
+     Each finished project remembers its team. Repeat puts the same
+     people back on the same project. */
+  const RECENT_MAX = 10;
+
+  // Remember a finished job (called just before its team is set free).
+  function remember(c, j) {
+    const ids = new Set(j.staff);
+    const entry = { id: j.id, proj: j.proj, staff: c.staff.filter(x => ids.has(x.id)).map(x => ({ id: x.id, r: x.r, s: x.s })) };
+    // The same team on the same project again replaces the older entry.
+    const same = e => e.proj === j.proj && e.staff.length === ids.size && e.staff.every(x => ids.has(x.id));
+    c.recent = [entry, ...(c.recent || []).filter(e => !same(e))];
+  }
+  // Keep the list short: the newest few, plus older ones whose people
+  // haven't been on anything newer (so "Repeat all" can restart them all).
+  function tidyRecent(c) {
+    const seen = new Set();
+    c.recent = c.recent.filter((e, i) => {
+      const fresh = e.staff.every(x => !seen.has(x.id));
+      e.staff.forEach(x => seen.add(x.id));
+      return fresh || i < RECENT_MAX;
+    });
+  }
+  // Projects you can repeat (hidden once the whole team has left).
+  function recent(c) {
+    const here = new Set(c.staff.map(x => x.id));
+    return (c.recent || []).filter(e => e.staff.some(x => here.has(x.id)));
+  }
+  // What repeating one would look like.
+  //   gone / busy = people from the old team who can't join
+  //   exact       = the whole team is free
+  //   team        = the team it would start with, gaps filled if possible
+  function repeatPlan(c, entry) {
+    const byId = new Map(c.staff.map(x => [x.id, x]));
+    const gone = entry.staff.filter(x => !byId.has(x.id));
+    const busy = entry.staff.filter(x => byId.has(x.id) && !isIdle(byId.get(x.id)));
+    const base = entry.staff.map(x => byId.get(x.id)).filter(x => x && isIdle(x));
+    // Stand-ins: first try people who aren't in another team that's ready
+    // to repeat, so filling one gap doesn't open another.
+    const others = new Set(repeatable(c).filter(e => e !== entry).flatMap(e => e.staff.map(x => x.id)));
+    let tm = team(c, entry.proj, base, others);
+    if (!tm.ok) tm = team(c, entry.proj, base);
+    return { gone, busy, exact: !gone.length && !busy.length, team: tm };
+  }
+  function repeat(c, entryId, now) {
+    const entry = (c.recent || []).find(e => e.id === entryId);
+    if (!entry || !startTeam(c, entry.proj, repeatPlan(c, entry).team, now)) return false;
+    c.recent = c.recent.filter(e => e !== entry);    // it comes back when delivered
+    return true;
+  }
+  // Which ones "Repeat all" can start: newest first, full teams only, and
+  // nobody on two projects at once.
+  function repeatable(c) {
+    if (c.strike) return [];
+    const free = new Set(c.staff.filter(isIdle).map(x => x.id));
+    return (c.recent || []).filter(e => {
+      if (!e.staff.length || !e.staff.every(x => free.has(x.id))) return false;
+      e.staff.forEach(x => free.delete(x.id));
+      return true;
+    });
+  }
+  const repeatAll = (c, now) => repeatable(c).filter(e => repeat(c, e.id, now)).length;
+
   function togglePin(c, projId) {
     c.pins = c.pins || [];
     c.pins = c.pins.includes(projId) ? c.pins.filter(x => x !== projId) : [...c.pins, projId];
@@ -241,7 +317,7 @@
       price: T.price,
       baseName: 'IT company',
       fields: { staff: [], jobs: [], seats: T.seatsStart, deskUntil: 0, deskAdd: 0, strike: 0,
-                devPref: 'fast', pins: [], nextId: 1, done: 0, paid: 0, seed: ((now || 7) * 31) | 0 },
+                devPref: 'fast', pins: [], recent: [], nextId: 1, done: 0, paid: 0, seed: ((now || 7) * 31) | 0 },
     }),
     incomePerHr: () => 0,                  // paid per project, not per hour
     costPerHr: c => (c.strike ? 0 : wagesPerHr(c)),
@@ -259,16 +335,19 @@
         c.deskUntil = 0; c.deskAdd = 0;
       }
       if (c.strike) return;
+      const before = c.done;
       for (let i = c.jobs.length - 1; i >= 0; i--) {
         const j = c.jobs[i];
         if (j.doneAt > t) continue;
         c.jobs.splice(i, 1);
+        remember(c, j);
         c.staff.forEach(x => { if (x.p === j.id) x.p = 0; });
         c.done++;
         c.paid += j.pay;
         earn(j.pay);
         report.events.push({ uid: c.uid, icon: 'laptop', text: `${project(j.proj).name} delivered`, sub: 'Payment received' });
       }
+      if (c.done > before) tidyRecent(c);
     },
     value: c => c.invested,
     // Running timers, for "Finish now" (Stars). See Economy.timers.
@@ -286,6 +365,6 @@
     // Extra helpers the screens use:
     role, roleOf, project, chance, freeSeats, wagesPerHr, interviewCost, interview, advancedCost,
     advancedHire, fire, matches, fireWhere, inArea, freeIn, skillSum, canExpand, expand, pickFrom,
-    team, hoursFor, start, startMany, maxStarts, togglePin, pending, canResume, resume,
+    team, hoursFor, start, startMany, maxStarts, recent, repeatPlan, repeat, repeatable, repeatAll, togglePin, pending, canResume, resume,
   });
 })();

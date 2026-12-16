@@ -2,7 +2,7 @@
    screens/it.js — IT COMPANY SCREENS
    ---------------------------------------------------------------------
    CompanyScreens.it   the company: pending payout, wages, projects in
-                       progress, employees per role, office desks
+                       progress, recent projects to repeat, employees per role, office desks
    'itprojects'        every project (favourites pinned first) with what
                        it needs vs your free staff; start one or several
    'itstaff'           one role: interviews, advanced hiring, bulk firing
@@ -28,6 +28,62 @@
         <div class="bar" style="margin-top:6px"><i data-w="ijw:${j.id}" style="width:${(1 - left / (j.doneAt - j.startAt)) * 100}%"></i></div></div>
       <div class="right green">${Fmt.money(j.pay, true)}<div class="sub">on delivery</div></div>
     </div>`;
+  }
+
+  /* ---------- Recent projects: repeat them with the same people ---------- */
+  const RECENT_SHOWN = 5;
+  const showAll = new Set();          // companies whose whole list is open
+
+  function recentList(c) {
+    const list = T().recent(c);
+    if (!list.length) return '';
+    const n = T().repeatable(c).length, open = showAll.has(c.uid);
+    return `${View.section('Recent projects', list.length)}
+      ${n > 1 ? `<button class="btn primary" style="margin-bottom:10px" data-act="itrepeatall">${Icon('refresh', 18)} Repeat all ${n}</button>` : ''}
+      <div class="list">${(open ? list : list.slice(0, RECENT_SHOWN)).map(e => {
+        const pr = T().project(e.proj), plan = T().repeatPlan(c, e);
+        const gaps = [plan.gone.length && `${plan.gone.length} left`, plan.busy.length && `${plan.busy.length} busy`].filter(Boolean).join(', ');
+        return `<div class="item"><div class="badge-ic" style="--c:${E.type('it').accent}">${Icon('laptop', 20)}</div>
+          <div class="grow"><div class="name">${pr.name}</div>
+            <div class="sub"><span class="green">${Fmt.money(pr.pay, true)}</span><span>${e.staff.length} people</span>${gaps ? `<span class="amber">${gaps}</span>` : ''}</div></div>
+          <button class="btn small" data-act="itrepeat" data-arg="${e.id}" ${c.strike ? 'disabled' : ''}>Repeat</button></div>`;
+      }).join('')}</div>
+      ${list.length > RECENT_SHOWN ? `<button class="btn small" style="width:100%;margin-top:8px" data-act="itrecent">${open ? 'Show fewer' : `Show all ${list.length}`}</button>` : ''}`;
+  }
+
+  // "2 × Senior developer" lines for a group of people.
+  function byRole(people) {
+    const n = new Map();
+    people.forEach(x => n.set(x.r, (n.get(x.r) || 0) + 1));
+    return [...n].map(([r, k]) => `${k} × ${TD.roles[r].name}`).join(', ');
+  }
+  const started = (c, pr) => UI.toast('laptop', `${pr.name} started`, `Delivered in ${Fmt.time((c.jobs[c.jobs.length - 1].doneAt - UI.now()) / 1000)}`);
+
+  // Some of the old team can't join: say who, and offer stand-ins.
+  function openRepeat(c, e) {
+    const pr = T().project(e.proj);
+    UI.sheet({
+      render() {
+        const plan = T().repeatPlan(c, e), tm = plan.team;
+        const old = T().hoursFor(pr, e.staff.filter(x => TD.roles[x.r].area === 'dev'));
+        return `<div class="center"><div class="badge-ic lg">${Icon('laptop', 28)}</div><h2>Repeat ${pr.name}?</h2>
+            <p>${plan.exact ? 'The whole team is free.' : "Some of the old team can't join:"}</p></div>
+          <div class="card tight">
+            ${plan.gone.length ? View.kv('Left the company', byRole(plan.gone)) : ''}
+            ${plan.busy.length ? View.kv('On another project', byRole(plan.busy)) : ''}
+            ${tm.added.length ? View.kv(tm.ok ? 'Standing in' : 'Could stand in', byRole(tm.added)) : ''}
+            ${tm.ok ? View.kv('Takes', `${Fmt.time(tm.hours * 3600)}${Math.abs(tm.hours - old) > 0.02 ? ` <span class="muted">(was ${Fmt.time(old * 3600)})</span>` : ''}`) + View.kv('Pays', `<span class="green">${Fmt.money(pr.pay)}</span>`) + View.kv('Their wages meanwhile', `<span class="red">${Fmt.money(tm.wages * tm.hours)}</span>`)
+              : Object.entries(tm.short).map(([k, n]) => View.kv(`Still missing: ${area(k).name.toLowerCase()}`, `<span class="red">${k === 'lead' ? `a lead with ${n}+ skill` : Fmt.count(n) + ' more skill'}</span>`)).join('')}
+          </div>
+          ${tm.ok ? `<button class="btn primary" data-act="go">${tm.added.length ? 'Start with stand-ins' : 'Start project'}</button>`
+            : `<button class="btn primary" data-act="hire" data-arg="${Object.keys(tm.short)[0]}">Hire staff</button>`}
+          <button class="btn" data-act="close-sheet">Cancel</button>`;
+      },
+      actions: {
+        go() { if (T().repeat(c, e.id, UI.now())) started(c, pr); },
+        hire: k => { UI.closeSheet(); UI.open('itstaff', { uid: c.uid, role: TD.roles.find(r => r.area === k).id }); },
+      },
+    });
   }
 
   CompanyScreens.it = {
@@ -59,6 +115,7 @@
         </div>
         <button class="btn primary" data-act="open" data-to="itprojects" data-uid="${c.uid}" ${c.strike ? 'disabled' : ''}>${Icon('plus', 18)} Start new project</button>
         ${c.jobs.length ? View.section('In progress', c.jobs.length) + `<div class="list">${c.jobs.map(j => jobRow(c, j, t)).join('')}</div>` : ''}
+        ${recentList(c)}
         ${View.section('Employees', `${c.staff.length}/${c.seats}`)}
         <div class="list">${counts}</div>
         <p class="hint">Wages are paid every hour, even when nobody is on a project. If your cash runs out, staff stop working until you pay them.</p>
@@ -88,6 +145,18 @@
       return out;
     },
     actions: {
+      itrepeat(c, id) {
+        const e = T().recent(c).find(x => x.id === Number(id));
+        if (!e) return;
+        // Everyone free → straight back to work. Otherwise ask first.
+        if (!T().repeatPlan(c, e).exact) return openRepeat(c, e);
+        if (T().repeat(c, e.id, UI.now())) started(c, T().project(e.proj));
+      },
+      itrepeatall(c) {
+        const n = T().repeatAll(c, UI.now());
+        if (n) UI.toast('laptop', `${n} projects started`, 'With the same teams');
+      },
+      itrecent(c) { if (!showAll.delete(c.uid)) showAll.add(c.uid); },
       itresume(c) {
         if (T().resume(UI.state(), c, UI.now())) UI.toast('users', 'Back to work', 'Projects carry on');
       },

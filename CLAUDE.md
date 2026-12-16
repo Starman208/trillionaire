@@ -61,7 +61,7 @@ SPEC.md build order, steps 1–10 are done, plus Real estate (Shares still to co
       Shares are still "Soon".
 
 **Next up:** SPEC.md → "Expansion plan" (agreed 16 Dec 2026): 6 new core
-businesses, 9 new mergers, Shares. Follow its build order and tick items off there.
+businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order and tick items off there.
 - [x] Level skip: `mergerSkip: 5` in data.js. Functions in biz/mergers.js take an
       optional `skips` list (requirement numbers the player chose to skip);
       `progress` rows have `ok` (really met), `done` (met or skipped), `skipCost`.
@@ -77,7 +77,18 @@ businesses, 9 new mergers, Shares. Follow its build order and tick items off the
       saved); a design's `match` is fixed when development starts. Car drawings are SVG paths
       in the screen file (`ART`). New merger requirement kind `sold`. Text boxes in sheets:
       `data-text="name"` stores what's typed in `p.name`; clean typed text before showing it.
-      Next: Shares (agree the details with Tushar first).
+- [x] Batch 1, quicker check-ins (17 Dec 2026):
+      - `js/todo.js`: `Todo.list(s,t)` works out the to-do entries (nothing saved);
+        business.js → `todoText` words them. **A new business that can sit idle should
+        add an entry here.**
+      - IT: `c.recent` `[{id, proj, staff:[{id,r,s}]}]` is written when a project is
+        delivered; `repeatPlan/repeat/repeatable/repeatAll` in biz/it.js. `team()` takes
+        `base` (people already chosen) and `avoid` (ids to leave alone).
+      - `replacePlan/replaceEverywhere` in biz/fleet.js cover every fleet.
+      - Swiping: end of ui.js. Listeners sit on the touched element because a redraw in
+        mid-swipe removes it from the page. Swiping lands on a tab's main page; tapping
+        a tab still returns to where you were in it.
+      Next: batch 2 of SPEC.md → "Build order" (agree the details with Tushar first).
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:

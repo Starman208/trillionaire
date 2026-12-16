@@ -61,6 +61,7 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -webkit-user-select: none; user-select: none;
   overscroll-behavior: none;
+  overflow: hidden;       /* on both, so a page sliding sideways (swipes) is cut off at the edge */
 }
 /* The page is exactly one screen tall: top bar, scrolling screen, tab bar.
    100dvh = the real visible height on phones (100% is the fallback). */
