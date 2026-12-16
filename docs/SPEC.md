@@ -162,6 +162,18 @@ whether Resort group uses up the hotel property or only checks that it is owned.
 - 2 production lines, 4 more for $2B, $4B, $8B, $15B. The old car sells until its
   replacement is ready. Two cars for the same group split its buyers.
 
+### Shares, as built (details agreed with Tushar, 17 Dec 2026)
+- 20 made-up companies, worth $50M to $4T. You can own up to 10% of each: about $814B for
+  everything, paying about $6.1B/hr.
+- Calm (dividends pay back in 100h, price ±15%), Steady (130h, ±30%), Wild (200h, ±50%).
+  Over 30 days, holding is best for Calm shares and trading is best for Wild ones.
+- Prices swing around a normal price with highs and lows 1 to 3 days apart, so a low price
+  always comes back. Labels: Cheap, Fair, Expensive.
+- 1% fee to buy and to sell. No tax bill, no slot, no boosts (like rent). The dividend per
+  share never changes, so buying cheap pays back sooner.
+- Holding needs shares worth $40B when you merge; you keep them. Anyone who already has a
+  Holding company keeps it.
+
 ### Rules for every merger
 - It must earn clearly more than the companies it uses up.
 - Bad luck can mean a smaller profit or a delay, never a wiped-out company.
@@ -185,7 +197,7 @@ Done: Level skip, Ride-hailing app, Car maker (all 16 Dec 2026).
 - [x] 2. Your story (17 Dec 2026)
   - [x] Net worth chart (it can only show data from the day it's added)
   - [x] Company history
-- [ ] 3. Shares (Investing tab); then Holding needs a $40B portfolio instead of a $2T fortune
+- [x] 3. Shares (Investing tab); Holding now needs a $40B portfolio instead of a $2T fortune (17 Dec 2026)
 - [ ] 4. Daily goals
 - [ ] 5. Mining (also add it to Car maker), Power company
 - [ ] 6. Merger perks for every merger so far; later mergers get theirs as they're built

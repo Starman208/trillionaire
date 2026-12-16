@@ -432,9 +432,7 @@ const GameData = {
        sold    a car dealership that has sold `count` cars
        earned  a company of `type` that has earned `amount` in total
        vault   a bank with `amount` in its vault
-       networth  your fortune is at least `amount` (nothing is used up)
-     The Holding company should need a $40B share portfolio; shares
-     come in a later round, so for now it needs a $2T fortune instead.
+       shares  your shares are worth `amount` (you keep them)
      ------------------------------------------------------------------ */
   // Level skip: instead of waiting for a building's levels you can pay
   // this many times the price of the upgrades it is still missing.
@@ -471,7 +469,7 @@ const GameData = {
       effect: 'Earns $60B/hr from the start. 12 stages of acquisitions raise it to about $2T/hr.',
       needs: [
         { kind: 'vault', type: 'bank', amount: 420e9, label: 'Bank with $420B in the vault' },
-        { kind: 'networth', amount: 2e12, label: 'A fortune of $2T (stands in for shares for now)' },
+        { kind: 'shares', amount: 40e9, label: 'Shares worth $40B (you keep them)' },
       ] },
   ],
 
@@ -790,6 +788,49 @@ const GameData = {
      is a logo or a map, wiki is 'File:<name>' instead: one exact photo
      on Wikimedia Commons (see media.js).
      ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------
+     SHARES (Investing tab). Made-up companies. Rules: js/shares.js.
+       worth    what the whole company is worth at its normal price
+       price    normal price of one share
+       kind     calm / steady / wild, see `kinds`:
+                payback  hours until dividends have paid back a share
+                         bought at the normal price
+                swing    the furthest the price goes from normal (0.15 = 15%)
+       maxStake the most of one company you can own
+       fee      share of the money that a purchase or sale costs
+     ------------------------------------------------------------------ */
+  shares: {
+    fee: 0.01,
+    maxStake: 0.10,
+    kinds: {
+      calm:   { name: 'Calm',   payback: 100, swing: 0.15 },
+      steady: { name: 'Steady', payback: 130, swing: 0.30 },
+      wild:   { name: 'Wild',   payback: 200, swing: 0.50 },
+    },
+    list: [
+      { id: 'tidewell',   name: 'Tidewell Coffee',    about: 'Coffee shops',       icon: 'store',      color: '#c08a5a', kind: 'steady', worth: 50e6, price: 12 },
+      { id: 'pixelfox',   name: 'Pixelfox Games',     about: 'Video games',        icon: 'zap',        color: '#e0664a', kind: 'wild',   worth: 90e6, price: 8 },
+      { id: 'bramble',    name: 'Bramble Foods',      about: 'Supermarkets',       icon: 'utensils',   color: '#34a06a', kind: 'calm',   worth: 160e6, price: 24 },
+      { id: 'loopride',   name: 'Loopride',           about: 'Electric scooters',  icon: 'activity',   color: '#f5a524', kind: 'wild',   worth: 280e6, price: 15 },
+      { id: 'northbed',   name: 'Northbed Hotels',    about: 'Hotels',             icon: 'bed',        color: '#d36b9a', kind: 'steady', worth: 500e6, price: 36 },
+      { id: 'clearbrook', name: 'Clearbrook Water',   about: 'Water supply',       icon: 'droplet',    color: '#4ba3e3', kind: 'calm',   worth: 900e6, price: 48 },
+      { id: 'sunharbor',  name: 'Sunharbor',          about: 'Solar power',        icon: 'sun',        color: '#e3b341', kind: 'wild',   worth: 1.6e9, price: 30 },
+      { id: 'brightline', name: 'Brightline Homes',   about: 'House building',     icon: 'home',       color: '#c9a24a', kind: 'steady', worth: 2.8e9, price: 55 },
+      { id: 'evermed',    name: 'Evermed',            about: 'Medicines',          icon: 'shield',     color: '#2fb87f', kind: 'calm',   worth: 5e9, price: 80 },
+      { id: 'skylark',    name: 'Skylark Airways',    about: 'Airline',            icon: 'plane',      color: '#5aa9e6', kind: 'steady', worth: 9e9, price: 42 },
+      { id: 'orbitra',    name: 'Orbitra',            about: 'Satellites',         icon: 'rocket',     color: '#a274f5', kind: 'wild',   worth: 16e9, price: 65 },
+      { id: 'ironvale',   name: 'Ironvale Steel',     about: 'Steel and metal',    icon: 'factory',    color: '#8a8f98', kind: 'steady', worth: 28e9, price: 70 },
+      { id: 'quill',      name: 'Quill & Post',       about: 'Parcels and post',   icon: 'box',        color: '#b08a5a', kind: 'calm',   worth: 50e9, price: 95 },
+      { id: 'novacell',   name: 'Novacell',           about: 'Batteries',          icon: 'cog',        color: '#2dd4bf', kind: 'wild',   worth: 90e9, price: 110 },
+      { id: 'castle',     name: 'Castlegate Bank',    about: 'Banking',            icon: 'bank',       color: '#7c8cf8', kind: 'calm',   worth: 160e9, price: 140 },
+      { id: 'petrona',    name: 'Petrona Energy',     about: 'Oil and gas',        icon: 'flame',      color: '#e38a4f', kind: 'steady', worth: 280e9, price: 125 },
+      { id: 'wavelink',   name: 'Wavelink',           about: 'Phone networks',     icon: 'wifi',       color: '#4b8df0', kind: 'calm',   worth: 500e9, price: 160 },
+      { id: 'chiply',     name: 'Chiply',             about: 'Computer chips',     icon: 'grid',       color: '#34d399', kind: 'wild',   worth: 1e12, price: 240 },
+      { id: 'cartwheel',  name: 'Cartwheel',          about: 'Online shopping',    icon: 'tag',        color: '#f0605a', kind: 'steady', worth: 2e12, price: 310 },
+      { id: 'cumulo',     name: 'Cumulo',             about: 'Cloud computing',    icon: 'laptop',     color: '#3b82f6', kind: 'steady', worth: 4e12, price: 450 },
+    ],
+  },
+
   realEstate: {
     salesTax: 0.12,
     cats: [
@@ -1089,6 +1130,8 @@ const GameData = {
         steps: [[1, 5], [5, 10], [20, 20], [50, 40]] },
       { id: 'property',  icon: 'building', name: 'Properties owned',
         steps: [[1, 5], [5, 10], [15, 20], [30, 40], [42, 80]] },
+      { id: 'shares',    icon: 'bar-chart', name: 'Value of your shares', money: true,
+        steps: [[1e6, 5], [1e8, 10], [1e9, 20], [1e10, 30], [1e11, 50]] },
       { id: 'taxes',     icon: 'receipt',  name: 'Tax bills paid',
         steps: [[10, 10], [50, 20], [200, 40]] },
     ],

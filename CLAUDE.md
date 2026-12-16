@@ -10,7 +10,7 @@ without asking) and `docs/MOCKUPS.md` (what each screenshot in
 where we are, how Tushar likes to work, and what's next. The original v1 code is kept in `archive/v1/`.
 
 ## Where v2 stands (Dec 2026)
-SPEC.md build order, steps 1–10 are done, plus Real estate (Shares still to come):
+SPEC.md build order, steps 1–10 are done, plus Real estate and Shares:
 - [x] 1. Dark design system, 6 themes, flat icons (drawn in js/icons.js), screen
       stack with back arrow per tab. v2 is a fresh save (see "Save format").
 - [x] 2. Several companies per type, business slots (3 free, then priced),
@@ -33,8 +33,8 @@ SPEC.md build order, steps 1–10 are done, plus Real estate (Shares still to co
       (3 trends per 12h from a seed + the clock, configurator, one launch
       per 8h, payback ×0.5…×1.9 over 48h as extra income). Space agency
       and Holding = mechanic `programme` (12 stages, one at a time).
-      **Holding needs a $2T fortune instead of a $40B share portfolio
-      until Investing exists** (data.js → mergers).
+      Holding needs $40B of shares (requirement kind `shares`, checked
+      but not used up).
 - [x] 8. Items (js/items.js + screens/items.js): Car showroom (29 real
       cars, engine/equipment options), Aircraft, Yachts, Residences,
       Art market (30 public-domain paintings, one of a kind). Saved in
@@ -58,8 +58,7 @@ SPEC.md build order, steps 1–10 are done, plus Real estate (Shares still to co
       No slot, no tax bill on rent, no boosts. Saved in `s.props`
       `{id, at, spent, ups, work}`, `s.rentEarned`, `s.propsSpent`.
       Plugs into the clock via `Economy.registerPortfolio` (advance,
-      net worth, shiftTime) so Shares can use the same hook later.
-      Shares are still "Soon".
+      net worth, shiftTime); Shares use the same hook.
 
 **Next up:** SPEC.md → "Expansion plan" (agreed 16 Dec 2026): 6 new core
 businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order and tick items off there.
@@ -99,7 +98,13 @@ businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order 
       - `countSales` (carmaker) adds up `car.sales` for the best-selling car.
       - Anything that uses sideways drags itself must be listed in ui.js `usesSideways`.
       - Also fixed: `checkBadges` crashed if you owned a Bank without the "maxed" badge.
-      Next: batch 3, Shares; see docs/HANDOVER.md.
+- [x] Batch 3, Shares (17 Dec 2026): js/shares.js + screens/shares.js, numbers in data.js →
+      shares. Saved: `s.shares` `{id: {n, paid, gain, at}}`, `s.sharesSeed`, `s.dividends`,
+      `s.sharesGain`. Prices are NOT saved: `Shares.price(s,id,t)` works them out from the
+      seed + time since `createdAt`. Portfolio hooks now get `value(s,t)`, and can set
+      `id` (for `E.portfolioValue`) and `report` (own line in "Welcome back").
+      `Chart.block(s,t,true,shareId)` draws a share price with the same chart.
+      Next: batch 4, Daily goals; see docs/HANDOVER.md.
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:

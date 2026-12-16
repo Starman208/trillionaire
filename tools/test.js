@@ -12,7 +12,7 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/story.js', 'js/todo.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
@@ -21,7 +21,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
-  global.RealEstate = require('../js/realestate.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js');
+  global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js');
 }
 const say = typeof print !== 'undefined' ? print : console.log;
 const E = Economy, H = E.HOUR, D = E.D;
@@ -500,12 +500,21 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
 
     const hold = Mergers.byId('holding');
     E.startCompany(Object.assign(g, { cash: 1e12 }), 'bank', null, t);
-    check('holding\'s vault and fortune can\'t be skipped', Mergers.progress(g, hold, t, [0, 1]).every(p => p.skipCost === 0 && !p.skipped));
+    check('holding\'s vault and shares can\'t be skipped', Mergers.progress(g, hold, t, [0, 1]).every(p => p.skipCost === 0 && !p.skipped));
   })();
 
-  // Holding: the fortune requirement uses nothing up
+  // Holding: the shares requirement uses nothing up
   const hm = Mergers.byId('holding');
   check('holding needs a bank', Mergers.progress(g, hm, t)[0].ok === false);
+  {
+    const h = E.newGame(t); h.cash = 2e12; h.slotsBought = 5;
+    const b = E.startCompany(h, 'bank', null, t);
+    b.level = 35; b.vault = 420e9; b.vaultAt = t;
+    check('a big fortune without shares is not enough for Holding', Mergers.progress(h, hm, t)[0].ok && !Mergers.ready(h, hm, t));
+    for (const id of ['wavelink', 'castle']) Shares.buy(h, id, Shares.maxOwn(id), t);
+    const had = JSON.stringify(h.shares);
+    check('$40B of shares opens Holding and you keep them', Shares.value(h, t) > 40e9 && !!Mergers.merge(h, 'holding', t) && JSON.stringify(h.shares) === had);
+  }
 })();
 
 /* ---- Ride-hailing app: merging, cities, promos, slipping ---- */
@@ -740,6 +749,55 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   check('owning a bank doesn\'t break badges', E.checkBadges(g, 1).some(b => b.id === 'million') && !g.badges.maxed);
   E.startCompany(g, 'shop', 'local', 0).level = 10;
   check('a maxed shop still earns its badge', E.checkBadges(g, 2).some(b => b.id === 'maxed'));
+})();
+
+/* ---- Shares: prices, dividends, trading, limits ---- */
+(() => {
+  const SH = Shares, T0 = 1e12 + 777, g = E.newGame(T0); g.cash = 1e12; g.sharesSeed = 42; let t = T0;
+  check('20 companies with their own ids', SH.list.length === 20 && new Set(SH.list.map(c => c.id)).size === 20 && SH.list.every(c => D.shares.kinds[c.kind]));
+  // Prices over 60 days, several games: stay in range, swing both ways, move smoothly.
+  let inside = true, swings = true, smooth = true;
+  for (const seed of [1, 42, 999]) for (const c of SH.list) {
+    const o = { sharesSeed: seed, createdAt: T0 }; let lo = 9, hi = -9, was = null, quiet = 0, worst = 0;
+    for (let h = 0; h < 1440; h++) {
+      const m = SH.mood(o, c, T0 + h * H);
+      if (Math.abs(m) > 1) inside = false;
+      if (was !== null && Math.abs(m - was) > 0.2) smooth = false;
+      quiet = SH.label(o, c.id, T0 + h * H) === 'cheap' ? 0 : quiet + 1; worst = Math.max(worst, quiet);
+      lo = Math.min(lo, m); hi = Math.max(hi, m); was = m;
+    }
+    if (lo > -0.6 || hi < 0.6 || worst > 7 * 24) swings = false;
+  }
+  check('prices stay inside their range', inside);
+  check('prices move smoothly from hour to hour', smooth);
+  check('every price is cheap at least once a week', swings);
+
+  const nw = E.netWorth(g, t), p0 = SH.price(g, 'quill', t);
+  check('buying costs the price + 1%', SH.buy(g, 'quill', 1000, t) === 1000 && near(g.cash, 1e12 - p0 * 1010));
+  check('only the fee leaves your fortune', near(nw - E.netWorth(g, t), p0 * 10));
+  const c0 = g.cash;
+  const rep = E.advance(g, t += 100 * H);
+  check('calm dividends pay back the normal price in 100h', near(g.cash - c0, 95 * 1000) && near(g.dividends, 95_000) && near(rep.dividends, 95_000) && rep.rent === 0 && E.totalTaxDebt(g) === 0);
+  const x = SH.own(g, 'quill'), paid = x.paid, c1 = g.cash, p1 = SH.price(g, 'quill', t);
+  SH.sell(g, 'quill', 400, t);
+  check('selling pays the price − 1% and keeps the average', near(g.cash - c1, p1 * 396) && near(x.paid, paid * 0.6) && near(g.sharesGain, p1 * 396 - paid * 0.4));
+  SH.sell(g, 'quill', 1e9, t);
+  check('selling out removes the company and logs the total profit', !SH.own(g, 'quill') && g.story.log.map(y => y.k).slice(-2).join() === 'share,unshare' && near(g.story.log[g.story.log.length - 1].gain, g.sharesGain));
+  check('you can own 10% at most', SH.buy(g, 'tidewell', 1e9, t) === SH.maxOwn('tidewell') && SH.buy(g, 'tidewell', 1, t) === 0 && near(SH.maxOwn('tidewell') * 12 / 5e6, 1) === false && Math.abs(SH.maxOwn('tidewell') * 12 - 5e6) < 12);
+  const poor = E.newGame(T0); poor.sharesSeed = 42;
+  const n = SH.maxBuy(poor, 'pixelfox', T0);
+  check('you can never spend more than you have', SH.buy(poor, 'pixelfox', 1e9, T0) === n && poor.cash >= 0 && poor.cash < 13 && SH.buy(poor, 'pixelfox', -5, T0) === 0);
+  check('shares count in milestones', E.checkMilestones(g, t).some(m => m.m.id === 'shares'));
+
+  // The chart follows prices while away; fast-forward keeps every price.
+  const one = JSON.parse(JSON.stringify(g)), many = JSON.parse(JSON.stringify(g));
+  SH.buy(one, 'chiply', 1e6, t); SH.buy(many, 'chiply', 1e6, t);
+  E.advance(one, t + 50 * H);
+  for (let k = 1; k <= 500; k++) E.advance(many, t + k * H / 10);
+  check('away = playing, and the chart follows the price', Math.abs(one.cash / many.cash - 1) < 1e-9 && one.story.pts.every(([a, w], i) => a === many.story.pts[i][0] && Math.abs(w / many.story.pts[i][1] - 1) < 1e-9));
+  const before = SH.price(one, 'chiply', t + 50 * H), at = SH.own(one, 'chiply').at;
+  E.shiftTime(one, 5 * H);
+  check('fast-forward moves the price on by that time', near(SH.price(one, 'chiply', t + 45 * H), before) && SH.own(one, 'chiply').at === at - 5 * H);
 })();
 
 /* ---- Net worth chart and company history ---- */

@@ -77,8 +77,8 @@ const Mergers = (() => {
   function progress(s, m, t, skips = []) {
     const taken = new Set();
     return m.needs.map((req, i) => {
-      if (req.kind === 'networth') {
-        const have = E.netWorth(s, t);
+      if (req.kind === 'shares') {              // checked, never used up
+        const have = E.portfolioValue(s, 'shares', t);
         return { req, have, need: req.amount, frac: Math.min(1, have / req.amount), ok: have >= req.amount, done: have >= req.amount, skipCost: 0, skipped: false, uid: 0 };
       }
       let best = null;

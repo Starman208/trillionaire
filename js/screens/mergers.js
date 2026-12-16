@@ -30,7 +30,7 @@
       const c = p.uid && E.byUid(s, p.uid);
       return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} cars${r.kind === 'sold' ? ' sold' : ''}` : 'None yet';
     }
-    if (r.kind === 'networth') return `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}`;
+    if (r.kind === 'shares') return `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}`;
     const c = p.uid && E.byUid(s, p.uid);
     return c ? `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}` : 'None yet';
   }

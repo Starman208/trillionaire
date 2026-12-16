@@ -4,6 +4,8 @@
    Chart.card(s,t)   the small chart on the Profile page
    networth          the full-size chart (tap the small one)
    history           everything that happened, newest first
+   The share pages (screens/shares.js) use the same chart for prices:
+   pass a company's id as `share`, leave it out for your net worth.
 
    How the chart is drawn: an SVG picture that is 100 × 100 units, which
    the browser stretches to fit. So x = 0…100 is the time range and
@@ -35,7 +37,8 @@ const Chart = (() => {
   /* ---------- What to draw ---------- */
 
   // Everything about the chosen range at this moment.
-  function view(s, t) {
+  function view(s, t, share) {
+    if (share) return priceView(s, t, share);
     const list = Story.series(s, t), real = Story.realFrom(s);
     const from = Math.max(list[0][0], t - range.ms), to = Math.max(t, from + 1);
     const at = x => Story.worthAt(s, list, x);
@@ -52,6 +55,18 @@ const Chart = (() => {
     // rough = the starting amount is a guess (the $10K start itself isn't).
     return { pts, at, from, to, real, rough: from < real && from > list[0][0], log: range.id === 'all' };
   }
+
+  // The same for a share price. Prices can be worked out for any moment,
+  // so there's nothing to guess; "All" isn't offered here.
+  const shareRange = () => (range.id === 'all' ? RANGES[1] : range);
+  function priceView(s, t, share) {
+    const from = t - shareRange().ms, pts = [];
+    const at = x => Shares.price(s, share, x);
+    for (let i = 0; i <= 160; i++) { const x = from + (t - from) * i / 160; pts.push([x, at(x)]); }
+    return { pts, at, from, to: t, real: -Infinity, rough: false, log: false };
+  }
+  // Share prices need cents; big amounts don't.
+  const cash = (x, share) => (share && Math.abs(x) < 1000 ? '$' + x.toFixed(2) : Fmt.money(x));
 
   // Tidy steps for the gridlines: 1, 2 or 5 followed by zeros.
   function niceStep(span) {
@@ -84,13 +99,13 @@ const Chart = (() => {
     return { y: w => (b - w) / (b - a) * 100, grid };
   }
 
-  function draw(s, t, big) {
-    const v = view(s, t), { y, grid } = scale(v);
+  function draw(s, t, big, share) {
+    const v = view(s, t, share), { y, grid } = scale(v);
     const x = at => (at - v.from) / (v.to - v.from) * 100;
     const line = pts => pts.map(([at, w], i) => `${i ? 'L' : 'M'}${x(at).toFixed(2)} ${y(w).toFixed(2)}`).join('');
     const guess = v.pts.filter(p => p[0] <= v.real), known = v.pts.filter(p => p[0] >= v.real);
     const when = at => (v.to - v.from <= 2 * DAY ? clock(at) : day(at));
-    return `<div class="chart ${big ? 'big' : ''}" role="img" aria-label="Net worth, ${range.label}" ${big ? '' : 'data-act="open" data-to="networth"'}>
+    return `<div class="chart ${big ? 'big' : ''}" role="img" aria-label="${share ? 'Share price' : 'Net worth'}, ${range.label}" ${share ? `data-share="${share}"` : ''} ${big ? '' : 'data-act="open" data-to="networth"'}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
           ${big ? grid.map(([g]) => `<path class="grid" d="M0 ${y(g).toFixed(2)}H100"/>`).join('') : ''}
           <path class="fill" d="${line(v.pts)}L100 100L0 100Z"/>
@@ -106,26 +121,26 @@ const Chart = (() => {
   /* ---------- The text above the chart ---------- */
 
   // "+$1.2M (+12%)" over the chosen range.
-  function gain(s, t) {
-    const v = view(s, t), a = v.pts[0][1], b = E.netWorth(s, t), d = b - a;
+  function gain(s, t, share) {
+    const v = view(s, t, share), a = v.pts[0][1], b = v.at(t), d = b - a;
     const sign = d < 0 ? '−' : '+', pc = a > 0 ? Math.abs(d) / a * 100 : 0;
     const pct = pc < 100 ? pc.toFixed(1) : Fmt.short(pc);
-    return { up: d >= 0, text: `${v.rough ? 'About ' : ''}${sign}${Fmt.money(Math.abs(d))}${a > 0 ? ` (${sign}${pct}%)` : ''}` };
+    return { up: d >= 0, text: `${v.rough ? 'About ' : ''}${sign}${cash(Math.abs(d), share)}${a > 0 ? ` (${sign}${pct}%)` : ''}` };
   }
-  const label = s => (range.ms !== Infinity && UI.now() - s.createdAt < range.ms ? 'since you started' : range.label);
+  const label = (s, share) => (share ? shareRange().label : range.ms !== Infinity && UI.now() - s.createdAt < range.ms ? 'since you started' : range.label);
 
   // Gain line + chart + range buttons. While a finger is on the chart,
   // .chart-read (worth and time under the finger) replaces .chart-gain.
-  function block(s, t, big) {
-    const g = gain(s, t);
+  function block(s, t, big, share) {
+    const g = gain(s, t, share), cur = share ? shareRange() : range;
     return `<div class="chart-box">
-      <div class="chart-gain"><b class="${g.up ? 'green' : 'red'}" data-live="ch:gain">${g.text}</b> <span class="muted">${label(s)}</span></div>
+      <div class="chart-gain"><b class="${g.up ? 'green' : 'red'}" data-live="ch:gain">${g.text}</b> <span class="muted">${label(s, share)}</span></div>
       <div class="chart-read" hidden><b></b> <span class="muted"></span></div>
-      ${draw(s, t, big)}
-      <div class="chart-tabs">${RANGES.map(r => `<button class="${r === range ? 'on' : ''}" data-act="range" data-arg="${r.id}">${r.name}</button>`).join('')}</div>
+      ${draw(s, t, big, share)}
+      <div class="chart-tabs">${RANGES.filter(r => !share || r.id !== 'all').map(r => `<button class="${r === cur ? 'on' : ''}" data-act="range" data-arg="${r.id}">${r.name}</button>`).join('')}</div>
     </div>`;
   }
-  const live = (s, t) => ({ 'ch:gain': gain(s, t).text });
+  const live = (s, t, share) => ({ 'ch:gain': gain(s, t, share).text });
 
   /* ---------- Sliding a finger along the line ---------- */
   // CSS (touch-action: pan-y) leaves up/down scrolling to the browser and
@@ -142,7 +157,7 @@ const Chart = (() => {
     cur.firstChild.style.top = y(w) + '%';
     read.hidden = false;
     box.querySelector('.chart-gain').hidden = true;
-    read.firstElementChild.textContent = (at < v.real && (f > 0 || v.rough) ? 'About ' : '') + Fmt.money(w);
+    read.firstElementChild.textContent = (at < v.real && (f > 0 || v.rough) ? 'About ' : '') + cash(w, drag.share);
     read.lastElementChild.textContent = `${day(at)}, ${clock(at)}`;
   }
   function stop() {
@@ -158,8 +173,8 @@ const Chart = (() => {
     moved = false;
     const el = e.target.closest('.chart');
     if (!el || !e.isPrimary) return;
-    const v = view(UI.state(), UI.now());
-    drag = { el, x: e.clientX, v, y: scale(v).y };
+    const share = el.dataset.share, v = view(UI.state(), UI.now(), share);
+    drag = { el, share, x: e.clientX, v, y: scale(v).y };
     if (el.classList.contains('big')) show(e.clientX);      // the small one waits: it may be a tap
   });
   document.addEventListener('pointermove', e => {
@@ -175,7 +190,7 @@ const Chart = (() => {
     moved = false;
   }, true);
 
-  return { block, live, setRange, view, clock, day };
+  return { block, live, setRange, view, clock, day, cash };
 })();
 
 (() => {
@@ -207,7 +222,7 @@ const Chart = (() => {
     { id: 'all',    name: 'All' },
     { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
-    { id: 'things', name: 'Property & items', kinds: ['prop', 'unprop', 'item', 'unitem'] },
+    { id: 'things', name: 'Investments & items', kinds: ['prop', 'unprop', 'share', 'unshare', 'item', 'unitem'] },
   ];
   // $1 million, $100 billion… (goals are round numbers)
   const words = n => {
@@ -230,6 +245,8 @@ const Chart = (() => {
     badge: x => { const b = D.badges.find(y => y.id === x.id); return { icon: b.icon, color: 'var(--amber)', title: `Badge: ${b.name}`, sub: b.desc }; },
     prop:   x => { const m = RealEstate.model(x.id), c = RealEstate.catOf(x.id); return { icon: c.icon, color: c.color, title: `Bought ${m.name}`, sub: m.where, right: Fmt.money(x.price, true) }; },
     unprop: x => { const m = RealEstate.model(x.id), c = RealEstate.catOf(x.id); return { icon: c.icon, color: c.color, title: `Sold ${m.name}`, sub: m.where, right: '+' + Fmt.money(x.got, true) }; },
+    share:   x => { const c = Shares.byId(x.id); return { icon: c.icon, color: c.color, title: `First shares in ${c.name}`, sub: c.about, right: Fmt.money(x.price, true) }; },
+    unshare: x => { const c = Shares.byId(x.id); return { icon: c.icon, color: c.color, title: `Sold out of ${c.name}`, sub: x.gain >= 0 ? 'At a profit' : 'At a loss', right: (x.gain >= 0 ? '+' : '−') + Fmt.money(Math.abs(x.gain), true) }; },
     item:   x => { const m = Items.model(x.cat, x.id), c = Items.cat(x.cat); return { icon: c.icon, color: c.color, title: `Bought ${m.name}`, sub: m.by, right: Fmt.money(x.price, true) }; },
     unitem: x => { const m = Items.model(x.cat, x.id), c = Items.cat(x.cat); return { icon: c.icon, color: c.color, title: `Sold ${m.name}`, sub: m.by, right: '+' + Fmt.money(x.got, true) }; },
   };

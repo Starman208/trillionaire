@@ -125,9 +125,10 @@ const View = (() => {
     const range = log
       ? `min="0" max="1000" step="1" value="${UI.logPos(v, o.min, o.max)}" data-log="${o.min}:${o.max}:${step}"`
       : `min="${o.min}" max="${o.max}" step="${step}" value="${v}"`;
+    // The box is wide enough for the biggest number that can go in it.
     return `<div class="picker">
       <div class="picker-top"><span class="k">${o.label}</span>
-        <label class="num-box">${o.prefix || ''}<input type="number" inputmode="numeric" data-num="${key}" min="${o.min}" max="${o.max}" step="${step}" value="${v}">${o.suffix ? `<span class="unit">${o.suffix}</span>` : ''}</label></div>
+        <label class="num-box">${o.prefix || ''}<input type="number" inputmode="numeric" data-num="${key}" min="${o.min}" max="${o.max}" step="${step}" value="${v}" style="width:${Math.max(84, String(Math.ceil(o.max)).length * 12)}px">${o.suffix ? `<span class="unit">${o.suffix}</span>` : ''}</label></div>
       <input type="range" data-num="${key}" ${range} ${o.min >= o.max ? 'disabled' : ''}>
       ${o.chips ? `<div class="qty-chips">${o.chips.map(k => `<button data-act="setnum" data-arg="${key}:${Math.max(o.min, Math.min(o.max, k))}" class="${k === v ? 'on' : ''}">${fmt(k)}</button>`).join('')}${o.maxChip ? `<button data-act="setnum" data-arg="${key}:${o.max}" class="${v === o.max ? 'on' : ''}">Max</button>` : ''}</div>` : ''}
     </div>`;

@@ -25,9 +25,9 @@
      lumpTaxRate                → tax rate on sales (lump sums)
 
    Things you own OUTSIDE the business slots that still earn every hour
-   (Real estate; shares later) plug in as a "portfolio" with
+   (Real estate, shares) plug in as a "portfolio" with
    registerPortfolio({ incomePerHr(s,t), nextEvent(s,t),
-   applyEvents(s,t,report), value(s), shift(s,back), earned(s,amount) }).
+   applyEvents(s,t,report), value(s,t), shift(s,back), earned(s,amount) }).
 
    Keeping rules separate from the screen means:
      1. You can test the economy without a phone (see tools/test.js).
@@ -45,10 +45,12 @@ const Economy = (() => {
   // Each js/biz file calls this to plug its rules in.
   function register(name, rules) { mechanics[name] = rules; }
 
-  // Investments (js/realestate.js) plug in here. They aren't companies:
+  // Investments (js/realestate.js, js/shares.js) plug in here. They aren't companies:
   // no slot, no tax bill, no boosts. They just pay in every hour.
   const portfolios = [];
   function registerPortfolio(rules) { portfolios.push(rules); }
+  // What one kind of investment is worth, by its id ('shares').
+  const portfolioValue = (s, id, t) => portfolios.filter(p => p.id === id).reduce((a, p) => a + p.value(s, t), 0);
   const portfolioIncome = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t), 0);
 
   // The net worth chart and company history (js/story.js) plug in here.
@@ -88,6 +90,10 @@ const Economy = (() => {
       props: [],            // properties you own (see realestate.js)
       propsSpent: 0,        // money put into property (buying + improving)
       rentEarned: 0,        // all rent ever collected
+      shares: {},           // company id → shares you own (see shares.js)
+      sharesSeed: Math.floor(Math.random() * 1e9),   // decides how prices move
+      dividends: 0,         // all dividends ever collected
+      sharesGain: 0,        // profit (or loss) on shares you sold
       // Net worth chart and company history (see story.js).
       story: { past: [], pts: [[now, D.startingCash]], log: [], best: null },
       settings: { theme: 'graphite', numFmt: 'short' },
@@ -299,7 +305,7 @@ const Economy = (() => {
      So we walk forward from event to event, paying the right income
      for each stretch in between. Returns a report of what happened. */
   function advance(s, now) {
-    const report = { earned: 0, rent: 0, wages: 0, events: [], frozen: [] };
+    const report = { earned: 0, rent: 0, dividends: 0, wages: 0, events: [], frozen: [] };
     let t = s.lastTick;
     if (now <= t) return report;
 
@@ -344,13 +350,13 @@ const Economy = (() => {
         if (m.countSales && story) m.countSales(c, t, next, 1 + boostFor(s, c, t), car => story.carSales(s, car));
         credit(s, c, amount, taxRate(m.incomePerHr(c, t)), t, report);
       }
-      // Rent (and later dividends) for the same stretch. No tax bill.
+      // Rent and dividends for the same stretch. No tax bill.
       for (const p of portfolios) {
         const amount = p.incomePerHr(s, t) * hours;
         if (amount <= 0) continue;
         s.cash += amount;
         p.earned(s, amount);
-        report.rent += amount;
+        report[p.report || 'rent'] += amount;
       }
       // ...and pay the running costs for the same stretch.
       if (costs > 0) {
@@ -472,6 +478,7 @@ const Economy = (() => {
     mergers:   s => s.mergersDone || 0,
     items:     s => (s.items || []).length,
     property:  s => (s.props || []).length,
+    shares:    (s, t) => portfolioValue(s, 'shares', t),
   };
   // Pays out every milestone step newly reached; returns them.
   function checkMilestones(s, t) {
@@ -505,9 +512,9 @@ const Economy = (() => {
   const businessValue = (s, t) => s.companies.reduce((a, c) => a + value(c, t), 0);
   // Items (cars, homes, art…) count at the price paid.
   const itemsValue = s => (s.items || []).reduce((a, x) => a + x.price, 0);
-  // Investments (property…) count at their market value.
-  const investValue = s => portfolios.reduce((a, p) => a + p.value(s), 0);
-  const netWorth = (s, t) => s.cash + businessValue(s, t) + itemsValue(s) + investValue(s);
+  // Investments (property, shares) count at their market value.
+  const investValue = (s, t) => portfolios.reduce((a, p) => a + p.value(s, t), 0);
+  const netWorth = (s, t) => s.cash + businessValue(s, t) + itemsValue(s) + investValue(s, t);
 
   // Returns the badges newly earned right now (and records them).
   function checkBadges(s, t) {
@@ -545,7 +552,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, note, portfolioIncome, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, note, portfolioIncome, portfolioValue, type,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,

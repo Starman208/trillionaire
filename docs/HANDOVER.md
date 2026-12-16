@@ -1,6 +1,6 @@
 # Handover: start here in a new session
 
-Written 17 Dec 2026, after batch 2 went live. Update it when a batch ships.
+Written 17 Dec 2026, after batch 3 went live. Update it when a batch ships.
 
 - `CLAUDE.md` (loaded automatically) = how the code works.
 - `docs/SPEC.md` = what to build. The section that matters now is **Build order**,
@@ -11,11 +11,11 @@ Written 17 Dec 2026, after batch 2 went live. Update it when a batch ships.
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-17` (batch 2: net worth chart, company history, badge fix) |
+| Live version | Cache `trillionaire-v2-18` (batch 3: Shares) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | **Batch 3: Shares** (details not agreed yet) |
+| Next | **Batch 4: Daily goals** (details not agreed yet) |
 
 Done from the expansion plan: Level skip, Ride-hailing app, Car maker, batch 1 (swiping,
 repeat IT projects, to-do list, replace all worn-out vehicles) and batch 2.
@@ -52,7 +52,7 @@ It should end with "All checks passed". The pacing robot currently says $100K in
 13.0h and $10M in 30.5h; those shouldn't move unless the balance was meant to change.
 
 In the browser (the steps are in CLAUDE.md → Testing):
-- Use a **new port** each session (8647 was the last one). A fresh port means a fresh save and
+- Use a **new port** each session (8648 was the last one). A fresh port means a fresh save and
   no old cached files.
 - After editing a file, refresh the browser's copy with
   `await fetch('js/…', { cache: 'reload' })`, then reload the page.
@@ -76,14 +76,10 @@ public repository, so look at `git status` first.
 After publishing: tick the batch off in SPEC.md, add what the next session needs to CLAUDE.md,
 and update "Where we are" above.
 
-## Batch 3 and later
+## Batch 4 and later
 
-Batch 3 is Shares, then daily goals, Mining and the Power company, and so on: see SPEC.md →
+Batch 4 is Daily goals, then Mining and the Power company, and so on: see SPEC.md →
 Build order. Reminders for later batches:
-- Shares should show up in the company history and the net worth chart (the chart counts any
-  portfolio's `value` by itself).
-- Shares plug in with `Economy.registerPortfolio`, as Real estate does. Once they exist,
-  Holding needs a $40B portfolio instead of a $2T fortune.
 - Mining also becomes a fourth ingredient for the Car maker. Anyone who has already merged
   keeps their Car maker.
 - Every merger must clearly earn more than what it uses up: check with `tools/balance.js`.

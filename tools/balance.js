@@ -1,7 +1,7 @@
 /* tools/balance.js — prints each business's price, income and payback time
    (how many hours of income it takes to earn back what you put in).
    Run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/balance.js */
-['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js'].forEach(f=>load(f));
+['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/shares.js'].forEach(f=>load(f));
 const E=Economy,D=E.D,M=E.mechanics; const f=x=>x>=1e12?(x/1e12).toFixed(2)+'T':x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K';
 // leveled
 for (const ty of ['shop','factory']) for (const v of D.leveled[ty].variants){let inv=v.price,hrs=0;for(let l=1;l<v.maxLevel;l++){inv+=M.leveled.upgradeCost(v,l);hrs+=M.leveled.upgradeSeconds(v,l)/3600;} print(ty,v.id,'price',f(v.price),'inc1',f(v.income1),'payback',(v.price/v.income1).toFixed(1)+'h','| maxed: invest',f(inv),'income',f(v.incomeMax),'timers',hrs.toFixed(1)+'h','ROI',(inv/v.incomeMax).toFixed(1)+'h');}
@@ -39,3 +39,7 @@ for (const [who,gap,price] of [['every 8h, high',8,'high'],['every 8h, fair',8,'
     if(h===18*24)last=c.earned-c.devSpent;}
   print('car maker',who,'|',marks.join(' | '),'| days 18-30 average',f((c.earned-c.devSpent-last)/(12*24))+'/h');
 }
+
+// shares: owning the most you can of everything, and a perfect trader (buys every company at its low, sells at its high) against just holding
+{const S=Shares;let cost=0,div=0;for(const c of S.list){cost+=S.maxOwn(c.id)*c.price;div+=S.maxOwn(c.id)*S.dividend(c.id);}print('shares: 10% of everything costs',f(cost),'dividends',f(div)+'/h','average payback',(cost/div).toFixed(0)+'h');
+for(const k in D.shares.kinds){let hold=0,trade=0,n=0;for(const seed of [1,2,3,4,5])for(const c of S.list.filter(c=>c.kind===k)){const s={sharesSeed:seed,createdAt:0};let own=false,at=0,gain=0;for(let h=0;h<24*30;h++){const p=S.price(s,c.id,h*E.HOUR)/c.price,l=S.label(s,c.id,h*E.HOUR);if(!own&&l==='cheap'){own=true;at=p*1.01;}else if(own&&l==='dear'){gain+=p*0.99-at;own=false;}if(own)gain+=1/D.shares.kinds[k].payback;}trade+=gain;hold+=720/D.shares.kinds[k].payback;n++;}print('shares',k,'| profit in 30 days per $1 of normal price: just holding',(hold/n).toFixed(2),'| buying at Cheap, selling at Expensive',(trade/n).toFixed(2));}}

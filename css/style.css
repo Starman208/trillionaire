@@ -478,3 +478,5 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 /* History rows: long names wrap instead of being cut off */
 .item.story .name { white-space: normal; }
 .item.story:active { background: none; }
+/* Share market: the tick beside companies you own */
+.own { display: inline-block; vertical-align: -1px; margin-left: 6px; }

@@ -1,8 +1,8 @@
 /* =====================================================================
-   screens/realestate.js — THE INVESTING TAB (real estate for now)
+   screens/realestate.js — THE INVESTING TAB AND REAL ESTATE
    ---------------------------------------------------------------------
-   investing   the tab's home: rent per hour, the market, your property
-               (shares are still "coming soon")
+   investing   the tab's home: income per hour, the property market, your
+               property, and the way in to shares (screens/shares.js)
    remarket    every property for sale, by category, cheapest first
    myprops     the properties you own
    prop        one property: rent, improvements, sell
@@ -28,7 +28,7 @@
   UI.screen('investing', {
     title: 'Investing',
     big: true,
-    render(p, s) {
+    render(p, s, t) {
       const mine = RE.owned(s), total = RE.all().length;
       // Photo on the market card: the cheapest place still for sale.
       const forSale = RE.all().filter(m => !RE.find(s, m.id)).sort((a, b) => a.price - b.price);
@@ -38,9 +38,12 @@
       const minePic = best ? RE.model(best.id).wiki : RE.model('painted').wiki;
       const busy = mine.filter(x => x.work).length;
       return `<div class="card">
-          <div class="big-money green" data-live="re:rent">${Fmt.perHr(RE.totalRent(s))}</div>
-          <div class="big-label">Rental income per hour</div>
-          <div class="sub muted" style="margin-top:6px">${mine.length} of ${total} properties · worth ${Fmt.money(RE.value(s), true)}</div>
+          <div class="big-money green" data-live="re:rent">${Fmt.perHr(E.portfolioIncome(s, t))}</div>
+          <div class="big-label">Investment income per hour</div>
+          <div style="margin-top:8px">
+            ${View.kv(`Rent · ${mine.length} of ${total} properties`, Fmt.perHr(RE.totalRent(s)))}
+            ${View.kv(`Dividends · ${Shares.held(s).length} of ${Shares.list.length} companies`, Fmt.perHr(Shares.income(s)))}
+          </div>
         </div>
         <button class="re-card" data-act="open" data-to="remarket">
           ${Media.photo(marketPic, 'building', 'fill')}
@@ -51,12 +54,14 @@
           <div class="re-text"><b>My property${mine.length ? ` (${mine.length})` : ''}</b><span>${busy ? `${busy} improvement${busy === 1 ? '' : 's'} under way` : 'Your properties and their improvements'}</span></div>
         </button>
         <div class="list" style="margin-top:12px">
-          <div class="item"><div class="badge-ic">${Icon('bar-chart')}</div>
-            <div class="grow"><div class="name">Shares</div><div class="sub">Dividends, or buy low and sell high</div></div><span class="pill">Soon</span></div>
+          <button class="item" data-act="open" data-to="shares"><div class="badge-ic" style="--c:#f472b6">${Icon('bar-chart')}</div>
+            <div class="grow"><div class="name">Share market</div><div class="sub">Dividends, or buy low and sell high</div></div>${Icon('chevron-right', 18)}</button>
+          <button class="item" data-act="open" data-to="myshares"><div class="badge-ic" style="--c:#f472b6">${Icon('briefcase')}</div>
+            <div class="grow"><div class="name">My shares</div><div class="sub">${Shares.held(s).length ? 'Worth' : 'None yet'}${Shares.held(s).length ? ` <span data-live="sh:total">${Fmt.money(Shares.value(s, t))}</span>` : ''}</div></div>${Icon('chevron-right', 18)}</button>
         </div>
-        <p class="hint">Property needs no business slot and pays rent with no tax bill. Improvements raise the rent. Selling returns the market value minus ${Math.round(R.salesTax * 100)}% sales tax.</p>`;
+        <p class="hint">Property needs no business slot and pays rent with no tax bill. Improvements raise the rent. Selling returns the market value minus ${Math.round(R.salesTax * 100)}% sales tax. Shares pay less but need no work, and you can sell them at any time.</p>`;
     },
-    live: (p, s) => ({ 're:rent': Fmt.perHr(RE.totalRent(s)) }),
+    live: (p, s, t) => ({ 're:rent': Fmt.perHr(E.portfolioIncome(s, t)), 'sh:total': Fmt.money(Shares.value(s, t)) }),
   });
 
   /* ---------- The market ---------- */
