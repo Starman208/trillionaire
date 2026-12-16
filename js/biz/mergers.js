@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    A merger takes some of your companies, USES THEM UP, and opens one
    exclusive company in their place (Clothing brand, Ride-hailing app,
-   Space agency, Holding company). The list of mergers and what each needs is in
+   Car maker, Space agency, Holding company). The list of mergers and what each needs is in
    data.js → mergers.
 
    For each requirement we look through your companies for the one that
@@ -46,6 +46,10 @@ const Mergers = (() => {
     if (req.kind === 'cars') {
       if (c.type !== req.type) return null;
       return { have: M.fleet.activeCount(c, t), need: req.count };
+    }
+    if (req.kind === 'sold') {
+      if (c.type !== req.type) return null;
+      return { have: c.sold, need: req.count };
     }
     if (req.kind === 'earned') {
       if (c.type !== req.type) return null;

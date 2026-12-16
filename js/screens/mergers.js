@@ -26,9 +26,9 @@
       const c = p.uid && E.byUid(s, p.uid);
       return c ? `${Fmt.count(p.long)}/${Fmt.count(r.long)} long · ${Fmt.count(p.city)}/${Fmt.count(r.city)} city` : 'None yet';
     }
-    if (r.kind === 'cars') {
+    if (r.kind === 'cars' || r.kind === 'sold') {
       const c = p.uid && E.byUid(s, p.uid);
-      return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} cars` : 'None yet';
+      return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} cars${r.kind === 'sold' ? ' sold' : ''}` : 'None yet';
     }
     if (r.kind === 'networth') return `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}`;
     const c = p.uid && E.byUid(s, p.uid);

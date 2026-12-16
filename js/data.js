@@ -83,6 +83,7 @@ const GameData = {
     // on the Mergers screen (merger: true). `from` = the opening fee.
     { id: 'clothing',     name: 'Clothing brand',   icon: 'shirt',     accent: '#d4729b', mechanic: 'clothing',  from: 25e6, merger: true },
     { id: 'ridehail',     name: 'Ride-hailing app', icon: 'phone',    accent: '#e0a03c', mechanic: 'ridehail',  from: 150e6, merger: true },
+    { id: 'carmaker',     name: 'Car maker',        icon: 'car',      accent: '#d06a5a', mechanic: 'carmaker',  from: 600e6, merger: true },
     { id: 'space',        name: 'Space agency',     icon: 'rocket',    accent: '#7b8cf0', mechanic: 'programme', from: 2e9, merger: true },
     { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
   ],
@@ -428,6 +429,7 @@ const GameData = {
        trucks  a shipping company with `long` + `city` trucks running
        cars    a taxi company with `count` cars running (if several have
                enough, the one with the fewest cars is used)
+       sold    a car dealership that has sold `count` cars
        earned  a company of `type` that has earned `amount` in total
        vault   a bank with `amount` in its vault
        networth  your fortune is at least `amount` (nothing is used up)
@@ -450,6 +452,13 @@ const GameData = {
       needs: [
         { kind: 'cars', type: 'taxi', count: 100, label: 'Taxi company with 100 cars running' },
         { kind: 'earned', type: 'it', amount: 50e6, label: 'IT company that has earned $50M' },
+      ] },
+    { id: 'carmaker', type: 'carmaker', fee: 600e6,
+      effect: 'Earns $100M/hr from the start. Design and name your own cars for 6 kinds of buyer: about $1.6B/hr with 6 fresh models on sale. Sales fade as a car gets old, so plan the next one.',
+      needs: [
+        { kind: 'level', type: 'factory', variant: 'large', level: 40, label: 'Large factory at stage 40' },
+        { kind: 'sold', type: 'dealership', count: 50, label: 'Car dealership that has sold 50 cars' },
+        { kind: 'trucks', type: 'shipping', long: 50, city: 20, label: 'Shipping company: 50 long-distance + 20 city trucks' },
       ] },
     { id: 'space', type: 'space', fee: 2e9,
       effect: 'Earns $250M/hr from the start. A 12-stage space programme (research, licences, rockets, launches…) raises it to about $20B/hr.',
@@ -558,6 +567,60 @@ const GameData = {
       { id: 'tokyo',    name: 'Tokyo',       wiki: 'Tokyo',         market: 180e6, hours: 11 },
       { id: 'newyork',  name: 'New York',    wiki: 'New_York_City', market: 240e6, hours: 12 },
     ],
+  },
+
+  /* ------------------------------------------------------------------
+     CAR MAKER (merger). Earns `base` per hour plus the sales of the
+     cars you design. How it works: js/biz/carmaker.js.
+     groups: who you can design for.
+       market  income per hour from a perfect car at full sales
+       hours   how long developing a car for them takes
+               (the price is `devHours` × market)
+       bodies / engines  what they like; they want one of each at a time
+               and move to the next every `tasteDays`
+     match:  share of the market with 0, 1 or 2 of body + engine right
+     prices: income = × the market; sales stay full for `full` hours,
+             then fade in a straight line and stop at `end` hours
+     linePrices: production lines 3, 4, 5 and 6 (you start with 2).
+     Car names are made up; you can type your own.
+     ------------------------------------------------------------------ */
+  carmaker: {
+    base: 100e6,
+    startLines: 2,
+    linePrices: [2e9, 4e9, 8e9, 15e9],
+    devHours: 20,
+    tasteDays: 7,
+    nameMax: 18,
+    match: [0.5, 0.75, 1],
+    bodies: [
+      { id: 'hatch',  name: 'Hatchback' },
+      { id: 'saloon', name: 'Saloon' },
+      { id: 'suv',    name: 'SUV' },
+      { id: 'pickup', name: 'Pickup' },
+      { id: 'van',    name: 'Van' },
+      { id: 'sports', name: 'Sports car' },
+    ],
+    engines: [
+      { id: 'petrol',   name: 'Petrol' },
+      { id: 'diesel',   name: 'Diesel' },
+      { id: 'hybrid',   name: 'Hybrid' },
+      { id: 'electric', name: 'Electric' },
+    ],
+    groups: [
+      { id: 'students',  name: 'Students',       icon: 'laptop',    market: 60e6,  hours: 8,  bodies: ['hatch', 'van', 'saloon'],     engines: ['petrol', 'electric', 'hybrid'] },
+      { id: 'commuters', name: 'Commuters',      icon: 'briefcase', market: 120e6, hours: 10, bodies: ['saloon', 'hatch', 'suv'],     engines: ['hybrid', 'electric', 'petrol'] },
+      { id: 'families',  name: 'Families',       icon: 'home',      market: 200e6, hours: 12, bodies: ['suv', 'van', 'saloon'],       engines: ['hybrid', 'petrol', 'electric'] },
+      { id: 'trades',    name: 'Tradespeople',   icon: 'wrench',    market: 260e6, hours: 15, bodies: ['pickup', 'van', 'suv'],       engines: ['diesel', 'hybrid', 'electric'] },
+      { id: 'fans',      name: 'Car enthusiasts', icon: 'zap',      market: 350e6, hours: 19, bodies: ['sports', 'hatch', 'saloon'],  engines: ['petrol', 'hybrid', 'electric'] },
+      { id: 'execs',     name: 'Executives',     icon: 'crown',     market: 500e6, hours: 24, bodies: ['saloon', 'suv', 'sports'],    engines: ['electric', 'hybrid', 'petrol'] },
+    ],
+    prices: [
+      { id: 'low',  name: 'Low',  income: 0.8,  full: 5 * 24, end: 9 * 24 },
+      { id: 'fair', name: 'Fair', income: 1,    full: 3 * 24, end: 7 * 24 },
+      { id: 'high', name: 'High', income: 1.25, full: 2 * 24, end: 5 * 24 },
+    ],
+    colors: ['#d9534f', '#e08a3c', '#e2c044', '#4fa56b', '#3f8fd2', '#6f62c9', '#e9e9ee', '#5b616b'],
+    names: ['Nova', 'Comet', 'Ridge', 'Breeze', 'Titan', 'Pulse', 'Harrier', 'Orbit', 'Vista', 'Falcon', 'Ember', 'Drift'],
   },
 
   /* ------------------------------------------------------------------

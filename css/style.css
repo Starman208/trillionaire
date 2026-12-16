@@ -437,3 +437,18 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 .re-ups { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .re-ups span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
   background: var(--surface-2); color: var(--green); }
+
+/* ---------- Car maker ---------- */
+/* The drawn car: big at the top of the designer, small in lists */
+.car-art { background: var(--surface-2); border-radius: 12px; padding: 14px 10px 8px; margin-bottom: 12px; }
+.car-art svg { display: block; width: 100%; max-width: 260px; margin: 0 auto; }
+.car-art.small { width: 84px; flex-shrink: 0; padding: 6px 5px 3px; margin: 0; border-radius: 10px; }
+/* A one-line text box (16px or bigger, or iPhone zooms in on it) */
+.text-box { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); margin-bottom: 10px; }
+.text-box .k { color: var(--muted); font-size: 14px; }
+.text-box input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text);
+  font: inherit; font-size: 17px; font-weight: 600; text-align: right; -webkit-user-select: text; user-select: text; }
+/* Round paint colours to pick from */
+#sheet-root .seg button.paint { width: 34px; height: 34px; padding: 0; border-radius: 50%; background: var(--paint);
+  border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
+#sheet-root .seg button.paint.on { box-shadow: 0 0 0 2px var(--accent); }

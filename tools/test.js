@@ -12,14 +12,14 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
   require('../js/biz/leveled.js'); require('../js/biz/fleet.js');
   require('../js/biz/construction.js'); require('../js/biz/dealership.js');
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
-  require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js');
+  require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
   global.RealEstate = require('../js/realestate.js');
 }
@@ -497,6 +497,92 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   const n = { price: 0, driver: 0, ads: 0 };
   for (let k = 0; k < 250; k++) for (const y of R.cities) n[RH.clue(c, y.id, c.createdAt + k * 12 * H).kind]++;
   check('clue kinds are evenly mixed', Object.values(n).every(v => Math.abs(v / 1000 - 1) < 0.15));
+})();
+
+/* ---- Car maker: merging, designing, fading sales, lines ---- */
+(() => {
+  const CM = E.mechanics.carmaker, K = D.carmaker, m = Mergers.byId('carmaker'), DAY = 24 * H;
+  const T0 = 1e12, g = E.newGame(T0); g.cash = 1e12; g.slotsBought = 10; let t = T0;
+  const fac = E.startCompany(g, 'factory', 'large', t), deal = E.startCompany(g, 'dealership', null, t), ship = E.startCompany(g, 'shipping', null, t);
+  ship.capacity = 70; F.buy(g, ship, 'cascadia', 50, t); F.buy(g, ship, 'elf', 20, t);
+  deal.sold = 49; fac.level = 25;
+  check('49 cars sold is not enough', Mergers.progress(g, m, t)[1].ok === false);
+  deal.sold = 50;
+  check('factory stage can be skipped for about $910M', Math.abs(Mergers.progress(g, m, t)[0].skipCost / 910e6 - 1) < 0.01 && Mergers.ready(g, m, t, [0]));
+  fac.level = 40;
+  const was = [fac, deal, ship].reduce((a, c) => a + E.incomePerHr(c, t), 0);
+  const c = Mergers.merge(g, 'carmaker', t);
+  check('merging opens a Car maker that earns more than it replaced', c && c.name === 'Car maker A' && g.companies.length === 1 && E.incomePerHr(c, t) === 100e6 && was < 40e6);
+
+  // Design a perfect car for families at a fair price.
+  const w = CM.wants(c, 'families', t), d = { name: ' <b>Zed</b> ', group: 'families', body: w.body, engine: w.engine, price: 'fair' };
+  check('a design needs every choice', CM.blocker(g, c, 0, { ...d, engine: undefined }) === 'choices');
+  const cash = g.cash, dev = CM.develop(g, c, 0, d, t);
+  check('developing for families costs $4B and takes 12h', near(cash - g.cash, 4e9) && dev.until === t + 12 * H && dev.match === 1);
+  check('typed names can\'t contain HTML', dev.name === 'bZed/b');
+  check('one design per line at a time', CM.blocker(g, c, 0, d) === 'busy' && CM.blocker(g, c, 1, d) === '');
+  E.advance(g, t += 12 * H);
+  const car = c.lines[0].car, at = t;
+  check('on sale at full income', car && !c.lines[0].dev && near(E.incomePerHr(c, t), 300e6));
+  E.payTax(g, c.uid, t);
+  let e = c.earned;
+  E.advance(g, t += 3 * DAY); E.payTax(g, c.uid, t);
+  check('full sales for 3 days', near(c.earned - e, 300e6 * 72) && CM.level(car, t) === 1);
+  e = c.earned;
+  E.advance(g, t += 2 * DAY); E.payTax(g, c.uid, t);
+  check('two days later sales are half, paid exactly', near(CM.level(car, t), 0.5) && near(c.earned - e, (100e6 + 150e6) * 48));
+  E.advance(g, t += 2 * DAY + 5 * H); E.payTax(g, c.uid, t);
+  check('sales end after 7 days, the base stays', !c.lines[0].car && near(E.incomePerHr(c, t), 100e6));
+  check('lifetime earnings shown = paid', near(CM.lifetime({ ...d, match: 1 }), 200e6 * 120));
+  const life = id => CM.lifetime({ ...d, match: 1, price: id });
+  check('low price earns most over its life, high price least', life('low') > life('fair') && life('fair') > life('high'));
+  check('every price earns back development at least twice', K.prices.every(p => p.income * (p.full + p.end) / 2 * K.match[0] > 2 * K.devHours * 0.99));
+
+  // Match
+  const off = list => list.find(x => x.id !== CM.wants(c, 'execs', t).body && x.id !== CM.wants(c, 'execs', t).engine).id;
+  const ew = CM.wants(c, 'execs', t);
+  check('one wrong choice 75%, two 50%', CM.matchOf(c, { group: 'execs', body: ew.body, engine: off(K.engines) }, t) === 0.75 && CM.matchOf(c, { group: 'execs', body: off(K.bodies), engine: off(K.engines) }, t) === 0.5);
+  check('every group changes its mind every week', K.groups.every(y => [0, 1, 2, 3].every(k => {
+    const a = CM.wants(c, y.id, c.createdAt + k * 7 * DAY), b = CM.wants(c, y.id, c.createdAt + (k + 1) * 7 * DAY);
+    return a.body !== b.body && a.engine !== b.engine && y.bodies.includes(a.body) && y.engines.includes(a.engine);
+  })));
+
+  // Old car keeps selling until its replacement arrives; tastes are locked in.
+  const mk = (line, grp, price) => { const x = CM.wants(c, grp, t); return CM.develop(g, c, line, { name: grp, group: grp, body: x.body, engine: x.engine, price }, t); };
+  mk(0, 'students', 'low'); E.advance(g, t += 8 * H);
+  mk(0, 'commuters', 'high');
+  check('old car sells while the next is developed', near(E.incomePerHr(c, t), 100e6 + 48e6));
+  E.advance(g, t += 10 * H);
+  check('the new car replaces it', c.lines[0].car.group === 'commuters' && near(E.incomePerHr(c, t), 100e6 + 150e6));
+  const inc = E.incomePerHr(c, t);
+  mk(1, 'commuters', 'high'); E.advance(g, t += 10 * H);
+  check('two cars for one group split its buyers', near(E.incomePerHr(c, t), inc));
+  check('taking one off sale gives the other everything', CM.retire(c, 0) && near(E.incomePerHr(c, t), inc));
+  E.payTax(g, c.uid, t);
+
+  // Production lines
+  const v = E.value(c, t);
+  check('third line costs $2B and counts in the value', CM.buyLine(g, c) && near(E.value(c, t) - v, 2e9));
+  for (let i = 0; i < 5; i++) CM.buyLine(g, c);
+  check('6 lines at most', c.lines.length === 6 && CM.nextLinePrice(c) === null);
+
+  // Offline = online, with fading, sharing, launches and tax running.
+  K.groups.slice(0, 5).forEach((y, i) => mk(i, y.id, K.prices[i % 3].id));
+  mk(5, 'commuters', 'high');
+  const one = JSON.parse(JSON.stringify(g)), many = JSON.parse(JSON.stringify(g));
+  E.advance(one, t + 10 * DAY);
+  for (let k = 1; k <= 2400; k++) E.advance(many, t + k * H / 10);
+  check('coming back after 10 days = checking in often', Math.abs(one.cash / many.cash - 1) < 1e-9 && Math.abs(one.companies[0].earned / many.companies[0].earned - 1) < 1e-9);
+
+  // Finish now and fast-forward.
+  g.stars = 10000;
+  check('developments can be finished with Stars', E.timers(c, t).length === 6 && E.rushAll(g, c, t) > 0);
+  E.advance(g, t += 1000);
+  check('…all on sale', CM.onSale(c, t).length === 6);
+  mk(0, 'execs', 'fair');
+  const u = c.lines[0].dev.until, a0 = c.lines[1].car.at, nt = CM.nextTastesAt(c, t);
+  E.shiftTime(g, H);
+  check('fast-forward moves every clock', c.lines[0].dev.until === u - H && c.lines[1].car.at === a0 - H && CM.nextTastesAt(c, t) === nt - H);
 })();
 
 /* ---- Items: buy, options, unique paintings, sell, fortune ---- */

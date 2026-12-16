@@ -255,6 +255,9 @@ const UI = (() => {
     return isFinite(v) ? Math.max(min, Math.min(max, v)) : min;
   }
   function onNumInput(e) {
+    // Plain text boxes (data-text="name"): just remember what was typed.
+    const txt = e.target.closest('[data-text]');
+    if (txt) { numTarget(txt)[txt.dataset.text] = txt.value; return; }
     const el = e.target.closest('[data-num]');
     if (!el || el.value === '') return;
     const key = el.dataset.num, v = el.type === 'range' && !el.dataset.log ? Number(el.value) : tidy(el);

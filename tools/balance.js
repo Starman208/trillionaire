@@ -1,7 +1,7 @@
 /* tools/balance.js — prints each business's price, income and payback time
    (how many hours of income it takes to earn back what you put in).
    Run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/balance.js */
-['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js'].forEach(f=>load(f));
+['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js'].forEach(f=>load(f));
 const E=Economy,D=E.D,M=E.mechanics; const f=x=>x>=1e12?(x/1e12).toFixed(2)+'T':x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K';
 // leveled
 for (const ty of ['shop','factory']) for (const v of D.leveled[ty].variants){let inv=v.price,hrs=0;for(let l=1;l<v.maxLevel;l++){inv+=M.leveled.upgradeCost(v,l);hrs+=M.leveled.upgradeSeconds(v,l)/3600;} print(ty,v.id,'price',f(v.price),'inc1',f(v.income1),'payback',(v.price/v.income1).toFixed(1)+'h','| maxed: invest',f(inv),'income',f(v.incomeMax),'timers',hrs.toFixed(1)+'h','ROI',(inv/v.incomeMax).toFixed(1)+'h');}
@@ -25,4 +25,17 @@ for (const [who,right,gap] of [['good',1,8],['average',0.7,8],['careless',0.33,2
     const m=R.cities.find(y=>!RH.find(c,y.id)&&!(c.launch&&c.launch.id===y.id));if(m)RH.launch(s,c,m.id,t);
     if(t%(72*E.HOUR)===0)marks.push('day '+t/24/E.HOUR+': '+c.cities.length+' cities '+f(E.incomePerHr(c,t))+'/h');}
   print('ride-hailing',who,'|',marks.join(' | '),'| promos cost',f(c.promoSpent),'earned',f(c.earned));
+}
+// car maker: a player who reinvests only the app's own income, always matches the buyers' taste, and designs a
+// replacement when a car starts to fade (average income is after development costs)
+for (const [who,gap,price] of [['every 8h, high',8,'high'],['every 8h, fair',8,'fair'],['once a day, low',24,'low'],['every 3 days, low',72,'low']]) {
+  const CM=M.carmaker,K=D.carmaker,s=E.newGame(0);s.cash=600e6;const c=E.startCompany(s,'carmaker',null,0);c.seed=42;let t=0,marks=[],last=0,days=30;
+  for(let h=gap;h<=days*24;h+=gap){E.advance(s,t=h*E.HOUR);E.payTax(s,c.uid,t);
+    c.lines.forEach((l,i)=>{ if(l.dev||(l.car&&t<CM.fadesAt(l.car)-CM.devTime(l.car.group)))return;
+      const g=K.groups.filter(g=>!c.lines.some((x,j)=>j!==i&&(x.dev||x.car||{}).group===g.id)&&s.cash>=CM.devCost(g.id)).pop();
+      if(g){const w=CM.wants(c,g.id,t);CM.develop(s,c,i,{name:'x',group:g.id,body:w.body,engine:w.engine,price},t);} });
+    if(c.lines.every(l=>l.dev||l.car))CM.buyLine(s,c);
+    if(h%(144)===0){marks.push('day '+h/24+': '+c.lines.length+' lines '+f(E.incomePerHr(c,t))+'/h');}
+    if(h===18*24)last=c.earned-c.devSpent;}
+  print('car maker',who,'|',marks.join(' | '),'| days 18-30 average',f((c.earned-c.devSpent-last)/(12*24))+'/h');
 }

@@ -149,6 +149,19 @@ whether Resort group uses up the hotel property or only checks that it is owned.
 - The share then holds 8 hours and slips 1 point an hour, never below 20% (50% in a city
   where you once reached 80%).
 
+### Car maker, as built (details agreed with Tushar, 16 Dec 2026)
+- Needs a Large factory at stage 40, a dealership that has sold 50 cars, and a shipping
+  company with 50 long-distance + 20 city trucks. Fee $600M. Mining joins as a fourth
+  ingredient once it exists; anyone who has already merged keeps their Car maker.
+- Earns $100M/hr plus the cars on sale: about $1.6B/hr with 6 fresh models.
+- A design = name, buyer group (6, $60M to $500M/hr), body, engine, price, colour. What each
+  group wants is shown openly: both right earns 100%, one 75%, neither 50%. Tastes change
+  every 7 days, for new designs only. Development costs 20 hours of the group's income and
+  takes 8 to 24 hours.
+- Price: Low 80% (full sales 5 days, ends day 9), Fair 100% (3, 7), High 125% (2, 5).
+- 2 production lines, 4 more for $2B, $4B, $8B, $15B. The old car sells until its
+  replacement is ready. Two cars for the same group split its buyers.
+
 ### Rules for every merger
 - It must earn clearly more than the companies it uses up.
 - Bad luck can mean a smaller profit or a delay, never a wiped-out company.
@@ -160,9 +173,9 @@ whether Resort group uses up the hotel property or only checks that it is owned.
 ### Build order
 Aim for one business or merger per session, and check the balance after each.
 - [x] 1. Level skip (16 Dec 2026)
-- [ ] 2. Two parts:
+- [x] 2. Two parts:
   - [x] Ride-hailing app (16 Dec 2026)
-  - [ ] Car maker
+  - [x] Car maker (16 Dec 2026)
 - [ ] 3. Shares (Investing tab); then Holding needs a $40B portfolio instead of a $2T fortune
 - [ ] 4. Mining (add it to Car maker), Power company, Chip maker, then AI lab
 - [ ] 5. Farm, Food giant, Football club, Telecom, Film studio, Media group

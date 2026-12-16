@@ -70,7 +70,14 @@ businesses, 9 new mergers, Shares. Follow its build order and tick items off the
       data.js → ridehail. Share is saved as it was last set; `shareOf(x, t)` works out
       the slipping from `holdUntil`, and each point lost is an event, so offline time is
       exact. Clues come from `seed` + 12h blocks since `createdAt` (not saved). New merger
-      requirement kind `cars`. Next: Car maker (agree its details with Tushar first).
+      requirement kind `cars`.
+- [x] Car maker (merger): biz/carmaker.js + screens/carmaker.js, numbers in data.js →
+      carmaker. Sales fade in a straight line, so `incomeBetween` is exact and `nextEvent`
+      stops at each bend. Tastes come from `seed` + 7-day blocks since `createdAt` (not
+      saved); a design's `match` is fixed when development starts. Car drawings are SVG paths
+      in the screen file (`ART`). New merger requirement kind `sold`. Text boxes in sheets:
+      `data-text="name"` stores what's typed in `p.name`; clean typed text before showing it.
+      Next: Shares (agree the details with Tushar first).
 
 Dec 2026 change batch (Tushar), done:
 - Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:
