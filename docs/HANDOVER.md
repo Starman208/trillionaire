@@ -11,7 +11,7 @@ Written 17 Dec 2026, after batch 8 went live. Update it when a batch ships.
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-21` (batch 8: Managers) |
+| Live version | Cache `trillionaire-v2-22` (batch 8: Managers, and smoother swiping) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
@@ -20,10 +20,11 @@ Written 17 Dec 2026, after batch 8 went live. Update it when a batch ships.
 Done from the expansion plan: Level skip, Ride-hailing app, Car maker, batch 1 (swiping,
 repeat IT projects, to-do list, replace all worn-out vehicles), batches 2 to 8.
 
-Still open from batch 1: Tushar was going to try swiping on the iPhone. It was only tested
-with simulated touches. If it feels wrong, the numbers to change are in `js/ui.js`: `EDGE`
-(28px, the left edge for going back), and in `swipeEnd` the distance (28% of the width) and
-flick speed (0.4 px/ms).
+Swiping: Tushar tried it on the iPhone; it worked but wiggled when the finger paused. Fixed on
+17 Dec 2026 (the glide from the previous swipe was never switched off). How the fix feels on the
+iPhone still has to be confirmed by him. The numbers to change are in `js/ui.js`: `EDGE` (28px,
+the left edge for going back), `SLACK` (1.5px a resting finger may tremble), and in `swipeEnd`
+the distance (28% of the width) and flick speed (0.4 px/ms).
 
 Still open from batch 2: sliding along the chart was only tested with a mouse and simulated
 touches, and filling in an older save only with an invented one.
@@ -52,7 +53,7 @@ It should end with "All checks passed". The pacing robot currently says $100K in
 13.0h and $10M in 30.5h; those shouldn't move unless the balance was meant to change.
 
 In the browser (the steps are in CLAUDE.md → Testing):
-- Use a **new port** each session (8651 was the last one). A fresh port means a fresh save and
+- Use a **new port** each session (8652 was the last one). A fresh port means a fresh save and
   no old cached files.
 - After editing a file, refresh the browser's copy with
   `await fetch('js/…', { cache: 'reload' })`, then reload the page.

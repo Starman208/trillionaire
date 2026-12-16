@@ -79,6 +79,9 @@ const UI = (() => {
   /* ---------- Drawing ---------- */
   // scrollTo: number = jump there; undefined = keep current position.
   function render(scrollTo) {
+    // Not while a finger is dragging the page: that would make it stutter.
+    // swipeStop does it afterwards (a finished swipe draws a page anyway).
+    if (swipe && swipe.on) { swipe.late = true; return; }
     const entry = top(), def = screens[entry.id];
     // A screen can refuse to show (e.g. the company was closed).
     if (def.valid && !def.valid(entry.p, S)) { stacks[tab].pop(); return render(0); }
@@ -118,6 +121,7 @@ const UI = (() => {
 
   // Update the changing numbers without rebuilding anything.
   function refresh() {
+    if (swipe && swipe.on) return;         // the numbers wait until you let go
     const t = now(), entry = top(), def = screens[entry.id];
     const vals = Object.assign(globalLive(t),
       def.live ? def.live(entry.p, S, t) : {},
@@ -287,6 +291,7 @@ const UI = (() => {
      the screen is redrawn in mid-swipe, an iPhone keeps sending the
      swipe to that old element, and the page would never hear the end. */
   const EDGE = 28;                  // px from the left that count as the edge
+  const SLACK = 1.5;                // px a resting finger may tremble without moving the page
   let swipe = null;
 
   // Does something under the finger need sideways drags for itself?
@@ -324,11 +329,26 @@ const UI = (() => {
     if (!swipe.on) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;             // too soon to tell
       if (Math.abs(dx) < 1.3 * Math.abs(dy) || !e.cancelable) return swipeStop();   // scrolling up/down
+      // Start from here, so the page doesn't jump the first 10px. No
+      // gliding now: the page must stick to your finger.
       swipe.on = true;
+      swipe.from = swipe.held = dx;
+      $('screen').style.transition = 'none';
+      $('screen').style.willChange = 'transform, opacity';   // "this will move": smoother on a phone
     }
     e.preventDefault();                                // no scrolling while swiping
     swipe.dx = dx;
-    const pull = swipe.pull = swipeTo(dx) ? dx : dx * 0.2;   // nothing that way: it resists
+    // Imagine a ring with a little play around your finger: the page only
+    // moves once the finger pushes against the side of the ring.
+    swipe.held = Math.min(dx + SLACK, Math.max(dx - SLACK, swipe.held));
+    // A finger can report more moves than the screen can show, so draw
+    // once per screen refresh, with the newest position.
+    if (!swipe.frame) swipe.frame = requestAnimationFrame(swipeDraw);
+  }
+  function swipeDraw() {
+    swipe.frame = 0;
+    const off = swipe.held - swipe.from;
+    const pull = swipe.pull = swipeTo(off) ? off : off * 0.2;   // nothing that way: it resists
     $('screen').style.transform = `translateX(${pull}px)`;
     $('screen').style.opacity = 1 - Math.min(0.6, Math.abs(pull) / innerWidth);
   }
@@ -341,9 +361,14 @@ const UI = (() => {
     st.transition = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'transform .22s ease-out, opacity .22s ease-out';
     st.transform = ''; st.opacity = '';
   }
+  // The glide is over: switch it off, or the next swipe would glide too.
+  function settled(e) {
+    if (e.target === $('screen') && !(swipe && swipe.on)) e.target.style.transition = e.target.style.willChange = '';
+  }
   function swipeDrop() {                               // stop listening
     const g = swipe;
     swipe = null;
+    cancelAnimationFrame(g.frame);
     g.el.removeEventListener('touchmove', swipeMove);
     g.el.removeEventListener('touchend', swipeEnd);
     g.el.removeEventListener('touchcancel', swipeStop);
@@ -352,7 +377,8 @@ const UI = (() => {
   function swipeStop() {                               // called off: spring back
     if (!swipe) return;
     const g = swipeDrop();
-    if (g.on) settle(g.pull);
+    if (g.late) render();                              // what had to wait
+    if (g.on) settle(g.pull || 0);
   }
   function swipeEnd() {
     if (!swipe) return;
@@ -370,6 +396,8 @@ const UI = (() => {
     // iPhones only let a swipe stop the scrolling if the page has a
     // listener like this one from the start. It does nothing itself.
     document.addEventListener('touchmove', () => {}, { passive: false });
+    $('screen').addEventListener('transitionend', settled);
+    document.addEventListener('visibilitychange', swipeStop);   // left the game in mid-swipe
     document.addEventListener('click', onTap);
     document.addEventListener('input', onNumInput);
     document.addEventListener('change', onNumChange);

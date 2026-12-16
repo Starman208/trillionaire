@@ -86,7 +86,8 @@ businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order 
         `base` (people already chosen) and `avoid` (ids to leave alone).
       - `replacePlan/replaceEverywhere` in biz/fleet.js cover every fleet.
       - Swiping: end of ui.js. Listeners sit on the touched element because a redraw in
-        mid-swipe removes it from the page. Swiping lands on a tab's main page; tapping
+        mid-swipe removes it from the page. While a finger drags the page, `render` and
+        `refresh` wait (`swipe.late`). Swiping lands on a tab's main page; tapping
         a tab still returns to where you were in it.
 - [x] Batch 2, your story (17 Dec 2026): js/story.js (rules) + js/screens/story.js
       (chart, history page). Saved in `s.story` `{past, pts, log, best}`.
