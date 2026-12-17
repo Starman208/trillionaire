@@ -331,7 +331,7 @@
     applyEvents(c, t, report, earn) {
       if (c.deskUntil && c.deskUntil <= t) {
         c.seats += c.deskAdd;
-        report.events.push({ uid: c.uid, icon: 'users', text: `${c.name}: +${c.deskAdd} desks ready`, sub: `${c.seats} desks` });
+        report.events.push({ job: 'big', uid: c.uid, icon: 'users', text: `${c.name}: +${c.deskAdd} desks ready`, sub: `${c.seats} desks` });
         c.deskUntil = 0; c.deskAdd = 0;
       }
       if (c.strike) return;

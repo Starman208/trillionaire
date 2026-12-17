@@ -1174,6 +1174,28 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
     const worth = y => E.netWorth(y, t + 48 * H);
     check('one long absence = many short ones (within 1%)', Math.abs(worth(x1) / worth(x2) - 1) < 0.01);
   }
+  // Growing: the "expand" switch for offices, dealerships, crews, lines, data centres.
+  {
+    const g = game(1e14), I = E.mechanics.it, c = E.startCompany(g, 'it', null, T0); let t = T0;
+    I.interview(g, c, 'junior', c.seats); G.hire(c, t);
+    E.advance(g, t += 2 * H);
+    check('no extra desks until you switch it on', c.seats === D.it.seatsStart && !c.deskUntil);
+    G.set(c, { expand: true }); const r = E.advance(g, t += 1);
+    check('a full office gets more desks', !!c.deskUntil && r.managers[c.uid].did.desks > 0);
+    const seats = c.seats; E.advance(g, t += 24 * H);
+    check('…once, and then waits for you to fill them', c.seats > seats && !c.deskUntil && I.freeSeats(c) > 0);
+    const d = E.startCompany(g, 'dealership', null, t), DL = E.mechanics.dealership; d.seed = 3;
+    G.hire(d, t); G.set(d, { expand: true }); E.advance(g, t += 100 * H);
+    check('a busy dealership grows its showroom', d.showLevel > 0 && d.sold > 100);
+    const m = E.startCompany(g, 'mining', null, t), MI = E.mechanics.mining; G.hire(m, t); G.set(m, { expand: true, mineral: 'gold' });
+    E.advance(g, t += 100 * H);
+    check('busy crews get more crews', m.crews.length > D.mining.startCrews && MI.idle(m) <= 1);
+    const ch = E.startCompany(g, 'chips', null, t); G.hire(ch, t); G.set(ch, { expand: true }); E.advance(g, t += 1);
+    check('chip lines are bought and given a chip', ch.lines.length > D.chips.startLines.length && ch.lines.every(l => l.chip));
+    const ai = E.startCompany(g, 'ailab', null, t); G.hire(ai, t); G.set(ai, { expand: true });
+    const r2 = E.advance(g, t += 200 * H);
+    check('data centres are built one after another, quietly', ai.centres >= 2 && !r2.events.some(e => /data centre/.test(e.text)));
+  }
   // Goals: a manager's work doesn't count, the money does.
   {
     const g = game(1e9), c = E.startCompany(g, 'taxi', null, T0); F.buy(g, c, 'corolla', 5, T0); G.hire(c, T0);

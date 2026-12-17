@@ -17,7 +17,8 @@
    The company stores `manager`, or nothing if you never hired one:
      on         working now? (Letting someone go keeps the settings)
      since, paid, spent, tax      hired when, and totals
-     expand, models   fleets: buy places? which models to buy (ids)
+     expand     grow when full: more places, desks, bays, crews… (GROW)
+     models     fleets: which models to buy (ids)
      invest     may start big, expensive steps (upgrades, AI training)
      mineral    Mining: what to look for
      queue      Construction: buildings to start again
@@ -101,6 +102,15 @@ const Managers = (() => {
     c.batches.splice(c.batches.indexOf(b), 1);
   }
 
+  /* Which pack of places (or desks) to buy: the biggest one you can pay
+     for (small ones back to back would be cheaper, but grow far too
+     fast). Can't pay for any? Then wait for the smallest. Only packs
+     that still fit under the maximum count. */
+  function pickPack(packs, now, max, money) {
+    const fits = packs.map((p, i) => ({ p, i })).filter(x => now + x.p.add <= max).sort((x, y) => y.p.add - x.p.add);
+    return fits.find(x => x.p.price <= money) || fits[fits.length - 1];
+  }
+
   // Upgrades for shops, factories and banks.
   function upgrade(w, cost, rules) {
     if (w.m.invest && !rules.isMaxed(w.c) && !w.c.busyUntil) w.pay(cost, 'upgrade', 1, () => rules.upgrade(w.s, w.c, w.t), true);
@@ -151,12 +161,9 @@ const Managers = (() => {
         if (!buy(fewest(), Math.ceil(F.free(c) / left), 'buy')) return;
       }
 
-      // 3. All full: more places. The biggest pack you can pay for (small
-      //    ones back to back would be cheaper, but grow far too fast).
+      // 3. All full: more places.
       if (!m.expand || c.expandUntil || F.free(c) > 0) return;
-      const fits = F.cfg(c).packs.map((p, i) => ({ p, i })).filter(x => c.capacity + x.p.add <= F.cfg(c).maxCapacity)
-        .sort((x, y) => y.p.add - x.p.add);
-      const pack = fits.find(x => x.p.price <= w.money()) || fits[fits.length - 1];
+      const pack = pickPack(F.cfg(c).packs, c.capacity, F.cfg(c).maxCapacity, w.money());
       if (pack) w.pay(pack.p.price, 'expand', pack.p.add, () => F.expand(s, c, pack.i, t), true);
     },
 
@@ -255,6 +262,53 @@ const Managers = (() => {
     },
   };
 
+  /* ---------- Growing (the "expand" switch) ----------
+     More room once the company is full. Like upgrades, these are big
+     steps: they come after every company's routine jobs, with the cash
+     that's left. (Fleets grow inside their own job above.) */
+  const GROW = {
+    // A bigger office once every desk is taken. The manager doesn't hire:
+    // the new desks are for you to fill.
+    it(w) {
+      const { s, c, t } = w, I = M.it, T = D.it;
+      if (c.deskUntil || I.freeSeats(c) > 0) return;
+      const pack = pickPack(T.seatPacks, c.seats, T.seatsMax, w.money());
+      if (pack) w.pay(pack.p.price, 'desks', pack.p.add, () => I.expand(s, c, pack.i, t), true);
+    },
+
+    // A full showroom: make it bigger. A full service bay while the
+    // showroom still has room: make the bay bigger. (A bay that's only
+    // full because cars can't be listed wouldn't help.)
+    dealership(w) {
+      const { s, c, t } = w, C = M.dealership;
+      const grow = (which, what) => {
+        const up = C.nextUpgrade(c, which);
+        if (up && !c[which + 'Until']) w.pay(up.price, what, 1, () => C.upgrade(s, c, which, t), true);
+      };
+      if (C.listed(c) >= C.showSize(c)) grow('show', 'showroom');
+      else if (C.inBay(c) >= C.baySize(c)) grow('bay', 'bay');
+    },
+
+    // Every crew busy: hire another, and send it out right away.
+    mining(w) {
+      const I = M.mining, price = I.nextCrewPrice(w.c);
+      if (price === null || I.idle(w.c) > 0) return;
+      if (w.pay(price, 'crew', 1, () => I.buyCrew(w.s, w.c), true)) JOBS.mining(w);
+    },
+
+    // Lines never fill up, so: the next line, as soon as there's cash.
+    chips(w) {
+      const C = M.chips, price = C.nextLinePrice(w.c);
+      if (price !== null && w.pay(price, 'line', 1, () => C.buyLine(w.s, w.c), true)) JOBS.chips(w);
+    },
+
+    // The next data centre, one at a time.
+    ailab(w) {
+      const { s, c, t } = w, A = M.ailab;
+      if (c.centres < D.ailab.centres && !c.centreUntil) w.pay(A.centreCost(c), 'centre', 1, () => A.build(s, c, t), true);
+    },
+  };
+
   /* Everyone's work at time t. Tax comes first in every company, then
      the routine jobs, then upgrades and expansions with what's left. */
   const BIG = { leveled: 1, bank: 1, ailab: 1 };
@@ -275,6 +329,7 @@ const Managers = (() => {
     for (const big of [false, true]) {
       for (const c of list) if (JOBS[mech(c)] && !!BIG[mech(c)] === big && !E.isFrozen(c, t)) JOBS[mech(c)](worker(s, c, t, report));
     }
+    for (const c of list) if (c.manager.expand && GROW[mech(c)] && !E.isFrozen(c, t)) GROW[mech(c)](worker(s, c, t, report));
     // "A car wore out" needn't be said when it has just been replaced.
     const on = new Map(list.map(c => [c.uid, c]));
     const from = report.checked || 0;
@@ -314,7 +369,8 @@ const Managers = (() => {
     c.manager.nextAt = back(c.manager.nextAt);
   }
 
-  const shared = { has, share, cut, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
+  const canGrow = c => mech(c) === 'fleet' || !!GROW[mech(c)];
+  const shared = { canGrow, has, share, cut, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
   E.registerManagers(shared);
   return shared;
 })();

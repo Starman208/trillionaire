@@ -16,19 +16,25 @@ const ManagerView = (() => {
 
   /* ---------- Words for each business ----------
        jobs    what they always do (besides paying tax)
-       invest  the switch for big, expensive steps */
+       invest  the switch for big, expensive steps
+       grow    the "expand" switch: [title, when they do it] */
   const WORDS = {
     leveled:      { invest: ['Start upgrades', 'One after the other, as soon as there is enough cash'] },
     bank:         { invest: ['Start upgrades', 'One after the other, as soon as there is enough cash'] },
     fleet:        { jobs: ['Replaces worn-out vehicles'] },
     construction: { jobs: ['Sells finished buildings', 'Starts the same building again, and buys the materials (7% fee)'] },
-    dealership:   { jobs: ['Buys, repairs and lists cars, every 2 hours', 'Skips diagnostics, so earns a bit less per car'] },
-    it:           { jobs: ['Repeats finished projects with the same team'] },
+    dealership:   { jobs: ['Buys, repairs and lists cars, every 2 hours', 'Skips diagnostics, so earns a bit less per car'],
+                    grow: ['Expand the showroom and service bay', 'Whenever one of them is full'] },
+    it:           { jobs: ['Repeats finished projects with the same team'],
+                    grow: ['Buy more office space', 'Whenever every desk is taken (you still do the hiring)'] },
     oil:          { jobs: ['Signs the next contract once your wells can supply it'] },
     airline:      { jobs: ['Services the planes every 48 hours'] },
-    mining:       { jobs: ['Surveys for the mineral you choose', 'Sends free crews to the best-looking site'] },
-    chips:        { jobs: ['Gives every line a chip', 'Switches when another chip clearly pays more'] },
-    ailab:        { invest: ['Start training runs', 'The next one, as soon as there is enough cash'] },
+    mining:       { jobs: ['Surveys for the mineral you choose', 'Sends free crews to the best-looking site'],
+                    grow: ['Hire more crews', 'Whenever every crew is busy'] },
+    chips:        { jobs: ['Gives every line a chip', 'Switches when another chip clearly pays more'],
+                    grow: ['Buy more production lines', 'The next one, as soon as there is enough cash'] },
+    ailab:        { invest: ['Start training runs', 'The next one, as soon as there is enough cash'],
+                    grow: ['Build data centres', 'One after the other, as soon as there is enough cash'] },
   };
   // What was done: one → text for n times.
   const many = (n, one, more) => `${Fmt.count(n)} ${n === 1 ? one : more}`;
@@ -38,6 +44,12 @@ const ManagerView = (() => {
     replace: n => `replaced ${many(n, 'vehicle', 'vehicles')}`,
     buy:     n => `bought ${many(n, 'vehicle', 'vehicles')}`,
     expand:  n => `ordered ${n} places`,
+    desks:   n => `ordered ${n} desks`,
+    showroom: n => `expanded the showroom${n > 1 ? ` ${n} times` : ''}`,
+    bay:     n => `expanded the service bay${n > 1 ? ` ${n} times` : ''}`,
+    crew:    n => `hired ${many(n, 'crew', 'crews')}`,
+    line:    n => `bought ${many(n, 'production line', 'production lines')}`,
+    centre:  n => `started ${many(n, 'data centre', 'data centres')}`,
     sell:    n => `sold ${many(n, 'building', 'buildings')}`,
     build:   n => `started ${many(n, 'building', 'buildings')}`,
     car:     n => `bought ${many(n, 'car', 'cars')}`,
@@ -93,9 +105,10 @@ const ManagerView = (() => {
             <h2>${on ? 'Manager' : 'Hire a manager'}</h2><p>${c.name}. Also works while the game is closed.</p></div>
           <div class="card tight mgr-jobs">${jobs.map(x => `<div>${Icon('check', 16)}<span>${x}</span></div>`).join('')}</div>
           ${waiting(c) ? `<p style="color:var(--amber)">Short of cash: the next job needs ${Fmt.money(c.manager.need, true)}${s.keepCash ? `, including the ${Fmt.money(s.keepCash, true)} managers must leave alone` : ''}.</p>` : ''}
-          ${w.invest || mech(c) === 'fleet' ? `<div class="list" style="background:var(--surface-2)">
+          ${w.invest || Managers.canGrow(c) ? `<div class="list" style="background:var(--surface-2)">
             ${w.invest ? toggle('invest', m.invest, w.invest[0], w.invest[1]) : ''}
-            ${mech(c) === 'fleet' ? toggle('expand', m.expand, 'Buy more places', m.models.length ? 'Whenever the fleet is full' : 'Choose a model first') : ''}</div>` : ''}
+            ${mech(c) === 'fleet' ? toggle('expand', m.expand, 'Buy more places', m.models.length ? 'Whenever the fleet is full' : 'Choose a model first')
+              : w.grow ? toggle('expand', m.expand, w.grow[0], w.grow[1]) : ''}</div>` : ''}
           ${mech(c) === 'fleet' ? modelList(c, s, m, p) : ''}
           ${mech(c) === 'mining' ? `<p class="mgr-head">Mineral to look for</p><div class="seg">${E.D.mining.minerals.map(x =>
             `<button data-act="mineral" data-arg="${x.id}" class="${x.id === m.mineral ? 'on' : ''}">${x.name}</button>`).join('')}</div>

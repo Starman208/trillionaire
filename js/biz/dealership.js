@@ -208,8 +208,8 @@
           report.events.push({ job: 'routine', uid: c.uid, icon: 'tag', text: `${m.name} sold`, sub: `Profit ${Math.round((x.salePrice / x.spent - 1) * 100)}%` });
         }
       }
-      if (c.bayUntil && c.bayUntil <= t) { c.bayLevel++; c.bayUntil = 0; report.events.push({ uid: c.uid, icon: 'wrench', text: `Service bay now holds ${baySize(c)} cars` }); }
-      if (c.showUntil && c.showUntil <= t) { c.showLevel++; c.showUntil = 0; report.events.push({ uid: c.uid, icon: 'tag', text: `Showroom now holds ${showSize(c)} cars` }); }
+      if (c.bayUntil && c.bayUntil <= t) { c.bayLevel++; c.bayUntil = 0; report.events.push({ job: 'big', uid: c.uid, icon: 'wrench', text: `Service bay now holds ${baySize(c)} cars` }); }
+      if (c.showUntil && c.showUntil <= t) { c.showLevel++; c.showUntil = 0; report.events.push({ job: 'big', uid: c.uid, icon: 'tag', text: `Showroom now holds ${showSize(c)} cars` }); }
     },
     // Company + upgrades + every car at its true current value.
     value: c => c.invested + c.cars.reduce((a, x) => a + (x.state === 'listed' ? x.salePrice : carValue(x)), 0),

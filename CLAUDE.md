@@ -141,6 +141,10 @@ businesses, 9 new mergers, Shares, plus smaller updates. Follow its build order 
         (screens/managers.js)**, or its manager only pays tax. Mark messages a manager makes
         pointless with `job: 'routine'` or `'big'` in applyEvents.
       - Manager work is muted in `Economy.did`, so it never counts towards goals.
+      - Growing (17 Dec 2026): the manager's `expand` switch now also covers IT desks (when every
+        desk is taken), dealership showroom/bay (when full), mining crews (all busy), chip lines and
+        AI data centres. Rules in `GROW` (managers.js), run after all routine and big jobs; words in
+        `WORDS[mech].grow` and `DID`. The "ready" messages for these are `job: 'big'`.
       Next: batches 9 to 14 are on hold until Tushar has reviewed them; see docs/HANDOVER.md.
 
 Dec 2026 change batch (Tushar), done:

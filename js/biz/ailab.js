@@ -94,7 +94,7 @@
         rebase(c, t);                         // at the old speed up to now
         c.centres++;
         c.centreUntil = 0;
-        report.events.push({ uid: c.uid, icon: 'chip', text: `${c.name}: data centre ${c.centres} is running`, sub: `${K.centreGain * 100}% more computing power` });
+        report.events.push({ job: 'big', uid: c.uid, icon: 'chip', text: `${c.name}: data centre ${c.centres} is running`, sub: `${K.centreGain * 100}% more computing power` });
       }
     },
     value: c => c.invested,
