@@ -1,0 +1,432 @@
+# Trillionaire v2: what's already built (reference)
+
+Moved here from SPEC.md and CLAUDE.md on 18 Dec 2026 to keep the files every session
+reads short. Open this only when working on one of these features: search for its name.
+Nothing here is out of date; it just describes finished work.
+
+- Part A: the original v2 spec (steps 1–10), as Tushar agreed it.
+- Part B: details of later batches, as built and agreed with Tushar.
+- Part C: technical notes per feature (how each one was coded), from CLAUDE.md.
+
+---
+
+# Part A: original v2 spec
+This is the plan for the next version. v1 (in this folder) is a simple linear
+ladder: buy → upgrade → merge. v2 replaces that with **businesses that each work
+differently**, modelled on the mockups (see `MOCKUPS.md` for which screenshot
+shows what) and on `Full_Game_Breakdown.pdf`. All numbers in the PDF are starting
+points; tune them with a simulator like `tools/simulate.js`.
+
+(Tushar's decisions table now lives in SPEC.md.)
+
+### Navigation (bottom tab bar, 4 tabs)
+1. **Business**: total income/hr card, "Start a business", "Mergers", "My companies x/y" (business slots, buy more slots at rising prices), list of owned companies. Tap a company → its own detail screen.
+2. **Investing**: placeholder "Coming soon".
+3. **Items**: Garage / Hangar / Harbour (owned), Car Showroom / Aircraft Shop / Yacht Shop, Collections (paintings, coins, unique items, retro cars), **Residences** (Tushar, Dec 2026: homes bought purely for show; they earn nothing, unlike Investing → Real estate which pays rent).
+4. **Profile**: fortune with a stacked colour bar by category, statistics, earned-by-source, badges, **Taxes**, Settings (themes, backup/restore, reset, credits for photos).
+
+Screens are a simple stack: header with back arrow + title + balance, like the mockups. Every company can be bought **more than once** (named "Shipping Company A", "B"…), limited by slots.
+
+### Businesses (each has its own mechanic)
+
+Prices below are from the PDF; scale and tune.
+
+1. **Shop** (from $4,899): types Local / Small chain / Large chain; levels with upgrade timers growing from 2 min to ~4 h. Simple income. Merger ingredient.
+2. **Taxi company** ($9,999): car slots (start 5; +5 $17.5K, +10 $50K, +20 $140K). Buy cars in 6 classes using **real car models** (Economy → Elite); each class has fixed income/hr and a lifespan in hours, after which the car must be replaced. Fleet health bar. Show the effective return of each car.
+3. **Shipping company** ($19,899): truck slots (+5 $30K, +10 $80K, +20 $200K); City vs Long-distance **real truck models** (e.g. Ford Transit, VW Crafter, DAF, Scania) with income/h and km lifespan (`05ECD590`, `1D974664`).
+4. **Factory** ($24,999 small / $184,990 large): stages ("Opening of new workshops"): each stage shows required investment and expected profit growth, with a timer (`183A7205`).
+5. **Construction company** ($35,400): crafting. Buy resources (builders, metal t, wood, concrete m³); start buildings that need set resources + time; sell when done. Building ladder from Private House (3 h) to Business District; higher ones unlock after N of the previous (`21F5415C`). Track all-time construction earnings (merger needs it). Unlimited parallel builds.
+6. **Car dealership** ($40,000): buy used cars (real models), each with 6 parts (engine, transmission, chassis, body, electrics, interior) shown as condition ranges; paid diagnostics narrow the range; repair, then list for sale (sells within 30 min). Repair skills level up per part. 3 specialisations by price band. Service bay / showroom slot upgrades.
+7. **IT company**: hire staff in roles (junior/middle/senior dev, designer, team lead, tester) with random skill + salary; sort by salary/skill; fire. Office upgrades add seats. Projects need minimum total skill per role (+1 team lead) and pay on completion after a lead time; wages are paid hourly even when idle (`7EF8BB51`, `A21BAD0D`, `E193893D`, `85249B38`, `55F16833`).
+8. **Bank** ($10M): 35 levels with upgrade timers; vault capacity grows; two sliders (deposit rate, loan rate) whose gap sets profit and how fast the vault fills. Vault size is a merger requirement.
+9. **Football club**: optional; build last if time allows (team rating, leagues, sponsorships).
+10. **Oil & Gas**: buy oil wells ($180M, ~1,184 bbl/day) and gas wells ($64M, ~215,000 m³/day) in quantity; daily production; a chain of **supply contracts** each needing minimum daily production, paying per hour (`2A9D58D1`, `952A291C`, `DD72D84A`).
+11. **Airline** ($13B): 7 regions, each with a domestic licence; hubs are **real airports** (IATA code, city, photo); domestic flights between real airports with duration, cost and required plane size; launching all flights in a region raises coverage %; all 112 domestic flights unlock the International licence ($82.8B). Buy **real aircraft models** in 4 sizes (e.g. Embraer ERJ-145, Boeing 737-700, Airbus A330-900, Boeing 747-8). **Fleet maintenance** at least every 48 h, otherwise flight revenue is suspended (`78130125`, `99B56283`, `16361A58`, `F2F02246`, `78A603DA`, `E2E0D29E`, `248A7163`).
+
+### Mergers (consume the inputs; one detail screen each)
+- **Clothing brand** = Large chain shop (stage 10) + Small factory (stage 20) + Shipping with 2 long-distance + 8 city trucks + opening fee. Mechanic: rotating **trends** (card with description, min/max investment, countdown to next trend); **collection configurator** choosing Style, Quality, Audience, Price; an analyst gives a hint; payout scales with correct choices and amount invested; a collection boosts income for 48 h, one launch per 8 h (`0FE99E8D`, `9063E3CA`, `277D2176`).
+- **Space agency** = Large factory (stage 50) + Construction with $60M all-time earnings + Shipping with 250 long-distance + 100 city trucks. Staged programme (research → licensing → build rocket → launch …), each stage a timer that raises income.
+- **Holding company** = Bank with $420B in the vault + share portfolio worth $40B. Since Investing comes later, temporarily replace the share requirement (e.g. total net worth or another business) and note it in CLAUDE.md. Staged like Space agency (`FDCEDAE3`).
+- Mergers list shows each requirement with a progress bar and checkmark, the opening fee, and an expandable "Potential effect" (`66B84CD7`, `87F2A3B4`).
+
+### Items
+- **Car Showroom**: brand cards (real brands/models with a photo and "Price from"), a configurator with engine tier (+15%, +35%) and equipment (Standard / Premium +40%); bought cars go to the Garage (`6B6B0EF5`, `A8086D64`, `59F62E59`).
+- Aircraft Shop and Yacht Shop: same pattern (real models where sensible).
+- **Collections**: Paintings use real **public-domain** paintings (e.g. Van Gogh, Monet), with a Market and My Collection tab (`DB22FD2A`). Coins, Unique items, Retro cars can follow.
+- Items earn nothing but count toward net worth and statistics.
+
+### Real-world media (how to show real photos)
+- Don't download and bundle random web photos (copyright). Instead load the **lead image of the item's Wikipedia article** at runtime via the Wikipedia REST API:
+  `https://en.wikipedia.org/api/rest_v1/page/summary/<Article_Title>` → `thumbnail.source`. It allows cross-origin requests. Lead images are almost always freely licensed (Wikimedia Commons).
+- Store only the article title per item in data (e.g. `wiki: 'Tesla_Model_S'`). Cache the resolved image URLs in localStorage and the images in the service worker, so they show offline after the first view. Show a flat-icon placeholder while loading or offline.
+- Add a "Photo credits" screen in Settings linking each image to its Wikipedia/Commons page.
+- Public-domain paintings: same method (their Commons images are public domain).
+- **Personal use note:** real brand names and photos are fine for Tushar's own phone. If the game is ever published to an app store, real brand names and some photos may need licences. Flag this to Tushar at that point.
+
+### Design system (minimalist dark)
+- Backgrounds: near-black `#0a0a0b` (OLED theme `#000`), surfaces `#151518` / `#1c1c21`, hairline borders `rgba(255,255,255,.06)`.
+- Accent: blue (~`#3b82f6`), used for primary buttons, active tab, progress bars. Money in white/near-white (or a theme's accent); income in green; warnings (tax due, maintenance) in amber/red.
+- Each business type keeps a recognisable accent colour for its header band (mockups: shipping orange, factory blue, oil teal, airline sky, IT purple, holding brown); keep them muted on dark.
+- Type: system font (SF Pro on iPhone), tabular numbers for all money. Indian-style digit grouping appears in the mockups (₹-style lakhs/crores, e.g. 41,00,199.85). Ask Tushar whether he wants Indian grouping or short form ($4.1M), or make it a setting.
+- Flat icons only; no emoji, no 3D. Cards with 14–18 px radius, generous spacing, very little decoration.
+- Must stay fast on iPhone: re-render only what changes; never rebuild buttons under a finger (see v1 ui.js pattern).
+
+### Suggested build order
+1. Design system + themes + icon set + new navigation/screen stack; port v1 save → v2 save (or reset with a notice, ask Tushar).
+2. Data model for multiple instances per business type, business slots, per-business tax accrual + Taxes screen.
+3. Shop, Factory, Taxi, Shipping (fleet + real vehicles + media loader).
+4. Construction, Car dealership.
+5. IT company, Bank.
+6. Oil & Gas, Airline.
+7. Mergers: Clothing brand, Space agency, Holding company.
+8. Items: Car Showroom + Garage, Aircraft/Yacht shops, Paintings collection.
+9. Profile: fortune bar, statistics, earned-by-source, badges, settings.
+10. Balance pass with a simulator; then Investing in a later round.
+
+Build and show Tushar something playable after each step or two. He tests on his iPhone via Netlify.
+
+---
+
+# Part B: later batches, as built
+
+### Level skip (mergers)
+Waiting for building levels is the main friction in mergers, so players can pay instead.
+- Applies only to `level` requirements (shops and factories). Vehicles, construction
+  earnings, bank vault, fortune and portfolio requirements stay as they are.
+- Price = **5× the cost of the upgrades still missing**, from the building's current level
+  to the required one. Each normal upgrade therefore makes the skip cheaper.
+- The building must still be owned (level 1 is enough) and is used up by the merger.
+- Shown as "Skip for $X" beside the requirement, and paid together with the merger fee.
+- The skip money is spent for good: it does **not** go into the new company's value.
+- Examples at 5×: large shop 5→10 $13M; small factory 10→20 $38M; large factory
+  25→50 $3.6B, 40→50 $2.7B.
+- Holding's $420B vault stays a real requirement, even though vault size depends on
+  bank levels.
+
+### Ride-hailing app, as built (details agreed with Tushar, 16 Dec 2026)
+- Needs a taxi company with 100 cars running (the smallest fleet that qualifies is used)
+  and an IT company that has earned $50M. Fee $150M.
+- Earns $20M/hr plus your share of 12 real cities ($10M to $240M/hr markets): about
+  $510M/hr at 50% everywhere, $804M/hr at the 80% maximum.
+- Launching costs 10 hours of the city's market and takes 1 to 12 hours, one at a time.
+  You start with 20%.
+- The rival is the made-up "Zoomi". Every 12 hours each city shows a news clue; answer with
+  discounts, driver bonuses or ads. A promo costs 1 hour of the market, runs 8 hours and wins
+  20 points if right, 8 if wrong.
+- The share then holds 8 hours and slips 1 point an hour, never below 20% (50% in a city
+  where you once reached 80%).
+
+### Car maker, as built (details agreed with Tushar, 16 Dec 2026)
+- Needs a Large factory at stage 40, a dealership that has sold 50 cars, and a shipping
+  company with 50 long-distance + 20 city trucks. Fee $600M. Mining joins as a fourth
+  ingredient once it exists; anyone who has already merged keeps their Car maker.
+- Earns $100M/hr plus the cars on sale: about $1.6B/hr with 6 fresh models.
+- A design = name, buyer group (6, $60M to $500M/hr), body, engine, price, colour. What each
+  group wants is shown openly: both right earns 100%, one 75%, neither 50%. Tastes change
+  every 7 days, for new designs only. Development costs 20 hours of the group's income and
+  takes 8 to 24 hours.
+- Price: Low 80% (full sales 5 days, ends day 9), Fair 100% (3, 7), High 125% (2, 5).
+- 2 production lines, 4 more for $2B, $4B, $8B, $15B. The old car sells until its
+  replacement is ready. Two cars for the same group split its buyers.
+
+### Shares, as built (details agreed with Tushar, 17 Dec 2026)
+- 20 made-up companies, worth $50M to $4T. You can own up to 10% of each: about $814B for
+  everything, paying about $6.1B/hr.
+- Calm (dividends pay back in 100h, price ±15%), Steady (130h, ±30%), Wild (200h, ±50%).
+  Over 30 days, holding is best for Calm shares and trading is best for Wild ones.
+- Prices swing around a normal price with highs and lows 1 to 3 days apart, so a low price
+  always comes back. Labels: Cheap, Fair, Expensive.
+- 1% fee to buy and to sell. No tax bill, no slot, no boosts (like rent). The dividend per
+  share never changes, so buying cheap pays back sooner.
+- Holding needs shares worth $40B when you merge; you keep them. Anyone who already has a
+  Holding company keeps it.
+
+### Smaller updates, as agreed (16 Dec 2026)
+- Swipe left and right to move between the 4 bottom tabs, on each tab's main page. Deeper
+  in, swipe right from the left edge to go back. Sliders and rows that scroll sideways
+  keep their own drags.
+- IT company: repeat an old project with the same employees. "Recent projects" lists
+  finished ones with a Repeat button, and "Repeat all" restarts every one whose whole team
+  is free. If someone left or is busy, the game says who and offers stand-ins.
+
+Less tapping:
+- To-do list on the Business tab, shown only when something needs you. Order: overdue tax,
+  IT staff stopped, tax due within 12 hours, worn-out vehicles, cars fading or empty
+  production lines, idle IT staff who could start a project. Five rows, then "Show all".
+- Replace all worn-out vehicles across every fleet, from the to-do list, showing the cost
+  per company and the total first. Short of cash: fastest payback first.
+
+More reasons to come back:
+- Daily goals: three small ones a day that pay Stars. Missing a day costs nothing.
+- World events: for a day or two something changes (high oil prices, a travel boom).
+  Only ever bonuses.
+- Managers: hire someone to run one company's routine jobs for a share of its income.
+
+Long-term:
+- Merger perks: each merger gives a permanent bonus.
+- Company history: a timeline of the empire (first shop, each merger, first billion).
+- Net worth chart over days and weeks.
+
+### Batch 8 details (built 17 Dec 2026, agreed with Tushar)
+
+A manager runs one company's routine jobs for a share of its income, also while the game is
+closed. No hiring fee; let go any time (their settings are kept).
+- **10%** of the income: Shop, Factory, Bank (upgrades) · Taxi, Shipping (replace worn-out
+  vehicles, buy the ticked models, buy places) · Construction (sell, build the same again) ·
+  Car dealership (a round every 2 hours, no diagnostics) · IT (repeat projects) · Oil & Gas
+  (sign contracts) · Mining (survey for the chosen mineral, dig the best-looking site) · Chip
+  maker (switch lines when 15% better) · AI lab (training runs) · Airline (48h service).
+- **3%**: Power company and every merger except Chip maker and AI lab. They only pay tax.
+- Every manager pays the company's tax 24 hours before the deadline.
+- Taxi and Shipping (Tushar's addition): tick one or more models once. The manager fills free
+  places with them in equal numbers, and replaces other models with them as they wear out.
+  "Buy more places" expands whenever the fleet is full. Nothing ticked: same model again.
+- Off until switched on: upgrades, training runs, buying places.
+- One setting for all: "Always keep at least $X". Only tax may go below it.
+- Their work doesn't count towards daily goals (the money does), and you get no goals for
+  jobs a manager does.
+- Balance (tools/balance.js, 30 days): doing it yourself 4 times a day earns about 10-15% more
+  (dealership 25%), the manager wins if you check in every 3 days for anything that stops by
+  itself. IT is the exception: the manager earns far more than 4 check-ins a day, because
+  projects are short and wages keep running.
+
+### Batches 5, 6 and 7 details (built 17 Dec 2026, agreed with Tushar)
+**Mining ($160M)**
+- Survey for a mineral (1h, costs 1h of its income) → 3 sites with a rough range for income
+  and days. A closer look (1h) gives exact numbers. At most 6 sites in the list.
+- Iron $4M/hr, copper $8M, nickel $14M, lithium $24M, gold $40M, diamonds $60M; a site gives
+  80% to 120% of that for 3 to 8 days. Opening costs 20 hours of its income and takes 4 to 12h.
+- 2 crews and one open iron mine to start; crews 3 to 6 cost $250M, $600M, $1.5B, $3B.
+  A digging crew can be moved, but what's left in its mine is lost.
+- Car maker now also needs a Mining company that has earned $500M. Existing ones are kept.
+
+**Power company ($1B)**
+- Demand follows the phone's clock, highest 18:00 to 20:00. $60K an hour per MW delivered.
+- Used in this order: nuclear, solar (6:00 to 18:00), wind (changes every 6h), gas (keeps 40%
+  after fuel). Unmet demand just earns nothing.
+- Grid grows in 10 steps, 1,000 → 58,000 MW. About $2.3B/hr fully built.
+
+**Merger perks** (permanent; each kind counts once; older saves get the ones already earned)
+- Clothing brand: shop and factory upgrades 25% faster. Ride-hailing app: new taxis and
+  trucks last 25% longer. Car maker: taxis and trucks cost 10% less. Space agency: flights
+  earn 10% more. Holding: tax bills 10% smaller. AI lab: every company earns 3% more.
+
+**Chip maker ($6B)**
+- 2 lines to start, up to 6 ($10B, $20B, $40B, $80B). Prices change every 3 days: memory
+  ±50%, graphics and AI ±40%, phone ±30%, car ±15%.
+- Working chips climb 40% → 90% in 12.5 hours; switching chips starts again.
+- Each extra line on the same chip lowers its price 10% (added while building, so that all
+  lines on the one best chip isn't always the answer).
+- Research 28 → 14 → 7 → 5 → 3 → 2nm, each +60%, $5B to $150B. About $5.7B/hr fully built.
+
+**AI lab ($50B merger)**
+- Needs: IT company that earned $5B, Power company with a 20,000 MW grid, Chip maker at 5nm.
+- $12B/hr if everything serves customers; 12 better models (+25% each) and 8 data centres
+  (+15% each) → about $530B/hr.
+- Training speed = square root of the share used. In simulations 10% is best for the first
+  days, 20% after two weeks, about 35% after three weeks or more; over 70% is never best.
+
+### Batch 4 details (built 17 Dec 2026, agreed with Tushar)
+- Three goals a day, one of each size, new at midnight on the phone's clock. No streaks.
+- Stars: easy 10, medium 20, big 30, +15 for all three = **75 a day** (Tushar asked for a
+  substantial amount; the biggest company boost costs 70). Paid automatically.
+- Easy: earn 4 hours' worth of income, pay tax bills, buy shares.
+- Medium: start upgrades (shop, factory, bank), buy or replace vehicles, sell buildings, sell
+  used cars, deliver IT projects.
+- Big: earn 12 hours' worth of income, improve a property, open a company, design a car.
+- Only goals you can do that day: you own the business, and your cash + 6 hours of income
+  covers it. Never two about the same thing; no repeats from the day before if avoidable.
+- Earning goals ignore boosts and shrink when fewer than 15 hours are left in the day.
+- One free swap a day, for another goal of the same size (not for a finished one).
+- Progress while away counts, up to midnight. Turning the clock back gives nothing.
+- A card on the Business tab under the to-do list (one line once all are done), and the same
+  goals on the Stars screen. Developer mode shows them but pays no Stars.
+
+### Batch 2 details (built 17 Dec 2026, agreed with Tushar)
+**Net worth chart**
+- At the top of Profile, under the net worth. Tap it for a full-size version.
+- Ranges: 24 hours, 7 days, 30 days, All. Each shows the gain in dollars and percent.
+- Slide a finger along the line to read the net worth at any moment; that drag never
+  changes tabs.
+- The All view uses a scale where each gridline is 10 times the one below.
+- Time away is worked out hour by hour, so there are no gaps.
+- Before the update: start of the game + the net worth milestones, drawn as a dotted line
+  because the path between them is a guess.
+- Points kept: hourly for 7 days, every 6 hours for 90 days, then one a day.
+
+**Company history**
+- A "Company history" page in Profile, newest first, grouped by day.
+- In it: companies opened and closed; mergers, with the companies used; net worth milestones
+  and badges; property bought or sold; big items (jets, yachts, homes, paintings); the first
+  car designed and the best-selling one.
+- Left out: everyday things (taxes, upgrades, projects, replaced vehicles).
+- Filters: All, Companies, Milestones, Property & items.
+- Before the update: badges, milestones, and the companies, mergers, property and items
+  still owned. Anything closed, sold or used up has no saved date, so it can't be shown.
+- Keeps the latest 500 entries, and never drops mergers or milestones.
+
+Neither changes income or balance. Developer mode has its own separate chart and history.
+
+As built: the "Rich", "Billionaire" and "Trillionaire" badges share one line with the
+matching net worth milestone. The best-selling car is the one that has really sold the most
+(boosts and shared buyers included); cars already on sale at the update count from then on.
+
+---
+
+# Part C: technical notes per feature (from CLAUDE.md)
+
+SPEC.md build order, steps 1–10 are done, plus Real estate and Shares:
+- [x] 1. Dark design system, 6 themes, flat icons (drawn in js/icons.js), screen
+      stack with back arrow per tab. v2 is a fresh save (see "Save format").
+- [x] 2. Several companies per type, business slots (3 free, then priced),
+      per-company tax with the 72h deadline + Taxes screen, close company (30%).
+- [x] 3. Shop, Factory, Taxi, Shipping, with real car/truck names and
+      Wikipedia photos (js/media.js) + Photo credits screen.
+- [x] 4. Construction (crafting: materials → buildings → sell) and Car
+      dealership (buy used → diagnose → repair → list → sold in 30 min).
+- [x] 5. IT company (hire staff with random skill/wage, teams on projects,
+      hourly wages) and Bank (vault fills, two rate dials, 35 levels).
+- [x] 6. Oil & Gas (wells + drilling timer, 62 supply contracts made by a
+      formula in biz/oil.js) and Airline (7 regions, 42 real airports,
+      112 domestic + 21 long-haul flights worked out from real distances,
+      4 real plane models, 48h maintenance).
+- [x] 7. Mergers (js/biz/mergers.js + screens/mergers.js): requirements
+      picked automatically (one company per requirement), merging uses
+      them up, fee + their unpaid tax; new company's value = fee + their
+      value. Merged types are in businessTypes with `merger: true` (hidden
+      from "Start a business"). Clothing brand = mechanic `clothing`
+      (3 trends per 12h from a seed + the clock, configurator, one launch
+      per 8h, payback ×0.5…×1.9 over 48h as extra income). Space agency
+      and Holding = mechanic `programme` (12 stages, one at a time).
+      Holding needs $40B of shares (requirement kind `shares`, checked
+      but not used up).
+- [x] 8. Items (js/items.js + screens/items.js): Car showroom (29 real
+      cars, engine/equipment options), Aircraft, Yachts, Residences,
+      Art market (30 public-domain paintings, one of a kind). Saved in
+      `s.items`; value = price paid, selling gives back 70%. Net worth
+      includes items (`E.itemsValue`). No coins/retro cars yet.
+- [x] 9. Profile: fortune bar split by category, world rich-list rank
+      (a rough formula, profile.js `richRank`), more statistics, 5 new
+      badges, 2 new milestone ladders (mergers, items).
+- [x] 10. Balance pass (Dec 2026): bank upgrades now cost 25% → 100% of
+      the new vault (was always 25%; a maxed bank paid back in ~12h vs
+      Oil/Airline 25–150h). Space agency base $150M → $250M/hr so it beats
+      what it replaces. Script: tools/balance.js (payback per business).
+
+- [x] 11. Real estate (Investing tab, Dec 2026): js/realestate.js +
+      js/screens/realestate.js. 6 categories (Apartments, Houses, Shops &
+      malls, Offices, Hotels, Skyscrapers) × 7 real places = 42, each one
+      of a kind (data.js → realEstate). Rent = price ÷ category payback
+      (24h flats … 60h skyscrapers). 5 improvements per category (one at a
+      time, timed, Finish now with Stars), all done = 2.2× rent. Market
+      value = price + improvements; selling keeps 88% (12% sales tax).
+      No slot, no tax bill on rent, no boosts. Saved in `s.props`
+      `{id, at, spent, ups, work}`, `s.rentEarned`, `s.propsSpent`.
+      Plugs into the clock via `Economy.registerPortfolio` (advance,
+      net worth, shiftTime); Shares use the same hook.
+
+      optional `skips` list (requirement numbers the player chose to skip);
+      `progress` rows have `ok` (really met), `done` (met or skipped), `skipCost`.
+      The choice lives in the Mergers screen's `p.skips`, never in the save.
+- [x] Ride-hailing app (merger): biz/ridehail.js + screens/ridehail.js, numbers in
+      data.js → ridehail. Share is saved as it was last set; `shareOf(x, t)` works out
+      the slipping from `holdUntil`, and each point lost is an event, so offline time is
+      exact. Clues come from `seed` + 12h blocks since `createdAt` (not saved). New merger
+      requirement kind `cars`.
+- [x] Car maker (merger): biz/carmaker.js + screens/carmaker.js, numbers in data.js →
+      carmaker. Sales fade in a straight line, so `incomeBetween` is exact and `nextEvent`
+      stops at each bend. Tastes come from `seed` + 7-day blocks since `createdAt` (not
+      saved); a design's `match` is fixed when development starts. Car drawings are SVG paths
+      in the screen file (`ART`). New merger requirement kind `sold`. Text boxes in sheets:
+      `data-text="name"` stores what's typed in `p.name`; clean typed text before showing it.
+- [x] Batch 1, quicker check-ins (17 Dec 2026):
+      - `js/todo.js`: `Todo.list(s,t)` works out the to-do entries (nothing saved);
+        business.js → `todoText` words them. **A new business that can sit idle should
+        add an entry here.**
+      - IT: `c.recent` `[{id, proj, staff:[{id,r,s}]}]` is written when a project is
+        delivered; `repeatPlan/repeat/repeatable/repeatAll` in biz/it.js. `team()` takes
+        `base` (people already chosen) and `avoid` (ids to leave alone).
+      - `replacePlan/replaceEverywhere` in biz/fleet.js cover every fleet.
+      - Swiping: end of ui.js. Listeners sit on the touched element because a redraw in
+        mid-swipe removes it from the page. While a finger drags the page, `render` and
+        `refresh` wait (`swipe.late`). Swiping lands on a tab's main page; tapping
+        a tab still returns to where you were in it.
+- [x] Batch 2, your story (17 Dec 2026): js/story.js (rules) + js/screens/story.js
+      (chart, history page). Saved in `s.story` `{past, pts, log, best}`.
+      - Points: `advance` reads the net worth at every whole hour inside a stretch with
+        `worthDuring`, without stopping there, so income and tax are exactly as before.
+      - Log something with `Economy.note(s, at, {k, …})`. **A new kind needs a line in
+        `ROWS` and in `FILTERS`** (screens/story.js). New mergers are logged already.
+      - Older saves: `Save.migrate` calls `Story.begin` once, when there's no `s.story`.
+      - `countSales` (carmaker) adds up `car.sales` for the best-selling car.
+      - Anything that uses sideways drags itself must be listed in ui.js `usesSideways`.
+      - Also fixed: `checkBadges` crashed if you owned a Bank without the "maxed" badge.
+- [x] Batch 3, Shares (17 Dec 2026): js/shares.js + screens/shares.js, numbers in data.js →
+      shares. Saved: `s.shares` `{id: {n, paid, gain, at}}`, `s.sharesSeed`, `s.dividends`,
+      `s.sharesGain`. Prices are NOT saved: `Shares.price(s,id,t)` works them out from the
+      seed + time since `createdAt`. Portfolio hooks now get `value(s,t)`, and can set
+      `id` (for `E.portfolioValue`) and `report` (own line in "Welcome back").
+      `Chart.block(s,t,true,shareId)` draws a share price with the same chart.
+- [x] Batch 4, Daily goals (17 Dec 2026): js/goals.js (rules) + js/screens/goals.js (the card,
+      used by the Business tab and the Stars screen), numbers in data.js → goals. Saved in
+      `s.goals` `{list: [{id, need, have, paid}], until, swapped, bonus, last}`; size = place in
+      the list. 75 Stars a day.
+      - Rules call `Economy.did(s, what, n, at)` when the player does something; goals listen.
+        One-off sales are counted in `earnLump` as `'sale:' + type`. **A new business should
+        call `did` and get an entry in `KINDS` (goals.js) and `WORDS` (screens/goals.js).**
+      - `need(s, t, left)` returns 0 when a goal can't be done today.
+      - Income counts up to midnight without making midnight an event, so tax stays the same.
+      - `Goals.update` (once a second + on return) pays first, then brings new goals.
+- [x] Batches 5, 6, 7 (17 Dec 2026): Mining, Power company, merger perks, Chip maker, AI lab.
+      - Rules in biz/mining.js, power.js, chips.js, ailab.js, screens of the same names,
+        numbers in data.js.
+      - `Economy.mix(a, b, …)` = a random-looking number from whole numbers, always the same.
+        Use it for anything that can be worked out again (wind, chip prices, ride-hail clues).
+      - Power uses the phone's own clock: every full hour is an event. Fast-forward doesn't
+        change the clock's hour, so it jumps ahead but the hour on screen stays the same.
+      - Perks: `s.perks` `{mergerType: time}`, numbers in data.js → perks, read with
+        `Economy.perk(s, 'space').flights || 1`. **A new merger needs an entry in `perks`**
+        (its Mergers card shows it). `perkIncome(s,c)` and `taxPerk(s)` are applied in the core.
+        Fleet prices and life need the save: `F.priceOf(s, m)`, `F.lifeHours(type, m, s)`.
+        `Save.migrate` fills in perks for older saves (`Economy.perksFromHistory`).
+      - New requirement kinds: `grid` (MW) and `node` (research step).
+      - Company screens now get the screen's `p` as 4th argument of `render` and `live`
+        (the AI lab slider lives in `p.split`).
+- [x] Batch 8, Managers (17 Dec 2026): js/managers.js (rules) + js/screens/managers.js (button on
+      every company, sheet, Managers page, "Welcome back" lines), numbers in data.js → managers.
+      Saved in `c.manager` (missing = never hired; `on` = working now) and `s.keepCash`.
+      - `Economy.advance` calls `Managers.work` after every event, and `Managers.nextEvent`
+        stops the clock for tax, dealership rounds and "there should be enough cash now".
+      - The share comes off in `credit` and `netIncomePerHr`; `incomePerHr`, tax and `earned`
+        stay on the full income.
+      - **A new business needs a job in `JOBS` (managers.js) and words in `WORDS`/`DID`
+        (screens/managers.js)**, or its manager only pays tax. Mark messages a manager makes
+        pointless with `job: 'routine'` or `'big'` in applyEvents.
+      - Manager work is muted in `Economy.did`, so it never counts towards goals.
+      - Growing (17 Dec 2026): the manager's `expand` switch now also covers IT desks (when every
+        desk is taken), dealership showroom/bay (when full), mining crews (all busy), chip lines and
+        AI data centres. Rules in `GROW` (managers.js), run after all routine and big jobs; words in
+        `WORDS[mech].grow` and `DID`. The "ready" messages for these are `job: 'big'`.
+
+Dec 2026 change batch (Tushar), done:
+- Bottom tabs: Investing, Business, Items, Profile. Crypto removed entirely:
+  Investing = shares + real estate. Items gets Residences (vanity, no income).
+- Expansions take time: fleet places (`expandUntil/expandAdd`), IT desks
+  (`deskUntil/deskAdd`), dealership bays/showroom.
+- Construction: pin favourite buildings (`pins`), "Build ×n" for pinned
+  ones (`plan`/`buildMany`); auto-buying materials shows its 7% fee.
+- IT rework: no job seekers. Hire by interviews (fee per hire) or advanced
+  hiring (min skill / max wage; costs interview ×4 ÷ √chance). Bulk fire by
+  "skill below" or "wage above". Projects need fixed skill per area; extra
+  people don't speed them up, only developer seniority does (junior 0.6×,
+  middle 1×, senior 1.6×). Teams are picked automatically with least wasted
+  skill (`pickFrom`). Pin projects + "Start ×n".
+- Stars (premium currency, `s.stars`): milestone ladders in data.js
+  (`stars.milestones`, measured in economy.js `MEASURES`, paid once each,
+  kept in `s.milestones`). Spend on "Finish now" (1 Star / 10 min; each
+  mechanic lists `timers(c,t)` → `{key,label,endsAt,set}`) or boosts
+  (`s.boosts` `{uid (0 = all), pct, endsAt}`; company boosts bigger/longer,
+  all-business smaller/shorter; they add up). Boosts apply in `advance` and
+  `earnLump`; `E.incomePerHr(c,t,s)` includes them when given `s`. Dev game
+  gets 100K Stars and no milestones. Screen: js/screens/stars.js.
+

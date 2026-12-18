@@ -4,7 +4,7 @@ The reference screenshots live in `Reference Images/` (next to this project).
 They are screenshots of an existing Android tycoon game that Tushar wants to use as
 a **reference for structure and mechanics only**. Do not copy its artwork, ads, light
 theme or parody brand names. Our game is dark, minimalist, uses flat 2D icons, and
-uses **real** car/plane names and photos (see SPEC.md → Real-world media).
+uses **real** car/plane names and photos (see spec-done.md → Real-world media).
 
 Files are named by the first 8 characters of the filename (all end in `_4_5005_c.jpeg`).
 Two files are identical duplicates: `F0D8FE18` and `F19BD3F1`.
