@@ -37,14 +37,31 @@ left untouched in localStorage); number format is a setting (Short $4.1M default
 Full Indian); the ads replacement (free cooldown boost) isn't built.
 
 ## How Tushar likes to work
-1. **One batch at a time.** Don't start the next one unasked.
-2. **Suggest the details and wait for an OK** before writing code: what it does, where it
-   goes, the numbers, and what happens to the existing save.
-3. Build it, run the tests, then check it in the browser at iPhone size.
-4. **Publish only when Tushar says so**, each time.
-5. Explain in plain language. Point to one small thing in the code worth reading.
-6. Say clearly what wasn't tested. The save on the iPhone can't be tested from here.
-7. Before suggesting a feature, check the game doesn't already have it.
+Two kinds of session, so he sends as few messages as possible:
+
+**Planning session** (the only place his answers are needed)
+- Suggest the details of one or more batches and wait for his OK: what it does, where it
+  goes, the numbers, and what happens to the existing save. Before suggesting a feature,
+  check the game doesn't already have it.
+- Ask everything at once, not one question per message.
+- Write the agreed details into SPEC.md. Don't build in this session.
+
+**Build session** ("build batch N": details already agreed in SPEC.md)
+Do all of this **without asking**, then report once:
+1. Build it, following the checklist below.
+2. Run the tests and `tools/balance.js`; check it in the browser at iPhone size. Fix what
+   you find.
+3. Update the docs: tick the batch in SPEC.md, move its details to spec-done.md (Part B),
+   add technical notes there (Part C) and only lasting rules here, update "Where we are".
+4. Bump `CACHE` in `sw.js`, look at `git status` (nothing private or unrelated), then
+   publish (see Publishing). Check the live `sw.js` shows the new `CACHE`.
+5. Final report, in plain language: what was built, what to try on the iPhone, what wasn't
+   tested (the save on the iPhone can't be tested from here), and one small thing in the
+   code worth reading.
+
+Only stop mid-build if something would change what was agreed: a number that doesn't
+balance, or a choice the details didn't cover. Then ask, and wait. Don't publish if tests
+fail. Never start the next batch unasked.
 
 Saving tokens: `js/data.js` and `tools/test.js` are ~95KB each. Search them (`grep -n`) and
 read only the lines you need. In the browser, check with page text and the console first;
@@ -131,16 +148,13 @@ A new business type touches more than its own files. Go through every line:
   browser; it isn't from our code.
 - Check the light theme too, and that nothing is wider than 375px.
 
-## Publishing (only after Tushar says so)
+## Publishing (automatic at the end of every build session; Tushar agreed 18 Dec 2026)
 `zsh tools/publish.sh "what changed"` commits and pushes **every** changed file to the public
 repo github.com/Starman208/trillionaire (GitHub Pages, branch main; live at
-https://starman208.github.io/trillionaire/), so look at `git status` first. Wait a minute or
-two, then check the live `sw.js` shows the new `CACHE` number. gh CLI: `~/.local/bin/gh`.
-`.gitignore` keeps `Reference Images/` and the PDF off GitHub. Commits use the GitHub no-reply
-email.
-
-After publishing: tick the batch off in SPEC.md, move its agreed details to spec-done.md (Part
-B), add technical notes there (Part C) and only lasting rules here, then update "Where we are".
+https://starman208.github.io/trillionaire/), so look at `git status` first. Only publish when
+all tests pass. Wait a minute or two, then check the live `sw.js` shows the new `CACHE`
+number. gh CLI: `~/.local/bin/gh`. `.gitignore` keeps `Reference Images/` and the PDF off
+GitHub. Commits use the GitHub no-reply email.
 
 ## Developer mode (Profile → Settings → Developer mode)
 A separate test game ($1 quadrillion, all slots, 100K Stars, refill cash, fast-forward
