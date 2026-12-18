@@ -195,6 +195,19 @@ const Main = (() => {
     return report;
   }
 
+  // Skip time with Stars (the real game too). Economy.skip pays and
+  // moves the clocks; advance() then pays out the skipped hours.
+  function skipStars(hours) {
+    const now = Date.now();
+    Economy.advance(state, now);              // settle everything up to now first
+    if (!Economy.skip(state, hours, now)) return null;
+    const report = Economy.advance(state, now);
+    announce(report);
+    UI.render();
+    save();
+    return report;
+  }
+
   function replaceState(s) {
     // The active mode decides which slot this game belongs to, so a
     // restored backup or "Start over" never crosses between them.
@@ -241,7 +254,7 @@ const Main = (() => {
     }
   }
 
-  return { start, replaceState, setDevMode, refillDev, resetDev, skipTime };
+  return { start, replaceState, setDevMode, refillDev, resetDev, skipTime, skipStars };
 })();
 
 Main.start();

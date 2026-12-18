@@ -136,6 +136,12 @@ const View = (() => {
   }
 
   const kv = (k, v, live) => `<div class="kv"><span class="k">${k}</span><span class="v"${live ? ` data-live="${live}"` : ''}>${v}</span></div>`;
+  // Invested / Earned / Paid back: the same three lines on every company
+  // screen. The company screen's live() keeps Earned and Paid back moving.
+  // (Live values are plain text, so the green colour sits on a span around them.)
+  const money3 = c => kv('Invested', Fmt.money(E.invested(c)))
+    + kv('Earned', Fmt.money(c.earned), 'pb:e')
+    + kv('Paid back', `<span class="${E.paidBack(c) >= 1 ? 'green' : ''}" data-live="pb:p">${Fmt.pct(E.paidBack(c))}</span>`);
   const section = (title, aside = '') => `<div class="section"><h3>${title}</h3><span class="aside">${aside}</span></div>`;
 
   // "Close company" button + its confirm sheet (used by every company).
@@ -167,17 +173,21 @@ const View = (() => {
   const starCost = n => `<span class="star-cost">${Icon('star', 14)}${Fmt.count(n)}</span>`;
   const ST = E.D.stars;
 
-  // Boost sheet. uid = a company, or 0 for every business.
+  // Boost sheet. uid = a company, 0 for every business, -1 for the Empire boost.
   function openBoost(uid) {
-    const s = UI.state(), c = uid ? E.byUid(s, uid) : null;
-    const tiers = uid ? ST.companyBoosts : ST.globalBoosts;
+    const s = UI.state(), c = uid > 0 ? E.byUid(s, uid) : null, empire = uid === -1;
+    const tiers = E.boostTiers(uid);
+    const title = c ? 'Boost ' + c.name : empire ? 'Empire boost' : 'Boost every business';
+    const about = c ? 'Extra income for this company only. Bigger and longer than an all-business boost.'
+      : empire ? 'Extra income for all your companies, and more rent and dividends too.'
+      : 'Extra income for all your companies. Smaller and shorter than a company boost.';
     UI.sheet({
       render() {
-        const t = UI.now(), mine = E.activeBoosts(s, uid, t), all = uid ? E.activeBoosts(s, 0, t) : [];
+        const t = UI.now(), mine = E.activeBoosts(s, uid, t), all = c ? E.activeBoosts(s, 0, t) : [];
         const row = (b, i, who) => kv(`+${Math.round(b.pct * 100)}% ${who}`, `<span data-live="bo:${who}${i}">${Fmt.time((b.endsAt - t) / 1000)} left</span>`);
         return `<div class="center"><div class="badge-ic lg" style="--c:var(--amber)">${Icon('zap', 28)}</div>
-            <h2>${c ? 'Boost ' + c.name : 'Boost every business'}</h2>
-            <p>${c ? 'Extra income for this company only. Bigger and longer than an all-business boost.' : 'Extra income for all your companies. Smaller and shorter than a company boost.'} Boosts stack.</p></div>
+            <h2>${title}</h2>
+            <p>${about} Boosts stack.</p></div>
           ${mine.length || all.length ? `<div class="card tight">${mine.map((b, i) => row(b, i, 'here')).join('')}${all.map((b, i) => row(b, i, 'everywhere')).join('')}</div>` : ''}
           ${tiers.map(x => `<button class="btn ${s.stars >= x.stars ? 'primary' : ''}" data-act="buy" data-arg="${x.id}" ${s.stars >= x.stars ? '' : 'disabled'}>
               +${Math.round(x.pct * 100)}% for ${x.hours}h <span class="sub">${starCost(x.stars)}</span></button>`).join('')}
@@ -187,12 +197,12 @@ const View = (() => {
       live() {
         const t = UI.now(), out = {};
         E.activeBoosts(s, uid, t).forEach((b, i) => { out['bo:here' + i] = Fmt.time((b.endsAt - t) / 1000) + ' left'; });
-        if (uid) E.activeBoosts(s, 0, t).forEach((b, i) => { out['bo:everywhere' + i] = Fmt.time((b.endsAt - t) / 1000) + ' left'; });
+        if (c) E.activeBoosts(s, 0, t).forEach((b, i) => { out['bo:everywhere' + i] = Fmt.time((b.endsAt - t) / 1000) + ' left'; });
         return out;
       },
       actions: {
         buy(id) {
-          if (E.buyBoost(s, uid, id, UI.now())) UI.toast('zap', 'Boost started', c ? c.name : 'Every business');
+          if (E.buyBoost(s, uid, id, UI.now())) UI.toast('zap', 'Boost started', c ? c.name : empire ? 'Your whole empire' : 'Every business');
           return 'keep';
         },
       },
@@ -224,5 +234,5 @@ const View = (() => {
     });
   }
 
-  return { typeIcon, hero, status, screenFor, timerPill, qtySheet, numPicker, openBoost, openRush, starCost, companyRow, companyRowLive, kv, section, closeButton, askClose, payTaxHere };
+  return { typeIcon, hero, status, screenFor, timerPill, qtySheet, numPicker, openBoost, openRush, starCost, companyRow, companyRowLive, kv, money3, section, closeButton, askClose, payTaxHere };
 })();

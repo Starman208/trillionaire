@@ -167,6 +167,52 @@ Long-term:
 - Company history: a timeline of the empire (first shop, each merger, first billion).
 - Net worth chart over days and weeks.
 
+### Batch 9 details: Stars & polish (built 18 Dec 2026, agreed with Tushar)
+1. **Skip time** (a card on the Stars screen). Jumps the whole game ahead with
+   `Economy.shiftTime` + `advance` (like dev fast-forward): income, every timer, managers.
+   - +1h = 15 Stars, +4h = 50, +12h = 120.
+   - Cap: 24 skipped hours per real (local) day; show what's left today.
+   - The tax clock moves too: if a skip would pass a 72h deadline with tax unpaid, warn and
+     show a "Pay taxes first" button (don't skip into a freeze silently).
+   - Skipped income counts towards daily goals; goals still renew at real midnight.
+   - Not in dev mode's limits: dev mode keeps its own free fast-forward.
+2. **Two boost buttons.**
+   - Business tab, beside the "Total income per hour" card (business.js ~line 120): opens the
+     existing all-business boost (`View.openBoost(0)`: +10% 1h for 15 Stars, +25% 3h for 45).
+     Companies only.
+   - Profile: its own card between the Taxes card and the World rich list card: new
+     **Empire boost**, which also raises rent and dividends: +15% for 4h = 40 Stars,
+     +30% for 8h = 110 Stars. Stacks with other boosts. Applies in `advance` like boosts
+     (rent/dividends in realestate.js / shares.js), and in the "Welcome back" numbers.
+   - Remove the "Boost every business" button from the Stars screen (the Business tab one
+     replaces it); its "Boosts running" list stays and shows Empire boosts too.
+3. **Invested / Earned / Paid back** on every company screen, one shared `View` piece, same
+   names everywhere (replaces "Money put in", "Earned so far", "Invested in collections").
+   - Invested = price + upgrades, vehicles, builds, licences, collections (what grows it).
+     Running costs (wages, fuel, repairs) are not counted.
+   - Earned = `c.earned` (before tax). Paid back = Earned ÷ Invested as a %.
+   - Clothing: add `c.spent` to Invested for display only; `value()` and net worth unchanged.
+   - Merged companies: Invested is the fee + value of the companies used up (as today).
+4. **Clothing case study.** Rewrite all 12 trend descriptions in data.js so each clearly
+   points at all 4 right picks (style, quality, audience, price) using words that match the
+   option names. The analyst still states 2 outright. Example, Rock 'n' roll: "Leather
+   jackets and band tees are back: loud and bold, decent quality, for teenagers, at
+   mid-range prices."
+   (There are 14 trends, not 12: all 14 were rewritten. Rock 'n' roll says "decent standard
+   quality" so the word matches the option name.)
+
+As built, choices the details didn't cover:
+- Skipping uses up running boosts for the skipped hours, like being away would.
+- In developer mode the Stars skip card works with no daily limit (dev keeps its free
+  fast-forward too).
+- The tax warning lists companies with tax owed whose deadline falls inside the skip
+  (or has already passed). "Skip anyway" is offered.
+- Invested counts: `c.invested` (price, upgrades, expansions, builds, licences, merger fee +
+  companies used up) plus vehicles (taxi/shipping) and clothing collections. Per-use costs
+  that each screen already lists on their own (training, car development, surveys and mines,
+  promos, hiring, maintenance) are not in it, nor are construction materials or dealership
+  cars (stock that comes back when sold).
+
 ### Batch 8 details (built 17 Dec 2026, agreed with Tushar)
 
 A manager runs one company's routine jobs for a share of its income, also while the game is
@@ -429,4 +475,18 @@ Dec 2026 change batch (Tushar), done:
   all-business smaller/shorter; they add up). Boosts apply in `advance` and
   `earnLump`; `E.incomePerHr(c,t,s)` includes them when given `s`. Dev game
   gets 100K Stars and no milestones. Screen: js/screens/stars.js.
-
+- Batch 9 (Stars & polish):
+  - Empire boost = a boost with `uid: -1` in `s.boosts`. `boostFor` counts `uid <= 0` for every
+    company; `empireFor(s,t)` is the Empire part alone, applied to rent and dividends in
+    `advance` and in `portfolioIncome`. `portfolioBase` is rent + dividends without it (daily
+    goals use it). Tiers: `stars.empireBoosts`; `boostTiers(uid)` picks the list.
+    `View.openBoost(-1)` is the Empire sheet.
+  - Skip time: `stars.skips` + `skipCapHours` in data.js; `E.skip(s, hours, t)` pays, counts the
+    hours in `s.skips = {until: next local midnight, hours}` and calls
+    `shiftTime(s, ms, true)`; `keepGoals = true` leaves the goals' clocks alone so they still
+    end at real midnight. `Main.skipStars(h)` advances to now, skips, advances again, saves.
+    `E.skipLeft` (Infinity in dev), `E.skipFreezes` (companies the skip would freeze).
+  - Invested: `E.invested(c)` = `c.invested` + optional mechanic hook `putIn(c)` (fleet:
+    `c.vehSpent`, started from the current vehicles' list price for older saves; clothing:
+    `c.spent`). `E.paidBack(c)` = earned ÷ invested. Display only: `value()` unchanged.
+    `View.money3(c)` draws the three lines; the company screen's `live()` updates `pb:e`/`pb:p`.

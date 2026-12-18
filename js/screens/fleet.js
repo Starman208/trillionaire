@@ -85,7 +85,7 @@
         ${fleetList(c, s, t)}
         ${View.section('Numbers')}
         <div class="card tight">
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'fl:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'fl:tax')}
           ${c.type === 'shipping' ? View.kv('City / long-distance trucks', `${F().activeCount(c, t, 'city')} / ${F().activeCount(c, t, 'long')}`) : ''}
         </div>
@@ -94,7 +94,7 @@
     live(c, s, t) {
       const out = {
         'fh:t': Fmt.pct(F().health(c, t)), 'fh:w': F().health(c, t), 'fh:n': F().activeCount(c, t),
-        'fl:earned': Fmt.money(c.earned), 'fl:tax': Fmt.money(c.taxDebt),
+        'fl:tax': Fmt.money(c.taxDebt),
         'fx:t': Fmt.time((c.expandUntil - t) / 1000),
       };
       F().cfg(c).packs.forEach((p, i) => { out['pk:' + i] = !F().canExpand(s, c, i); });

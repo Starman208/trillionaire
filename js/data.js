@@ -655,22 +655,23 @@ const GameData = {
       price:    { name: 'Price',    options: ['Low', 'Mid', 'High', 'Exclusive'] },
     },
     // Each trend: the right answers (style, quality, audience, price as
-    // option numbers 0…3), invest range in hours of base income.
+    // option numbers 0…3), invest range in hours of base income. Each
+    // description hints at all 4 answers with words like the option names.
     trends: [
-      { name: "Rock 'n' roll", desc: 'Leather jackets and band T-shirts are back. Loud, young and not too expensive.', a: [3, 1, 0, 1], min: 2, max: 20 },
-      { name: 'Quiet luxury', desc: 'No logos, perfect cashmere, beige everything. People pay for what they can feel.', a: [0, 3, 2, 3], min: 4, max: 30 },
-      { name: 'Athleisure', desc: 'Leggings to the office, trainers everywhere. Comfort is the new smart.', a: [2, 2, 1, 1], min: 2, max: 24 },
-      { name: 'Streetwear drop', desc: 'Limited runs, long queues, resale prices through the roof.', a: [3, 2, 0, 2], min: 3, max: 24 },
-      { name: 'Back to school', desc: 'Parents are shopping for the new term. Sturdy, simple and good value.', a: [1, 1, 3, 0], min: 1, max: 16 },
-      { name: 'Old money', desc: 'Blazers, loafers and tennis whites. Looking rich without trying.', a: [0, 2, 2, 2], min: 3, max: 26 },
-      { name: 'Y2K revival', desc: 'Low-rise jeans and tiny sunglasses: the early 2000s are cool again.', a: [3, 0, 0, 0], min: 1, max: 14 },
-      { name: 'Coastal summer', desc: 'Linen shirts and sandals for holidays by the sea.', a: [1, 2, 3, 1], min: 2, max: 20 },
-      { name: 'Techwear', desc: 'Waterproof, lots of pockets, all black. For city commuters.', a: [2, 3, 1, 2], min: 3, max: 22 },
-      { name: 'Workwear chic', desc: 'Canvas jackets and boots built to last, worn by people who never lift a hammer.', a: [1, 2, 2, 1], min: 2, max: 20 },
-      { name: 'Festival season', desc: 'Bright prints, glitter and bucket hats for the summer festivals.', a: [3, 0, 1, 0], min: 1, max: 16 },
-      { name: 'Red carpet', desc: 'Award season. Gowns and tailored suits that get photographed.', a: [3, 3, 2, 3], min: 5, max: 36 },
-      { name: 'Retro running', desc: '80s tracksuits and vintage trainers are everywhere.', a: [2, 1, 1, 1], min: 2, max: 18 },
-      { name: 'Family holidays', desc: 'Matching jumpers and warm coats for the winter break.', a: [0, 1, 3, 1], min: 2, max: 18 },
+      { name: "Rock 'n' roll", desc: 'Leather jackets and band tees are back: loud and bold, decent standard quality, for teenagers, at mid-range prices.', a: [3, 1, 0, 1], min: 2, max: 20 },
+      { name: 'Quiet luxury', desc: 'No logos, perfect cashmere, beige everything: timeless classic cuts in luxury fabrics, for professionals, at exclusive prices.', a: [0, 3, 2, 3], min: 4, max: 30 },
+      { name: 'Athleisure', desc: 'Leggings to lectures and trainers everywhere: sporty and comfy, premium fabrics, for students, at mid-range prices.', a: [2, 2, 1, 1], min: 2, max: 24 },
+      { name: 'Streetwear drop', desc: 'Limited runs and long queues: bold graphics, premium quality, made for teens, at high prices.', a: [3, 2, 0, 2], min: 3, max: 24 },
+      { name: 'Back to school', desc: 'Parents are shopping for the new term: casual and sturdy, standard quality, for families, at low prices.', a: [1, 1, 3, 0], min: 1, max: 16 },
+      { name: 'Old money', desc: 'Blazers, loafers and tennis whites: classic looks, premium quality, for professionals, at high prices.', a: [0, 2, 2, 2], min: 3, max: 26 },
+      { name: 'Y2K revival', desc: 'Low-rise jeans and tiny sunglasses: bold and fun, budget quality, for teens, at low prices.', a: [3, 0, 0, 0], min: 1, max: 14 },
+      { name: 'Coastal summer', desc: 'Linen shirts and sandals for holidays by the sea: casual and relaxed, premium linen, for families, at mid-range prices.', a: [1, 2, 3, 1], min: 2, max: 20 },
+      { name: 'Techwear', desc: 'Waterproof, lots of pockets, all black: sporty and practical, luxury tech fabrics, for students on the move, at high prices.', a: [2, 3, 1, 2], min: 3, max: 22 },
+      { name: 'Workwear chic', desc: 'Canvas jackets and boots built to last: casual looks, premium quality, for professionals who never lift a hammer, at mid-range prices.', a: [1, 2, 2, 1], min: 2, max: 20 },
+      { name: 'Festival season', desc: 'Bright prints, glitter and bucket hats: bold and loud, budget quality, for students at summer festivals, at low prices.', a: [3, 0, 1, 0], min: 1, max: 16 },
+      { name: 'Red carpet', desc: 'Award season: bold gowns and tailored suits, luxury fabrics, for professionals in the spotlight, at exclusive prices.', a: [3, 3, 2, 3], min: 5, max: 36 },
+      { name: 'Retro running', desc: '80s tracksuits and vintage trainers: sporty looks, standard quality, for students, at mid-range prices.', a: [2, 1, 1, 1], min: 2, max: 18 },
+      { name: 'Family holidays', desc: 'Matching jumpers and warm coats for the winter break: classic and cosy, standard quality, for families, at mid-range prices.', a: [0, 1, 3, 1], min: 2, max: 18 },
     ],
   },
 
@@ -1244,6 +1245,7 @@ const GameData = {
      Boosts stack: two +50% boosts on a company = +100%.
      A company boost is big and long; an all-business boost is smaller
      and shorter, but it covers every company.
+     An Empire boost also raises rent and dividends.
      ------------------------------------------------------------------ */
   stars: {
     devStars: 100_000,           // the developer test game gets plenty
@@ -1257,6 +1259,18 @@ const GameData = {
       { id: 'g1', pct: 0.10, hours: 1, stars: 15 },
       { id: 'g2', pct: 0.25, hours: 3, stars: 45 },
     ],
+    // Empire boost (Profile): companies AND rent and dividends.
+    empireBoosts: [
+      { id: 'e1', pct: 0.15, hours: 4, stars: 40 },
+      { id: 'e2', pct: 0.30, hours: 8, stars: 110 },
+    ],
+    // Skip time (Stars screen): the whole game jumps ahead.
+    skips: [
+      { hours: 1,  stars: 15 },
+      { hours: 4,  stars: 50 },
+      { hours: 12, stars: 120 },
+    ],
+    skipCapHours: 24,            // most hours you can skip in one real day
     /* Milestones: each line is a ladder; every step pays its stars once.
        measure (worked out in economy.js → MEASURES) is compared with
        each step's goal. */

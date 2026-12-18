@@ -74,14 +74,14 @@
         <div class="card tight">
           ${View.kv('Mines opened', Fmt.count(c.opened))}
           ${View.kv('Spent on surveys and mines', Fmt.money(c.digSpent))}
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'mi:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'mi:tax')}
         </div>
         ${View.closeButton(c)}`;
     },
 
     live(c, s, t) {
-      const out = { 'mi:earned': Fmt.money(c.earned), 'mi:tax': Fmt.money(c.taxDebt), 'mi:nc': s.cash < (M().nextCrewPrice(c) ?? Infinity) };
+      const out = { 'mi:tax': Fmt.money(c.taxDebt), 'mi:nc': s.cash < (M().nextCrewPrice(c) ?? Infinity) };
       if (c.survey) out['mi:survey'] = left(c.survey.until - t);
       c.crews.forEach((w, i) => {
         out['mi:t:' + i] = crewText(w, t);

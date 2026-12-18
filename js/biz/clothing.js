@@ -82,6 +82,7 @@
   }
 
   E.register('clothing', {
+    putIn: c => c.spent || 0,                // collections count as "Invested" (display only)
     create: (typeId, variantId, now) => ({
       price: E.type('clothing').from,
       baseName: 'Clothing brand',

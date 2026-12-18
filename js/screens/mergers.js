@@ -167,8 +167,7 @@
         ${View.section('Numbers')}
         <div class="card tight">
           ${View.kv('Collections launched', Fmt.count(c.launches || 0))}
-          ${View.kv('Invested in collections', Fmt.money(c.spent || 0))}
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'cl:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'cl:tax')}
         </div>
         <p class="hint">Each collection pays back what you put in × a multiple, spread over ${CD.sellHours} hours: ${CD.mult.map((m, i) => `${i} right ×${m}`).join(', ')}.</p>
@@ -178,7 +177,7 @@
       const out = {
         'cl:trends': Fmt.time((CL().nextTrendsAt(t) - t) / 1000),
         'cl:cool': Fmt.time(Math.max(0, c.nextLaunch - t) / 1000),
-        'cl:earned': Fmt.money(c.earned), 'cl:tax': Fmt.money(c.taxDebt),
+        'cl:tax': Fmt.money(c.taxDebt),
       };
       CL().active(c, t).forEach((x, i) => { out['cl:x' + i] = Fmt.time((x.endsAt - t) / 1000) + ' left'; });
       return out;
@@ -269,14 +268,14 @@
         <div class="list">${rows}</div>
         ${View.section('Numbers')}
         <div class="card tight">
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'pr:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'pr:tax')}
           ${View.kv('Income when complete', Fmt.perHr(PR().incomeWith(c, n)))}
         </div>
         ${View.closeButton(c)}`;
     },
     live(c, s, t) {
-      const out = { 'pr:earned': Fmt.money(c.earned), 'pr:tax': Fmt.money(c.taxDebt) };
+      const out = { 'pr:tax': Fmt.money(c.taxDebt) };
       const x = PR().next(c);
       if (x && c.busyUntil) {
         out['pr:left'] = Fmt.time((c.busyUntil - t) / 1000);

@@ -17,11 +17,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-22` (batch 8: Managers, and smoother swiping) |
+| Live version | Cache `trillionaire-v2-24` (batch 9: Stars & polish) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | **Batch 9, Stars & polish**: agree its details with Tushar first (SPEC.md → "Batch 9 details"). Batches 10 to 15 stay on hold until he has reviewed them |
+| Next | **Batch 10, Farm and Food giant** (details agreed in SPEC.md; 11 agreed too). Batches 12 to 15 stay on hold until Tushar has reviewed them |
 
 Not yet confirmed or tested:
 - Swiping: the fix for the wiggle when a finger pauses (17 Dec) still has to be tried on the
@@ -31,6 +31,8 @@ Not yet confirmed or tested:
 - Sliding along the net worth chart and the AI lab slider were only tested with a mouse and
   simulated touches. Filling in an older save (story, merger perks) only with invented saves.
 - Offline mode has not been tested in the built-in browser.
+- Batch 9's skip time, Empire boost and "Paid back" were tested with invented saves only, not
+  on Tushar's real save.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /
@@ -109,7 +111,9 @@ A new business type touches more than its own files. Go through every line:
   taken in `credit` and `netIncomePerHr` (`incomePerHr`, tax and `earned` use the full income).
   Manager work is muted in `Economy.did`.
 - Boosts (`s.boosts`) apply in `advance` and `earnLump`; `E.incomePerHr(c,t,s)` includes them
-  when given `s`.
+  when given `s`. `uid` 0 = every company, -1 = Empire boost (also rent and dividends).
+- Company screens show `View.money3(c)` (Invested / Earned / Paid back). Spending that should
+  count as Invested but isn't in `c.invested` goes in the mechanic's `putIn(c)`.
 - **Screens:** `js/ui.js` = machinery (a screen stack per tab, sheets, toasts, delegated
   `data-act` taps, swiping). Screens rebuild HTML only after a tap; `live()` updates
   `data-live` / `data-w` / `data-dis` / `data-show` 5×/sec. **Never rebuild buttons on a
@@ -140,7 +144,7 @@ A new business type touches more than its own files. Go through every line:
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8652) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8653) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

@@ -83,7 +83,7 @@
         <div class="card tight">
           ${View.kv('Fleet worth', Fmt.money(A().fleetValue(c)))}
           ${View.kv('Spent on maintenance', Fmt.money(c.costsPaid || 0))}
-          ${View.kv('Earned so far', Fmt.money(c.earned))}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'al:tax')}
         </div>
         ${View.closeButton(c)}`;

@@ -1314,6 +1314,61 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   check('fast-forward moves the deadline', w.goals.until === END - H);
 })();
 
+/* ---- Batch 9: Stars skip time, Empire boost, Invested / Paid back ---- */
+(() => {
+  const T = new Date(2026, 11, 18, 10).getTime();          // 10am, local time
+  const ST = D.stars;
+
+  // Empire boost: companies AND rent go up; all-business boost leaves rent alone.
+  const g = E.newGame(T); g.cash = 1e12; g.stars = 1000;
+  const shop = E.startCompany(g, 'shop', 'local', T);
+  RealEstate.buy(g, 'barbican', T);
+  const rent = E.portfolioIncome(g, T), inc = E.incomePerHr(shop, T, g);
+  check('all-business boost does not raise rent', E.buyBoost(g, 0, 'g1', T) && near(E.portfolioIncome(g, T), rent));
+  check('Empire boost costs 40 Stars for +15% 4h', E.buyBoost(g, -1, 'e1', T) && g.stars === 1000 - 15 - 40);
+  check('Empire boost raises rent by 15%', near(E.portfolioIncome(g, T), rent * 1.15) && near(E.portfolioBase(g, T), rent));
+  check('boosts stack on a company: +10% +15%', near(E.incomePerHr(shop, T, g), inc * 1.25));
+  const r0 = g.rentEarned; E.advance(g, T + 4 * H);
+  check('rent paid with the Empire boost for 4h', near(g.rentEarned - r0, rent * 1.15 * 4));
+  check('unknown Empire tier refused', !E.buyBoost(g, -1, 'g1', T));
+
+  // Skip time: costs, daily cap, goals keep real midnight.
+  const k = E.newGame(T); k.stars = 1000;
+  const tx = E.startCompany(k, 'shop', 'local', T);
+  E.advance(k, T); Goals.update(k, T);
+  const until = k.goals.until;
+  check('skip +4h costs 50 Stars', E.skip(k, 4, T) && k.stars === 950);
+  E.advance(k, T);
+  check('skipped hours pay income', near(tx.earned, 7_200 * 4));
+  check('goals still end at real midnight after a skip', k.goals.until === until);
+  check('skipped income counts towards goals', k.goals.list.filter(x => Goals.KINDS[x.id].on === 'earn').every(x => x.have > 0));
+  check('20 of 24 hours left today', E.skipLeft(k, T) === 20);
+  E.skip(k, 12, T); E.advance(k, T);
+  check('a third skip over the cap is refused', E.skipLeft(k, T) === 8 && !E.skip(k, 12, T) && E.skip(k, 4, T));
+  check('the cap resets at midnight', E.skipLeft(k, until + 1) === 24);
+  check('not a size on the list: refused', !E.skip(k, 2, until + 1));
+  const dv = E.newGame(T); dv.dev = true; dv.stars = 1e5;
+  check('developer game has no skip cap', E.skipLeft(dv, T) === Infinity);
+
+  // Tax warning: a company whose deadline the skip would pass.
+  const w = E.newGame(T); const ws = E.startCompany(w, 'shop', 'local', T);
+  E.advance(w, T + 66 * H);
+  check('no warning for a 1h skip 6h before the deadline', E.skipFreezes(w, 1, T + 66 * H).length === 0);
+  check('warning for a 12h skip that passes it', E.skipFreezes(w, 12, T + 66 * H)[0] === ws);
+
+  // Invested / Paid back.
+  const v = E.newGame(T); v.cash = 1e9;
+  const taxi = E.startCompany(v, 'taxi', null, T);
+  F.buy(v, taxi, 'corolla', 5, T);
+  const car = F.priceOf(v, F.model('taxi', 'corolla'));
+  check('vehicles count as Invested', near(E.invested(taxi), taxi.invested + 5 * car));
+  const nw = E.netWorth(v, T);
+  taxi.earned = E.invested(taxi) / 2;
+  check('Paid back = Earned / Invested', near(E.paidBack(taxi), 0.5) && near(E.netWorth(v, T), nw));
+  const old = { ...taxi }; delete old.vehSpent;
+  check('older saves: vehicles you own count', near(E.invested(old), taxi.invested + 5 * F.model('taxi', 'corolla').price));
+})();
+
 /* ---- Pacing: a simple robot that checks in every 30 min while awake ---- */
 function robot(hoursToRun) {
   let st = E.newGame(0), now = 0, marks = {};

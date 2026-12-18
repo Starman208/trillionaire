@@ -61,7 +61,7 @@
 
         ${View.section('Numbers')}
         <div class="card tight">
-          ${View.kv('Earned so far', Fmt.money(c.earned))}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'bk:tax')}
         </div>
         ${View.closeButton(c)}`;

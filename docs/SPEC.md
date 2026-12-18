@@ -71,54 +71,75 @@ to publish.
 
 Done: Level skip, Ride-hailing app, Car maker (16 Dec 2026); batches 1–8 (17 Dec 2026):
 quicker check-ins, your story, Shares, daily goals, Mining + Power, merger perks,
-Chip maker + AI lab, Managers.
+Chip maker + AI lab, Managers; batch 9 (18 Dec 2026): Stars & polish.
 
-- [ ] 9. Stars & polish (asked for by Tushar, 18 Dec 2026; see "Batch 9 details" below)
-  - [ ] Stars store: spend Stars to skip time
-  - [ ] All-business boost button on the Business tab, next to the income card; on Profile,
-        the boost button sits between Taxes and World rich list
-  - [ ] Every company shows "Invested" and "Earned" (revenue)
-  - [ ] Clothing brand: the case study states the 2 picks the analyst doesn't give
-  - [ ] 4 more free business slots (3 → 7)
+- [x] 9. Stars & polish (built 18 Dec 2026; details in spec-done.md)
+- [ ] 10. Farm, Food giant (details agreed 18 Dec 2026, below)
+- [ ] 11. World events (details agreed 18 Dec 2026, below)
 
-**On hold from here:** Tushar hasn't reviewed batches 10 to 15 yet. Don't start or plan them until he has.
+**On hold from here:** Tushar hasn't reviewed batches 12 to 15 yet. Don't start or plan them until he has.
 
-- [ ] 10. Farm, Food giant
-- [ ] 11. World events
 - [ ] 12. Football club, Telecom
 - [ ] 13. Film studio, Media group
 - [ ] 14. Pharma company, Resort group
 - [ ] 15. Mars colony
 
-Not built yet from the smaller updates:
-- World events (batch 11): for a day or two something changes (high oil prices, a travel
-  boom). Only ever bonuses.
-- To explore later, not agreed: start again with a permanent income boost once everything is
-  built (after Mars colony).
+Dropped by Tushar (18 Dec 2026): more free business slots. Keep `freeSlots: 3` and the
+current slot prices.
 
-### Batch 9 details (asked for by Tushar, 18 Dec 2026; details still to agree)
-What Tushar asked for, and what the code does today. Suggest the numbers and wait for an OK.
-1. **Stars store: skip time.** Pay Stars to jump the whole game ahead (like developer mode's
-   fast-forward, which uses `Economy.shiftTime`), e.g. +1h / +4h / +24h. Today Stars only
-   "Finish now" one timer (1 Star / 10 min) or buy boosts. To agree: the price per hour (cheaper
-   per hour than Finish now? it moves every timer and all income at once), any daily cap, and
-   where it lives (Stars screen).
-2. **Boost buttons.** Business tab: a Boost button beside the "Total income per hour" card
-   (business.js ~line 120) for boosting businesses. Tushar wants this *separate* from the
-   game-wide boost on Profile. Today the only all-business boost is on Profile → Stars & milestones
-   ("Boost every business", `View.openBoost(0)`). To agree: what the Profile one boosts that the
-   Business one doesn't (e.g. rent and dividends too?). On Profile, put that boost button as its
-   own card between the Taxes card and the World rich list card.
-3. **Invested and earned, everywhere.** Every company already keeps `c.invested` and `c.earned`
-   (economy.js), but screens show them unevenly: Bank shows "Earned so far" but not what upgrades
-   cost; Oil, Power, Chips show "Invested"; leveled shows "Money put in"; Clothing shows its own
-   "Invested in collections" (`c.spent`, not added to `c.invested`). Give every company screen the
-   same two rows (one shared `View` piece), named the same way. Check what each mechanic adds to
-   `c.invested` (merged companies start with the fee + their value; repairs, wages, materials?).
-4. **Clothing case study.** The analyst names 2 of the 4 right picks (`hints` in
-   biz/clothing.js `trends`); the other 2 are only implied by the trend's description and are too
-   hard to guess. Make the description point clearly at the other 2 (e.g. one sentence per
-   remaining pick), for all trends in data.js.
-5. **4 more free slots.** data.js `freeSlots: 3` → 7, and the slot price list starts later
-   (decide: drop the 4 cheapest prices, or shift them). Existing saves just get the extra slots.
-   Check the "Conglomerate" badge (own 10 companies) and the pacing robot in tools/test.js.
+To explore later, not agreed: start again with a permanent income boost once everything is
+built (after Mars colony).
+
+Numbers marked ~ are first guesses: tune them with `tools/balance.js` so payback sits
+next to the neighbouring businesses. Ask Tushar only if one can't balance.
+
+### Batch 10 details: Farm and Food giant (agreed 18 Dec 2026)
+**Farm** (~$350K; new mechanic `farm`, between Factory and Construction).
+- Starts with 4 fields; buy more up to 12 (~price rising per field).
+- Crops: Lettuce 2h, Potatoes 4h, Wheat 8h, Strawberries 12h, Grapes 24h. Longer crops pay
+  more per field-hour, so you plant to match your next check-in. Planting costs seed money.
+- Ripe crops wait in the field forever (never rot).
+- Harvest goes to a silo (limited space, upgradeable). Each crop's market price moves ±40%
+  around its base, a new price every 4h (repeatable: `Economy.mix`). Sell now or store.
+  Silo full: harvesting waits until you sell.
+- Upgrades: Irrigation (crops grow 20% faster), Tractors (+25% harvest), Bigger silo.
+- Manager: harvests, replants the same crop, sells a crop when its price is above its base.
+- Daily goals, todo (fields empty / ripe / silo full), history entries, timers for Stars:
+  follow the checklist in CLAUDE.md.
+
+**Food giant** (merger, ~$60M fee; mechanic `foodgiant`).
+- Made from: Farm with 6 fields + Large chain shop at level 10 + Shipping company with
+  20 trucks.
+- Create food brands: category (snacks, drinks, frozen meals, cereal, baby food), a name
+  (text box), quality and price. Each brand carries tags (healthy / budget / treats / premium)
+  from those choices.
+- Win shelf space: pay a listing fee to enter more supermarket regions (generic regions, no
+  real supermarket names). Each region has an aisle with shelf spots: eye level ×2,
+  middle ×1, bottom ×0.6.
+- Every 8h what shoppers want changes (healthy, budget, treats, premium). Brands whose tag
+  matches earn more; moving them to eye level is the main check-in. No penalty for not
+  moving them: just less bonus.
+- Perk: all shops earn 10% more.
+
+### Batch 11 details: World events (agreed 18 Dec 2026)
+- About every 3 days an event runs for 24 to 48 hours. Only bonuses, never penalties.
+- 12-hour heads-up before it starts ("Travel boom starts tomorrow at 9:00").
+- Picked only from events that help something you own (at the time it's chosen). Repeatable:
+  chosen from the save's seed + time, so reloads and long offline gaps give the same events.
+- Shown as a banner on the Business tab and a line in Company history (`Economy.note`).
+  Counts like a boost: in `advance`, `earnLump` and `incomePerHr(c,t,s)`.
+- Events:
+
+  | Event | Bonus |
+  |---|---|
+  | Oil price spike | Oil & Gas +50% |
+  | Travel boom | Airline +40%, Taxi and Ride-hailing +30% |
+  | Housing boom | Building sales +25% |
+  | Car craze | Dealership and Car maker +30% |
+  | Tech rush | IT and Chip maker +40% |
+  | Heatwave | Power +40% |
+  | Gold rush | Mining +50% |
+  | Fashion week | Clothing +40% |
+  | Shopping season | Shops +40% |
+  | Harvest festival | Farm +50% |
+  | Dividend season | Dividends +50% |

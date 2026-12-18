@@ -59,8 +59,7 @@
         ${upgradeCard(c, s, t)}
         ${View.section('Numbers')}
         <div class="card tight">
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'lv:earned')}
-          ${View.kv('Money put in', Fmt.money(c.invested))}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'lv:tax')}
           ${View.kv('Income at max ' + word.toLowerCase(), Fmt.perHr(v.incomeMax))}
         </div>
@@ -68,7 +67,7 @@
     },
     live(c, s, t) {
       const v = L().variant(c);
-      const out = { 'lv:earned': Fmt.money(c.earned), 'lv:tax': Fmt.money(c.taxDebt) };
+      const out = { 'lv:tax': Fmt.money(c.taxDebt) };
       if (c.busyUntil) {
         const total = L().upgradeSeconds(v, c.level, s) * 1000;
         out['lv:left'] = Fmt.time((c.busyUntil - t) / 1000);

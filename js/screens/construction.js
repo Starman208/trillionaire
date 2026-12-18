@@ -129,6 +129,7 @@
         ${View.section('Numbers')}
         <div class="card tight">
           ${View.kv('Buildings sold', Fmt.count(c.sold || 0))}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'co:tax')}
         </div>
         ${View.closeButton(c)}`;

@@ -56,7 +56,7 @@
         ${View.section('Numbers')}
         <div class="card tight">
           ${View.kv('Spent on training', Fmt.money(c.trainSpent))}
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'ai:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'ai:tax')}
         </div>
         ${View.closeButton(c)}`;
@@ -65,7 +65,7 @@
     live(c, s, t, p) {
       const v = value(c, p), work = A().need(c) - (c.run ? A().doneAt(c, t) : 0);
       const out = {
-        'ai:earned': Fmt.money(c.earned), 'ai:tax': Fmt.money(c.taxDebt), 'ai:nr': !A().canTrain(s, c), 'ai:nc': !A().canBuild(s, c),
+        'ai:tax': Fmt.money(c.taxDebt), 'ai:nr': !A().canTrain(s, c), 'ai:nc': !A().canBuild(s, c),
         'ai:earn': Fmt.perHr(A().full(c) * (1 - v / 100), true), 'ai:time': left(work / A().speed(c, v) * HOUR),
         'ai:same': v === c.train, 'ai:centre': left(c.centreUntil - t),
       };

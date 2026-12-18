@@ -62,8 +62,7 @@
         <p class="hint">Each concluded contract keeps paying every hour. Wells are never used up, so production only needs to reach each new minimum.</p>
         ${View.section('Numbers')}
         <div class="card tight">
-          ${View.kv('Invested', Fmt.money(c.invested))}
-          ${View.kv('Earned so far', Fmt.money(c.earned))}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'oil:tax')}
         </div>
         ${View.closeButton(c)}`;

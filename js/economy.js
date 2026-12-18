@@ -51,7 +51,10 @@ const Economy = (() => {
   function registerPortfolio(rules) { portfolios.push(rules); }
   // What one kind of investment is worth, by its id ('shares').
   const portfolioValue = (s, id, t) => portfolios.filter(p => p.id === id).reduce((a, p) => a + p.value(s, t), 0);
-  const portfolioIncome = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t), 0);
+  // Rent + dividends per hour. An Empire boost raises them too; pass
+  // raw = true for the amount without it (daily goals use that).
+  const portfolioBase = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t), 0);
+  const portfolioIncome = (s, t) => portfolioBase(s, t) * (1 + empireFor(s, t));
 
   // The net worth chart and company history (js/story.js) plug in here.
   // note() tells it that something worth remembering happened.
@@ -96,7 +99,8 @@ const Economy = (() => {
       stars: 0,             // premium currency (see data.js → stars)
       starsEarned: 0, starsSpent: 0,
       milestones: {},       // 'networth:2' → time that step was reached
-      boosts: [],           // [{ uid (0 = every company), pct, endsAt }]
+      boosts: [],           // [{ uid (0 = every company, -1 = Empire boost), pct, endsAt }]
+      skips: { until: 0, hours: 0 },   // Stars time skips used today (until = next midnight)
       mergersDone: 0,       // how many mergers you have made
       perks: {},            // merged business type → time its perk was earned
       keepCash: 0,          // managers never spend below this (see managers.js)
@@ -305,6 +309,13 @@ const Economy = (() => {
     if (isFrozen(c, t)) return 0;
     return mech(c).incomePerHr(c, t) * (s ? (1 + boostFor(s, c, t)) * perkIncome(s, c) : 1);
   }
+  /* "Invested" on a company screen: what you paid for it plus what
+     grew it (c.invested), plus spending a mechanic keeps apart from its
+     value, e.g. vehicles or clothing collections (its putIn). Running
+     costs such as wages, fuel and repairs don't count. Display only. */
+  const invested = c => c.invested + (mech(c).putIn ? mech(c).putIn(c) : 0);
+  const paidBack = c => (invested(c) > 0 ? c.earned / invested(c) : 0);
+
   const totalIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s), 0);
 
   /* ---------- Money coming in ---------------------------------------- */
@@ -438,7 +449,7 @@ const Economy = (() => {
       }
       // Rent and dividends for the same stretch. No tax bill.
       for (const p of portfolios) {
-        const amount = p.incomePerHr(s, t) * hours;
+        const amount = p.incomePerHr(s, t) * (1 + empireFor(s, t)) * hours;   // Empire boost counts
         if (amount <= 0) continue;
         s.cash += amount;
         p.earned(s, amount);
@@ -493,7 +504,9 @@ const Economy = (() => {
      save that far into the past. Afterwards, advance(s, now) pays out
      that time like a normal absence. Zeros mean "no timer" and stay 0.
      Each mechanic moves its own clocks in its shift() function. */
-  function shiftTime(s, ms) {
+  // keepGoals = true for a Stars skip: today's goals still end at real
+  // midnight, so their clocks stay where they are.
+  function shiftTime(s, ms, keepGoals) {
     const back = x => (x ? x - ms : x);
     s.lastTick = back(s.lastTick);
     s.createdAt = back(s.createdAt);
@@ -508,22 +521,28 @@ const Economy = (() => {
     for (const id in s.perks || {}) s.perks[id] = back(s.perks[id]);
     for (const p of portfolios) p.shift(s, back);
     if (story) story.shift(s, back);
-    if (goals) goals.shift(s, back);
+    if (goals && !keepGoals) goals.shift(s, back);
   }
 
   /* ---------- Stars: boosts, "finish now", milestones ----------------- */
   const ST = D.stars;
 
   // Extra income share for a company right now: 0.5 = +50%.
-  // Company boosts and all-business boosts add up.
+  // Company boosts, all-business boosts and Empire boosts add up.
+  // uid 0 = every company, -1 = Empire boost (companies + rent + dividends).
   const boostFor = (s, c, t) => (s.boosts || [])
-    .filter(b => b.endsAt > t && (b.uid === 0 || b.uid === c.uid))
+    .filter(b => b.endsAt > t && (b.uid <= 0 || b.uid === c.uid))
     .reduce((a, b) => a + b.pct, 0);
+  // The Empire boost on its own: what rent and dividends get.
+  const empireFor = (s, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === -1).reduce((a, b) => a + b.pct, 0);
   const activeBoosts = (s, uid, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === uid);
 
-  // uid = a company's uid, or 0 for every company.
+  // Which price list a boost comes from: a company, every company (0) or the whole empire (-1).
+  const boostTiers = uid => (uid > 0 ? ST.companyBoosts : uid === 0 ? ST.globalBoosts : ST.empireBoosts);
+
+  // uid = a company's uid, 0 for every company, -1 for the Empire boost.
   function buyBoost(s, uid, tierId, t) {
-    const tier = (uid ? ST.companyBoosts : ST.globalBoosts).find(x => x.id === tierId);
+    const tier = boostTiers(uid).find(x => x.id === tierId);
     if (!tier || s.stars < tier.stars) return false;
     s.stars -= tier.stars;
     s.starsSpent += tier.stars;
@@ -545,6 +564,35 @@ const Economy = (() => {
     x.set(t);
     return cost;
   }
+  /* Skip time with Stars: the whole game jumps ahead, as if you had
+     been away (income, timers, managers, the tax clock). Up to
+     ST.skipCapHours a real day; the developer game has no limit. */
+  // The next midnight on the phone's clock (a new day of skips).
+  function nextMidnight(t) {
+    const d = new Date(t);
+    d.setHours(24, 0, 0, 0);
+    return d.getTime();
+  }
+  // Hours you may still skip today.
+  function skipLeft(s, t) {
+    if (s.dev) return Infinity;
+    const k = s.skips || { until: 0, hours: 0 };
+    return ST.skipCapHours - (t < k.until ? k.hours : 0);
+  }
+  // Companies whose tax deadline the skip would pass (or already has).
+  const skipFreezes = (s, hours, t) => s.companies.filter(c => c.taxDebt > 0 && taxDueAt(c) <= t + hours * HOUR);
+  // Pays and moves the clocks. Then call advance(s, now) to pay out the time.
+  function skip(s, hours, t) {
+    const tier = ST.skips.find(x => x.hours === hours);
+    if (!tier || s.stars < tier.stars || hours > skipLeft(s, t)) return false;
+    s.stars -= tier.stars;
+    s.starsSpent += tier.stars;
+    if (!s.skips || t >= s.skips.until) s.skips = { until: nextMidnight(t), hours: 0 };
+    s.skips.hours += hours;
+    shiftTime(s, hours * HOUR, true);
+    return true;
+  }
+
   const rushAllCost = (c, t) => timers(c, t).reduce((a, x) => a + rushCost(x.endsAt - t), 0);
   function rushAll(s, c, t) {
     if (s.stars < rushAllCost(c, t)) return 0;
@@ -645,15 +693,15 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, note, registerGoals, did, portfolioIncome, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, note, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,
     taxRate, taxDueAt, isFrozen, totalTaxDebt, closestTaxDue, payTax, payAllTaxes, canSettle,
-    incomePerHr, totalIncomePerHr, costPerHr, totalCostPerHr, earnLump, advance, shiftTime,
+    incomePerHr, totalIncomePerHr, invested, paidBack, costPerHr, totalCostPerHr, earnLump, advance, shiftTime,
     value, businessValue, itemsValue, investValue, netWorth, checkBadges,
-    boostFor, activeBoosts, buyBoost, timers, rushCost, rush, rushAllCost, rushAll,
+    boostFor, empireFor, activeBoosts, boostTiers, buyBoost, skipLeft, skipFreezes, skip, timers, rushCost, rush, rushAllCost, rushAll,
     checkMilestones, milestoneProgress,
   };
 })();

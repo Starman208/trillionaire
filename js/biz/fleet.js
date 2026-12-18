@@ -51,11 +51,16 @@
   // (2.0 = it earns back twice what it cost). Shown on the buy screen.
   const lifetimeReturn = (typeId, m, s) => m.incomeHr * lifeHours(typeId, m, s) / priceOf(s, m);
 
+  // Everything ever paid for vehicles. Saves from before this was kept
+  // start from what the vehicles you have now cost new.
+  const vehSpent = c => c.vehSpent ?? c.batches.reduce((a, b) => a + b.n * model(c.type, b.model).price, 0);
+
   function buy(s, c, modelId, n, now) {
     const m = model(c.type, modelId);
     n = Math.floor(n);
     if (!m || n < 1 || n > free(c) || s.cash < priceOf(s, m) * n) return false;
     s.cash -= priceOf(s, m) * n;
+    c.vehSpent = vehSpent(c) + priceOf(s, m) * n;   // for "Invested"
     const endsAt = now + lifeHours(c.type, m, s) * HOUR;
     // Same model bought at the same moment → join the batch.
     const same = c.batches.find(b => b.model === modelId && b.boughtAt === now);
@@ -75,6 +80,7 @@
   function replace(s, c, index, now) {
     const b = c.batches[index];
     if (!b || isActive(b, now) || s.cash < replaceCost(s, c, b)) return false;
+    c.vehSpent = vehSpent(c) + replaceCost(s, c, b);
     s.cash -= replaceCost(s, c, b);
     b.boughtAt = now;
     b.endsAt = now + lifeHours(c.type, model(c.type, b.model), s) * HOUR;
@@ -158,6 +164,7 @@
   }
 
   E.register('fleet', {
+    putIn: c => vehSpent(c),                 // vehicles count as "Invested"
     create(typeId) {
       const f = D.fleet[typeId];
       return {

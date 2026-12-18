@@ -117,8 +117,11 @@
       const above = todoCard(p, s, t) + GoalsView.card(s, t, true);
       return `${above}
         <div class="card"${above ? ' style="margin-top:14px"' : ''}>
-          <div class="big-money green" data-live="h:income">${Fmt.money(E.totalIncomePerHr(s, t))}</div>
-          <div class="big-label">Total income per hour</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="grow"><div class="big-money green" data-live="h:income">${Fmt.money(E.totalIncomePerHr(s, t))}</div>
+              <div class="big-label">Total income per hour</div></div>
+            ${s.companies.length ? `<button class="btn small" data-act="boostall">${Icon('zap', 16)} Boost</button>` : ''}
+          </div>
           ${E.totalCostPerHr(s, t) ? `<div class="kv" style="padding-bottom:0"><span class="k">Wages</span><span class="v red" data-live="h:wages">−${Fmt.perHr(E.totalCostPerHr(s, t))}</span></div>` : ''}
           ${ManagerView.feesPerHr(s, t) ? `<div class="kv" style="padding-bottom:0"><span class="k">Managers</span><span class="v red" data-live="h:fees">−${Fmt.perHr(ManagerView.feesPerHr(s, t))}</span></div>` : ''}
         </div>
@@ -142,6 +145,7 @@
     actions: {
       goalswap: i => GoalsView.openSwap(i),
       slots: () => openSlots(),
+      boostall: () => View.openBoost(0),       // +10% / +25% for every company
       wornall: () => openReplaceAll(),
       alltodo(a, el, p) { p.allTodo = !p.allTodo; },
     },
@@ -341,7 +345,7 @@
     live(p, s, t) {
       const c = E.byUid(s, p.uid);
       if (!c) return {};
-      return Object.assign({ 'c:income': Fmt.perHr(E.incomePerHr(c, t, s)) },
+      return Object.assign({ 'c:income': Fmt.perHr(E.incomePerHr(c, t, s)), 'pb:e': Fmt.money(c.earned), 'pb:p': Fmt.pct(E.paidBack(c)) },
         CompanyScreens[E.type(c.type).mechanic].live(c, s, t, p));
     },
     // A tap is handed to the actions of this company's own mechanic,

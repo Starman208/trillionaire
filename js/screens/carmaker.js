@@ -93,7 +93,7 @@
         <div class="card tight">
           ${View.kv('Cars designed', Fmt.count(c.made))}
           ${View.kv('Spent on development', Fmt.money(c.devSpent))}
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'cm:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'cm:tax')}
         </div>
         ${View.closeButton(c)}`;
@@ -103,7 +103,7 @@
       // Tastes changed while you were looking: redraw the screen once.
       if (shownTastes && t >= shownTastes) { shownTastes = 0; setTimeout(() => UI.render()); }
       const out = {
-        'cm:earned': Fmt.money(c.earned), 'cm:tax': Fmt.money(c.taxDebt),
+        'cm:tax': Fmt.money(c.taxDebt),
         'cm:taste': left(CM().nextTastesAt(c, t) - t), 'cm:nl': s.cash < (CM().nextLinePrice(c) ?? Infinity),
       };
       c.lines.forEach((l, i) => {

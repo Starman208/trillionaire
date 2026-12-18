@@ -76,7 +76,7 @@
         <div class="card tight">
           ${View.kv('Promos run', Fmt.count(c.promos))}
           ${View.kv('Spent on promos', Fmt.money(c.promoSpent))}
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'rh:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'rh:tax')}
         </div>
         ${View.closeButton(c)}`;
@@ -85,7 +85,7 @@
     live(c, s, t) {
       // New clues arrived while you were looking: redraw the screen once.
       if (c.cities.length && shownBlock && t >= shownBlock) { shownBlock = 0; setTimeout(() => UI.render()); }
-      const out = { 'rh:earned': Fmt.money(c.earned), 'rh:tax': Fmt.money(c.taxDebt), 'rh:news': Fmt.time((RH().nextClueAt(c, t) - t) / 1000) };
+      const out = { 'rh:tax': Fmt.money(c.taxDebt), 'rh:news': Fmt.time((RH().nextClueAt(c, t) - t) / 1000) };
       if (c.launch) {
         out['rh:launch'] = Fmt.time((c.launch.until - t) / 1000);
         out['rh:lw'] = 1 - (c.launch.until - t) / (RH().city(c.launch.id).hours * HOUR);

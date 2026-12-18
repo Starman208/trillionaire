@@ -57,6 +57,8 @@
     return 1;
   }
 
+  let empShown = false;     // is a running Empire boost on screen?
+
   /* ---------- Profile home ---------- */
   UI.screen('profile', {
     title: 'Profile',
@@ -80,6 +82,9 @@
         + (s.rentEarned ? `<div class="item"><div class="badge-ic" style="--c:#2dd4bf">${Icon('building', 18)}</div><div class="grow name">Rent (real estate)</div><div class="right">${Fmt.money(s.rentEarned)}</div></div>` : '')
         + (s.dividends ? `<div class="item"><div class="badge-ic" style="--c:#f472b6">${Icon('bar-chart', 18)}</div><div class="grow name">Dividends (shares)</div><div class="right">${Fmt.money(s.dividends)}</div></div>` : '');
       const due = E.closestTaxDue(s);
+      // Empire boosts running: how much, and when the last one ends.
+      const empire = E.empireFor(s, t), empireEnd = Math.max(0, ...E.activeBoosts(s, -1, t).map(b => b.endsAt));
+      empShown = empire > 0;
 
       const badges = D.badges.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}">${Icon(b.icon, 24)}${b.name}</div>`).join('');
 
@@ -100,6 +105,13 @@
           <div class="grow"><div class="name">Taxes</div>
             <div class="sub">${due === Infinity ? 'Nothing owed' : `Next payment in <span data-live="p:due">${Fmt.time((due - t) / 1000)}</span>`}</div></div>
           <div class="right" data-live="p:debt">${Fmt.money(E.totalTaxDebt(s))}</div>${Icon('chevron-right', 18)}
+        </button>
+
+        <button class="card item" style="margin-bottom:10px" data-act="empire">
+          <div class="badge-ic" style="--c:var(--amber)">${Icon('zap')}</div>
+          <div class="grow"><div class="name">Empire boost</div>
+            <div class="sub">${empire ? `+${Math.round(empire * 100)}% · <span data-live="p:emp">${Fmt.time((empireEnd - t) / 1000)}</span> left` : 'Companies, rent and dividends'}</div></div>
+          ${Icon('chevron-right', 18)}
         </button>
 
         <div class="card item" style="margin-bottom:10px">
@@ -151,14 +163,18 @@
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);
+      // The Empire boost just ran out: redraw its card once.
+      if (empShown && !E.empireFor(s, t)) { empShown = false; setTimeout(() => UI.render()); }
       return {
         'p:nw': Fmt.money(E.netWorth(s, t)), 'p:debt': Fmt.money(E.totalTaxDebt(s)),
-        'p:due': Fmt.time((due - t) / 1000), 'p:earned': Fmt.money(s.totalEarned), 'p:age': fmtAge(t - s.createdAt),
+        'p:due': Fmt.time((due - t) / 1000),
+        'p:emp': Fmt.time((Math.max(0, ...E.activeBoosts(s, -1, t).map(b => b.endsAt)) - t) / 1000), 'p:earned': Fmt.money(s.totalEarned), 'p:age': fmtAge(t - s.createdAt),
         ...Chart.live(s, t),
       };
     },
     actions: {
       range: id => Chart.setRange(id),
+      empire: () => View.openBoost(-1),
       reset() {
         UI.confirm({
           icon: 'trash', color: 'var(--red)', title: 'Start over?',

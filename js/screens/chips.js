@@ -69,8 +69,7 @@
         ${View.section('Numbers')}
         <div class="card tight">
           ${View.kv('Times you switched chips', Fmt.count(c.switches))}
-          ${View.kv('Invested', Fmt.money(c.invested))}
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'ch:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'ch:tax')}
         </div>
         ${View.closeButton(c)}`;
@@ -80,7 +79,7 @@
       // Prices changed while you were looking: redraw once.
       if (shownPrices && t >= shownPrices) { shownPrices = 0; setTimeout(() => UI.render()); }
       const out = {
-        'ch:earned': Fmt.money(c.earned), 'ch:tax': Fmt.money(c.taxDebt), 'ch:next': left(C().nextPricesAt(c, t) - t),
+        'ch:tax': Fmt.money(c.taxDebt), 'ch:next': left(C().nextPricesAt(c, t) - t),
         'ch:nl': s.cash < (C().nextLinePrice(c) ?? Infinity), 'ch:nr': !C().canResearch(s, c), 'ch:res': left(c.research - t),
       };
       c.lines.forEach((l, i) => {

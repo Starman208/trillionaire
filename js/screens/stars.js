@@ -2,7 +2,7 @@
    screens/stars.js — STARS (the premium currency)
    ---------------------------------------------------------------------
    Opened from the Stars counter in the top bar (or Profile). Shows your
-   Stars, today's goals (drawn by screens/goals.js), boosts that are running, the all-business boost, and every
+   Stars, today's goals (drawn by screens/goals.js), skip time, boosts that are running, and every
    milestone ladder with how far along you are.
    ===================================================================== */
 
@@ -13,7 +13,16 @@
     title: 'Stars',
     render(p, s, t) {
       const running = (s.boosts || []).filter(b => b.endsAt > t);
-      const name = b => (b.uid ? (E.byUid(s, b.uid) || { name: 'Closed company' }).name : 'Every business');
+      const name = b => (b.uid === -1 ? 'Empire (rent and dividends too)'
+        : b.uid ? (E.byUid(s, b.uid) || { name: 'Closed company' }).name : 'Every business');
+      // Skip time: one button per size; greyed out when you can't afford it
+      // or it's more than what's left of today's allowance.
+      const left = E.skipLeft(s, t);
+      const skipBtn = x => {
+        const ok = s.stars >= x.stars && x.hours <= left;
+        return `<button class="btn stack ${ok ? 'primary' : ''}" data-act="skip" data-arg="${x.hours}" ${ok ? '' : 'disabled'}>
+          <span>+${x.hours}h</span><span class="sub">${View.starCost(x.stars)}</span></button>`;
+      };
       const ladders = ST.milestones.map(m => {
         const pr = E.milestoneProgress(s, m, t);
         const fmt = x => (m.money ? Fmt.money(x, true) : Fmt.count(x));
@@ -34,16 +43,22 @@
           <div class="big-money star" style="display:flex;gap:8px;justify-content:center;align-items:center">${Icon('star', 30)}<span data-live="st:n">${Fmt.count(s.stars)}</span></div>
           <div class="big-label">Stars · ${Fmt.count(s.starsEarned || 0)} earned, ${Fmt.count(s.starsSpent || 0)} spent</div>
         </div>
-        <p class="hint">Stars come from daily goals and milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, or boost every business here.</p>
+        <p class="hint">Stars come from daily goals and milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, on the Business tab to boost every business, on Profile for an Empire boost, or here to skip time.</p>
         ${s.dev ? '<p class="hint">Developer mode: milestones are off and daily goals pay nothing; you start with plenty of Stars.</p>' : ''}
 
         ${GoalsView.card(s, t)}
+
+        ${View.section('Skip time')}
+        <div class="card">
+          <div class="row3">${ST.skips.map(skipBtn).join('')}</div>
+          <p class="hint" style="margin-bottom:0">Jumps your whole game ahead, as if you'd been away: income, upgrades, managers and the tax clock all move.
+            ${s.dev ? 'No daily limit in developer mode.' : `${left} of ${ST.skipCapHours} hours left today.`}</p>
+        </div>
 
         ${View.section('Boosts running', running.length || '')}
         ${running.length ? `<div class="card tight">${running.map((b, i) => View.kv(`+${Math.round(b.pct * 100)}% · ${name(b)}`,
             `<span data-live="st:b${i}">${Fmt.time((b.endsAt - t) / 1000)}</span>`)).join('')}</div>`
           : '<p class="hint">None right now.</p>'}
-        <button class="btn primary" data-act="boostall">${Icon('zap', 18)} Boost every business</button>
 
         ${View.section('Milestones')}
         <div class="list">${ladders}</div>`;
@@ -55,7 +70,29 @@
     },
     actions: {
       goalswap: i => GoalsView.openSwap(i),
-      boostall() { View.openBoost(0); },
+      skip(h) {
+        const s = UI.state(), hours = Number(h), t = UI.now();
+        const go = () => {
+          const r = Main.skipStars(hours);
+          if (r) UI.toast('clock', `Skipped ${hours}h`, `Earned ${Fmt.money(r.earned)}`);
+          else UI.toast('alert', "Can't skip", 'Not enough Stars or hours left today', true);
+        };
+        // Don't skip into a tax freeze without saying so.
+        const late = E.skipFreezes(s, hours, t);
+        if (!late.length) return go();
+        UI.sheet({
+          render: () => `<div class="center"><div class="badge-ic lg" style="--c:var(--red)">${Icon('receipt', 28)}</div>
+              <h2>Tax would be overdue</h2>
+              <p>${late.length === 1 ? late[0].name + ' stops' : late.length + ' companies stop'} earning during this skip, because tax isn't paid. Pay first to keep the money coming.</p></div>
+            <button class="btn primary" data-act="pay">Pay taxes first</button>
+            <button class="btn warn" data-act="anyway">Skip anyway</button>
+            <button class="btn" data-act="close-sheet">Cancel</button>`,
+          actions: {
+            pay: () => UI.openIn('profile', 'taxes'),
+            anyway: go,
+          },
+        });
+      },
     },
   });
 })();

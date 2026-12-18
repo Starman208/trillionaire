@@ -40,7 +40,7 @@ const Goals = (() => {
 
   // Income per hour WITHOUT boosts: a boost running at midnight shouldn't
   // make the whole day's goal harder.
-  const steady = (s, t) => s.companies.reduce((a, c) => a + E.incomePerHr(c, t) * E.perkIncome(s, c), 0) + E.portfolioIncome(s, t);
+  const steady = (s, t) => s.companies.reduce((a, c) => a + E.incomePerHr(c, t) * E.perkIncome(s, c), 0) + E.portfolioBase(s, t);
 
   // Money you can count on: your cash plus a few hours of income.
   const budget = (s, t) => s.cash + steady(s, t) * G.budgetHours;

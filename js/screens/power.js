@@ -76,8 +76,7 @@
         </div>
         ${View.section('Numbers')}
         <div class="card tight">
-          ${View.kv('Invested', Fmt.money(c.invested))}
-          ${View.kv('Earned so far', Fmt.money(c.earned), 'pw:earned')}
+          ${View.money3(c)}
           ${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'pw:tax')}
         </div>
         ${View.closeButton(c)}`;
@@ -88,7 +87,7 @@
       if (shownHour && t >= shownHour) { shownHour = 0; setTimeout(() => UI.render()); }
       const out = {
         'pw:next': Fmt.time((P().nextHour(t) - t) / 1000), 'pw:grid': Fmt.time((c.gridUntil - t) / 1000), 'pw:ng': !!P().growBlocker(s, c),
-        'pw:earned': Fmt.money(c.earned), 'pw:tax': Fmt.money(c.taxDebt),
+        'pw:tax': Fmt.money(c.taxDebt),
       };
       for (const id in c.builds) out['pw:b:' + id] = Fmt.time((c.builds[id].until - t) / 1000);
       return out;
