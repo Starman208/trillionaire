@@ -110,6 +110,24 @@
   }
 
   let soonShown = 0;       // how many "tax due soon" companies are on screen
+  let eventShown = '';     // which world event banner is on screen
+
+  // World event banner: a heads-up before it starts, then the bonus while it runs.
+  function eventKey(s, t) {
+    const x = Events.running(s, t)[0] || Events.upcoming(s, t)[0];
+    return x ? x.id + (x.from <= t ? ':on' : ':soon') : '';
+  }
+  function eventBanner(s, t) {
+    const on = Events.running(s, t)[0], x = on || Events.upcoming(s, t)[0];
+    if (!x) return '';
+    const e = Events.byId(x.id);
+    return `<div class="card tight" style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <span class="${on ? 'green' : 'amber'}">${Icon(e.icon, 22)}</span>
+      <div class="grow"><b>${e.name}</b>
+        <div class="muted">${on ? `${e.about} · ends in <span data-live="ev:left">${Fmt.time((x.to - t) / 1000)}</span>`
+          : `${e.about} · starts ${Events.when(x.from, t)}`}</div></div>
+      <span class="pill ${on ? 'green' : 'amber'}">${on ? 'On now' : 'Soon'}</span></div>`;
+  }
 
   /* ---------- Home of the Business tab ---------- */
   UI.screen('business', {
@@ -120,7 +138,8 @@
         ? `<div class="list">${s.companies.map(c => View.companyRow(c, t)).join('')}</div>`
         : `<div class="card empty">${Icon('briefcase', 36)}<div>No companies yet.<br>Start with a shop: you have ${Fmt.money(s.cash)}.</div></div>`;
       soonShown = Todo.dueSoon(s, t).length;
-      const above = todoCard(p, s, t) + GoalsView.card(s, t, true);
+      eventShown = eventKey(s, t);
+      const above = eventBanner(s, t) + todoCard(p, s, t) + GoalsView.card(s, t, true);
       return `${above}
         <div class="card"${above ? ' style="margin-top:14px"' : ''}>
           <div style="display:flex;align-items:center;gap:10px">
@@ -144,7 +163,11 @@
       // A bill has just come within 12 hours: redraw the to-do list once.
       const soon = Todo.dueSoon(s, t);
       if (soon.length !== soonShown) { soonShown = soon.length; setTimeout(() => UI.render()); }
+      // A world event has been announced, started or ended: redraw once.
+      if (eventKey(s, t) !== eventShown) { eventShown = eventKey(s, t); setTimeout(() => UI.render()); }
+      const ev = Events.running(s, t)[0];
       const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'h:fees': '−' + Fmt.perHr(ManagerView.feesPerHr(s, t)), 'b:due': Fmt.time((Math.min(...soon.map(E.taxDueAt)) - t) / 1000) };
+      if (ev) out['ev:left'] = Fmt.time((ev.to - t) / 1000);
       GoalsView.live(s, t, out);
       return View.companyRowLive(s, t, out);
     },

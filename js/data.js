@@ -1348,6 +1348,27 @@ const GameData = {
   },
 
   /* ------------------------------------------------------------------
+     WORLD EVENTS (js/events.js)
+     About every 3 days one runs for 24 to 48 hours. Only bonuses.
+     bonus: business type id → extra income (0.5 = +50%); 'dividends'
+     = what your shares pay. Picked only from events that help
+     something you own.
+     ------------------------------------------------------------------ */
+  worldEvents: [
+    { id: 'oil',      name: 'Oil price spike',  icon: 'droplet',     bonus: { oil: 0.5 },                           about: 'Oil & Gas +50%' },
+    { id: 'travel',   name: 'Travel boom',      icon: 'plane',       bonus: { airline: 0.4, taxi: 0.3, ridehail: 0.3 }, about: 'Airline +40%, Taxi and Ride-hailing +30%' },
+    { id: 'housing',  name: 'Housing boom',     icon: 'crane',       bonus: { construction: 0.25 },                 about: 'Building sales +25%' },
+    { id: 'cars',     name: 'Car craze',        icon: 'car',         bonus: { dealership: 0.3, carmaker: 0.3 },     about: 'Dealership and Car maker +30%' },
+    { id: 'tech',     name: 'Tech rush',        icon: 'chip',        bonus: { it: 0.4, chips: 0.4 },                about: 'IT and Chip maker +40%' },
+    { id: 'heat',     name: 'Heatwave',         icon: 'sun',         bonus: { power: 0.4 },                         about: 'Power +40%' },
+    { id: 'gold',     name: 'Gold rush',        icon: 'pickaxe',     bonus: { mining: 0.5 },                        about: 'Mining +50%' },
+    { id: 'fashion',  name: 'Fashion week',     icon: 'shirt',       bonus: { clothing: 0.4 },                      about: 'Clothing +40%' },
+    { id: 'shopping', name: 'Shopping season',  icon: 'store',       bonus: { shop: 0.4 },                          about: 'Shops +40%' },
+    { id: 'harvest',  name: 'Harvest festival', icon: 'sprout',      bonus: { farm: 0.5 },                          about: 'Farm +50%' },
+    { id: 'dividend', name: 'Dividend season',  icon: 'trending-up', bonus: { dividends: 0.5 },                     about: 'Dividends +50%' },
+  ],
+
+  /* ------------------------------------------------------------------
      STARS — the premium currency. Earned from milestones (below), never
      bought. Spend them to finish a timer right away or to boost income.
      Boosts stack: two +50% boosts on a company = +100%.

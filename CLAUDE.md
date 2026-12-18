@@ -18,11 +18,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-25` (batch 10: Farm and Food giant) |
+| Live version | Cache `trillionaire-v2-26` (batch 11: World events) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | **Batch 11, World events** (details agreed in SPEC.md). Batches 12 to 15 stay on hold until Tushar has reviewed them |
+| Next | Nothing agreed. Batches 12 to 15 stay on hold until Tushar has reviewed them |
 
 Not yet confirmed or tested:
 - Swiping: the fix for the wiggle when a finger pauses (17 Dec) still has to be tried on the
@@ -36,6 +36,9 @@ Not yet confirmed or tested:
   on Tushar's real save.
 - Batch 10 (Farm, Food giant): tapped through in the browser at iPhone size with an invented
   save; typing a brand name not tried with the iPhone keyboard.
+
+- Batch 11 (World events): banner and history line checked in the browser at iPhone size with
+  an invented save; the heads-up wording and timing not seen over real days.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /
@@ -125,6 +128,9 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - Managers: `Economy.advance` calls `Managers.work` after every event; the manager's share is
   taken in `credit` and `netIncomePerHr` (`incomePerHr`, tax and `earned` use the full income).
   Manager work is muted in `Economy.did`.
+- World events (`js/events.js`, saved in `s.events`) count like boosts: `boostFor` adds them, so
+  `advance`, `earnLump` and `incomePerHr(c,t,s)` already include them. Dividend season goes
+  through `portMult`. Add a new event in data.js → `worldEvents` only.
 - Boosts (`s.boosts`) apply in `advance` and `earnLump`; `E.incomePerHr(c,t,s)` includes them
   when given `s`. `uid` 0 = every company, -1 = Empire boost (also rent and dividends).
 - Company screens show `View.money3(c)` (Invested / Earned / Paid back). Spending that should
@@ -159,7 +165,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8654) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8656) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

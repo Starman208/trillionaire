@@ -89,6 +89,17 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 11: World events (built 19 Dec 2026)
+- About every 3 days an event runs for 24 to 48 hours; bonuses only. 12-hour heads-up
+  ("Shopping season: Shops +40% · starts tomorrow at 9:00") as a banner at the top of the
+  Business tab, then "On now · ends in 30h". A line "Company history → World events" when it begins.
+- Only events that help something you own when it's announced (shares count for Dividend season).
+  Nothing fits = a quiet slot. The same event never runs twice in a row.
+- 11 events (data.js → `worldEvents`): Oil price spike, Travel boom, Housing boom (Construction),
+  Car craze, Tech rush, Heatwave, Gold rush, Fashion week, Shopping season, Harvest festival,
+  Dividend season. Numbers as agreed in SPEC.md. Counts like a boost in `advance`, `earnLump`,
+  `incomePerHr(c,t,s)` and the "+X% boost" pill on a company.
+
 ### Level skip (mergers)
 Waiting for building levels is the main friction in mergers, so players can pay instead.
 - Applies only to `level` requirements (shops and factories). Vehicles, construction
@@ -556,3 +567,16 @@ Dec 2026 change batch (Tushar), done:
     "trucks" for a shipping company on the Mergers screen. Perk `foodgiant.shops` is applied
     in `perkIncome` for `c.type === 'shop'`.
   - New icons in js/icons.js: sprout, leaf, wheat, circle (potato), heart, grapes, basket.
+
+### Batch 11: World events
+  - `js/events.js` plugs in with `Economy.registerEvents` (like story/goals). Hooks in economy.js:
+    `boostFor` adds `events.pct`; `portMult` adds Dividend season to the `shares` portfolio only;
+    `advance` calls `update` at each step and `nextEvent` (heads-up, start, end are stops).
+  - Time is cut into 72h slots on the absolute clock. Slot k: heads-up at `k*72h + 0..12h`,
+    start 12h later (12 to 24h into the slot), 24 to 48h long, so events never overlap. All dice
+    rolls: `Economy.mix(s.sharesSeed, k, n)`, so a long offline gap gives the same events as
+    checking every hour (tested).
+  - Saved: `s.events = { slot, list: [{id, from, to, logged}] }` (last 6 kept). `shiftTime`
+    moves them and resets `slot`, so skipped hours get their own events; slots that would overlap
+    an existing event are ignored. The chosen event depends on what you own at the heads-up.
+  - Tests load events.js after the pacing robot, so the robot's numbers don't move.

@@ -54,13 +54,20 @@ const Economy = (() => {
   // Rent + dividends per hour. An Empire boost raises them too; pass
   // raw = true for the amount without it (daily goals use that).
   const portfolioBase = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t), 0);
-  const portfolioIncome = (s, t) => portfolioBase(s, t) * (1 + empireFor(s, t));
+  // The Empire boost counts for rent and dividends; Dividend season only for shares.
+  const portMult = (p, s, t) => 1 + empireFor(s, t) + (events && p.id === 'shares' ? events.dividends(s, t) : 0);
+  const portfolioIncome = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t) * portMult(p, s, t), 0);
 
   // The net worth chart and company history (js/story.js) plug in here.
   // note() tells it that something worth remembering happened.
   let story = null;
   const registerStory = rules => { story = rules; };
   const note = (s, at, entry) => { if (story) story.log(s, at, entry); };
+
+  // World events (js/events.js) plug in here: bonuses that come and go by
+  // themselves. Counted like boosts (see boostFor).
+  let events = null;
+  const registerEvents = rules => { events = rules; };
 
   // Daily goals (js/goals.js) plug in here. did() calls out that the
   // player did something: what it was, how many, and when.
@@ -99,6 +106,7 @@ const Economy = (() => {
       stars: 0,             // premium currency (see data.js → stars)
       starsEarned: 0, starsSpent: 0,
       milestones: {},       // 'networth:2' → time that step was reached
+      events: { list: [], slot: null },   // world events (see events.js)
       boosts: [],           // [{ uid (0 = every company, -1 = Empire boost), pct, endsAt }]
       skips: { until: 0, hours: 0 },   // Stars time skips used today (until = next midnight)
       mergersDone: 0,       // how many mergers you have made
@@ -397,6 +405,7 @@ const Economy = (() => {
     manage(t);
 
     for (let guard = 0; guard < 2000000; guard++) {
+      if (events) events.update(s, t);   // pick new world events, log ones that began
       // 1. When is the next thing going to happen (before `now`)?
       let next = now;
       for (const c of s.companies) {
@@ -414,6 +423,8 @@ const Economy = (() => {
       }
       // A boost running out changes income too.
       for (const b of s.boosts || []) if (b.endsAt > t && b.endsAt < next) next = b.endsAt;
+      // World events starting or ending change income too.
+      if (events) { const e = events.nextEvent(s, t); if (e > t && e < next) next = e; }
       // Managers stop the clock when they have something to do.
       if (managers) next = Math.min(next, managers.nextEvent(s, t));
       // Running costs (IT wages): if they are bigger than what comes in,
@@ -450,7 +461,7 @@ const Economy = (() => {
       }
       // Rent and dividends for the same stretch. No tax bill.
       for (const p of portfolios) {
-        const amount = p.incomePerHr(s, t) * (1 + empireFor(s, t)) * hours;   // Empire boost counts
+        const amount = p.incomePerHr(s, t) * portMult(p, s, t) * hours;   // Empire boost counts
         if (amount <= 0) continue;
         s.cash += amount;
         p.earned(s, amount);
@@ -489,6 +500,7 @@ const Economy = (() => {
       if (t >= now) break;
     }
     s.lastTick = t;
+    if (events) events.update(s, now);   // so a heads-up shows right away
     if (s.boosts) s.boosts = s.boosts.filter(b => b.endsAt > now);   // forget used-up boosts
     return report;
   }
@@ -518,6 +530,7 @@ const Economy = (() => {
       if (managers) managers.shift(c, back);
     }
     for (const b of s.boosts || []) b.endsAt = back(b.endsAt);
+    if (events) events.shift(s, back);
     for (const x of s.items || []) x.at = back(x.at);
     for (const id in s.perks || {}) s.perks[id] = back(s.perks[id]);
     for (const p of portfolios) p.shift(s, back);
@@ -533,7 +546,7 @@ const Economy = (() => {
   // uid 0 = every company, -1 = Empire boost (companies + rent + dividends).
   const boostFor = (s, c, t) => (s.boosts || [])
     .filter(b => b.endsAt > t && (b.uid <= 0 || b.uid === c.uid))
-    .reduce((a, b) => a + b.pct, 0);
+    .reduce((a, b) => a + b.pct, 0) + (events ? events.pct(s, c, t) : 0);   // world events too
   // The Empire boost on its own: what rent and dividends get.
   const empireFor = (s, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === -1).reduce((a, b) => a + b.pct, 0);
   const activeBoosts = (s, uid, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === uid);
@@ -694,7 +707,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, note, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, note, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

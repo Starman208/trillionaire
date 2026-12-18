@@ -15,6 +15,7 @@
      prop   { id, price }           unprop  { id, got }      (sold)
      item   { cat, id, price }      unitem  { cat, id, got } (sold)
      share  { id, price }           unshare { id, gain }  (all sold)
+     event  { id }                  a world event began (events.js)
 
    This file only remembers things; it never changes your money. The
    rest of the rules tell it what happened through Economy.note(). The

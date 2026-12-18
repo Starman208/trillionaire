@@ -1554,4 +1554,38 @@ function robot(hoursToRun) {
 }
 robot(72);
 
+/* ---- Batch 11: world events (loaded after the robot, so pacing is untouched) ---- */
+if (typeof require === 'undefined') load('js/events.js'); else global.Events = require('../js/events.js');
+{
+  const t0 = Date.UTC(2026, 11, 1), mk = () => { const s = E.newGame(t0); s.sharesSeed = 12345; return s; };
+  const ownAll = s => { s.cash = 1e15; for (const ty of ['oil', 'shop', 'airline']) E.startCompany(s, ty, undefined, t0); s.shares = { quill: { n: 1, paid: 0, gain: 0, at: t0 } }; };
+  const run = (s, days) => { const out = []; for (let h = 0; h <= days * 24; h++) { E.advance(s, t0 + h * H); } return s; };
+  // 1. nothing owned: no events
+  { const s = mk(); s.companies = []; E.advance(s, t0 + 20 * 24 * H); check('no business, no events', s.events.list.length === 0); }
+  // 2. only events that help what you own, no overlaps, 24-48h long, 3 days apart
+  { const s = mk(); ownAll(s); s.cash = 1e15; E.advance(s, t0 + 60 * 24 * H);
+    const l = s.events.list, ids = ['oil', 'travel', 'shopping', 'dividend'];
+    check('events happen (about every 3 days)', l.length >= 4);
+    check('only helpful events', l.every(x => ids.includes(x.id)));
+    check('24-48h long, no overlap', l.every((x, i) => (x.to - x.from) / H >= 24 && (x.to - x.from) / H <= 48 && (!i || l[i - 1].to <= x.from)));
+  }
+  // 3. same events whether checked every hour or after one long gap
+  { const a = mk(), b = mk(); ownAll(a); ownAll(b);
+    run(a, 20); E.advance(b, t0 + 20 * 24 * H);
+    check('same events after a long gap', JSON.stringify(a.events.list) === JSON.stringify(b.events.list));
+    check('same income after a long gap', Math.abs(a.cash - b.cash) / a.cash < 1e-9); }
+  // 4. the bonus counts: a company earns more while its event runs
+  { const s = mk(); ownAll(s); E.advance(s, t0 + 30 * 24 * H);
+    const x = s.events.list.find(y => y.id === 'oil' || y.id === 'shopping' || y.id === 'travel');
+    const mid = x.from + 1 * H, c = s.companies.find(y => Events.byId(x.id).bonus[y.type]);
+    check('event raises income only while it runs', Events.pct(s, c, mid) > 0 && Events.pct(s, c, x.to + H) === 0 && Events.pct(s, c, x.from - H) === 0);
+    check('event bonus is in boostFor', Math.abs(E.boostFor(s, c, mid) - Events.pct(s, c, mid)) < 1e-12); }
+  // 5. history gets one line per event that began
+  { const s = mk(); ownAll(s); E.advance(s, t0 + 30 * 24 * H);
+    const began = s.events.list.filter(x => x.from <= s.lastTick).length;
+    check('history logs events', s.story.log.filter(x => x.k === 'event').length >= Math.min(began, 6) - 0); }
+  // 6. fast-forward moves events too
+  { const s = mk(); ownAll(s); E.advance(s, t0 + 10 * 24 * H); const f = s.events.list[0].from; E.shiftTime(s, 5 * H); check('shiftTime moves events', s.events.list[0].from === f - 5 * H); }
+}
+
 say(fails ? `\n${fails} FAILED (${passes} passed)` : `\nAll checks passed (${passes})`);

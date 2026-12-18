@@ -222,6 +222,7 @@ const Chart = (() => {
     { id: 'all',    name: 'All' },
     { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best', 'crop', 'brand'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
+    { id: 'world', name: 'World events',   kinds: ['event'] },
     { id: 'things', name: 'Investments & items', kinds: ['prop', 'unprop', 'share', 'unshare', 'item', 'unitem'] },
   ];
   // $1 million, $100 billion… (goals are round numbers)
@@ -239,6 +240,7 @@ const Chart = (() => {
     car:   x => ({ icon: 'car', color: E.type('carmaker').accent, title: `First car designed: ${x.name}`, sub: buyers(x.group) }),
     crop:  x => { const k = E.mechanics.farm.crop(x.crop); return { icon: k.icon, color: E.type('farm').accent, title: `First ${k.name.toLowerCase()} harvested`, sub: x.name }; },
     brand: x => ({ icon: 'basket', color: E.type('foodgiant').accent, title: `New food brand: ${x.name}`, sub: E.mechanics.foodgiant.cat(x.cat).name }),
+    event: x => { const e = Events.byId(x.id); return { icon: e.icon, color: 'var(--amber)', title: e.name, sub: e.about }; },
     best:  x => ({ icon: 'trophy', color: 'var(--amber)', title: `Best-selling car: ${x.name}`, sub: buyers(x.group), right: Fmt.money(x.sales, true) }),
     worth: x => {
       const b = D.badges.find(y => Story.WORTH_BADGES[y.id] === x.goal);
