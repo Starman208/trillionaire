@@ -144,6 +144,11 @@ const Goals = (() => {
     const x = D.chips.steps[c.node + (c.research ? 2 : 1)];     // one is running? Then the one after it
     return x && c.research <= t + left * HOUR / 2 && x.cost <= budget(s, t);
   });
+  // A farm you run yourself, and time for a crop to grow: up to 6 fields.
+  const harvests = (s, t, left) => (left < 3 ? 0 : Math.min(6, Math.max(0, ...byHand(s, 'farm').map(c => c.fields.length))));
+  // Room for another food brand, and money for the cheapest one.
+  const brandable = (s, t) => ofKind(s, 'foodgiant').some(c => c.brands.length < D.foodgiant.maxBrands &&
+    Math.min(...D.foodgiant.cats.flatMap(k => D.foodgiant.qualities.map(q => M.foodgiant.brandCost({ cat: k.id, quality: q.id })))) <= budget(s, t));
   const trainable = (s, t, left) => ofKind(s, 'ailab').some(c => !investing(c) &&
     c.model + (c.run ? 1 : 0) < D.ailab.models && (!c.run || M.ailab.endsAt(c) <= t + left * HOUR / 2) && M.ailab.fee(c) <= budget(s, t));
 
@@ -164,6 +169,7 @@ const Goals = (() => {
     projects: { size: 'medium', on: 'sale:it', need: projects },
     mine:     { size: 'medium', on: 'mine',    need: (s, t, left) => (minable(s, t, left) ? 1 : 0) },
     plant:    { size: 'medium', on: 'plant',   need: (s, t) => (plantable(s, t) ? 1 : 0) },
+    harvest:  { size: 'medium', on: 'harvest', need: harvests },
     earn2:    { size: 'medium', on: 'earn',    need: earn(G.earnHours.medium), spare: true },
     earn3:    { size: 'big',    on: 'earn',    need: earn(G.earnHours.big) },
     improve:  { size: 'big',    on: 'improve', need: (s, t, left) => (improvable(s, t, left) ? 1 : 0) },
@@ -171,6 +177,7 @@ const Goals = (() => {
     design:   { size: 'big',    on: 'design',  need: (s, t, left) => (designable(s, t, left) ? 1 : 0) },
     research: { size: 'big',    on: 'research', need: (s, t, left) => (researchable(s, t, left) ? 1 : 0) },
     train:    { size: 'big',    on: 'train',   need: (s, t, left) => (trainable(s, t, left) ? 1 : 0) },
+    brand:    { size: 'big',    on: 'brand',   need: (s, t) => (brandable(s, t) ? 1 : 0) },
   };
 
   /* ---------- Choosing the day's goals ---------- */

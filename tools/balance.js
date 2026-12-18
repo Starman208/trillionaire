@@ -1,7 +1,7 @@
 /* tools/balance.js — prints each business's price, income and payback time
    (how many hours of income it takes to earn back what you put in).
    Run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/balance.js */
-['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/shares.js','js/managers.js'].forEach(f=>load(f));
+['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/biz/farm.js','js/biz/foodgiant.js','js/shares.js','js/managers.js'].forEach(f=>load(f));
 const E=Economy,D=E.D,M=E.mechanics; const f=x=>x>=1e12?(x/1e12).toFixed(2)+'T':x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K';
 // leveled
 for (const ty of ['shop','factory']) for (const v of D.leveled[ty].variants){let inv=v.price,hrs=0;for(let l=1;l<v.maxLevel;l++){inv+=M.leveled.upgradeCost(v,l);hrs+=M.leveled.upgradeSeconds(v,l)/3600;} print(ty,v.id,'price',f(v.price),'inc1',f(v.income1),'payback',(v.price/v.income1).toFixed(1)+'h','| maxed: invest',f(inv),'income',f(v.incomeMax),'timers',hrs.toFixed(1)+'h','ROI',(inv/v.incomeMax).toFixed(1)+'h');}
@@ -110,3 +110,25 @@ for(const id of ['corolla',D.fleet.taxi.models[4].id]){const out=[];for(const wh
  for(let h=1;h<=240;h++){E.advance(s,h*E.HOUR);const hour=(h+8)%24;if(who!=='manager'&&hour>=8&&hour%3===2){E.payTax(s,c.uid,h*E.HOUR);F.replaceAll(s,c,h*E.HOUR);F.buy(s,c,id,F.maxBuyable(s,c,id),h*E.HOUR);if(!F.free(c))[2,1,0].some(i=>F.expand(s,c,i,h*E.HOUR));}
   if([24,72,120,240].includes(h))marks.push('day '+h/24+' '+c.capacity+' places '+f(E.incomePerHr(c,h*E.HOUR))+'/h cash '+f(s.cash));}
  print('growing taxi',id,who,'|',marks.join(' | '),'| groups of cars',c.batches.length);}}
+// farm: a player who plants one crop everywhere at each check-in, sells when the price is at least usual (or the silo
+// can't take the next harvest), and buys fields, then upgrades, with the farm's own money. Profit is after seeds.
+for (const [who,gap,crop] of [['every 2h, lettuce',2,'lettuce'],['every 4h, potatoes',4,'potatoes'],['every 8h, wheat',8,'wheat'],['every 12h, strawberries',12,'strawberries'],['once a day, grapes',24,'grapes']]) {
+  const FA=M.farm,s=E.newGame(0);s.cash=500e3;const c=E.startCompany(s,'farm',null,0);c.seed=7;let t=0,marks=[],at=0;
+  for(let h=gap;h<=30*24;h+=gap){E.advance(s,t=h*E.HOUR);E.payTax(s,c.uid,t);FA.harvestAll(s,c,t);
+   for(const id of Object.keys(c.silo))if(FA.priceMult(c,id,t)>=1||FA.room(c)<FA.yieldOf(c)*c.fields.length)FA.sell(s,c,id,t);FA.harvestAll(s,c,t);
+   FA.plantAll(s,c,crop,t);while(s.cash>FA.crop(crop).seed*20&&(FA.buyField(s,c)||FA.buyTractors(s,c)||FA.buyIrrigation(s,c)||FA.buySilo(s,c)))FA.plantAll(s,c,crop,t);
+   if(h===24)marks.push('day 1 profit '+f((c.sales-c.seedSpent)/24)+'/h');if(h===48)at=c.sales-c.seedSpent;}
+  print('farm',who,'|',marks.join(' | '),'| end:',c.fields.length,'fields',c.tractors?'tractors':'',c.irrigation?'irrigation':'','silo',FA.siloCap(c)+'t','| days 2-30 profit',f((c.sales-c.seedSpent-at)/(28*24))+'/h','| paid back',(c.earned/E.invested(c)).toFixed(1)+'x');
+}
+// food giant: a player who reinvests only its own income: every check-in puts the best brands at eye level, launches a
+// brand when there's room (cheapest useful mix of tags), and gets listed in the next region when it can pay
+for (const [who,gap,sort] of [['every 8h, sorts shelves',8,true],['every 8h, never sorts',8,false],['once a day, sorts',24,true]]) {
+  const G=M.foodgiant,K=D.foodgiant,s=E.newGame(0);s.cash=60e6+20e6;s.slotsBought=1;const c=E.startCompany(s,'foodgiant',null,0);c.seed=5;let t=0,marks=[];
+  const plan=[['baby','finest','high'],['snacks','basic','low'],['cereal','good','fair'],['drinks','good','fair'],['frozen','good','low'],['baby','good','fair']];
+  const fill=()=>{for(const x of c.regions){const free=c.brands.filter(b=>!x.spots.includes(b.id));x.spots.forEach((id,i)=>{if(!id&&free.length)G.place(c,x.id,i,free.shift().id);});if(sort)G.arrange(c,x.id,t);}};
+  for(let h=0;h<=30*24;h+=gap){E.advance(s,t=h*E.HOUR);E.payTax(s,c.uid,t);
+   const p=plan[c.brands.length];if(p&&c.brands.length<3*c.regions.length)G.launchBrand(s,c,{cat:p[0],quality:p[1],price:p[2]},t);
+   const r=G.nextRegion(c);if(r)G.enter(s,c,r.id,t);fill();
+   if([72,168,336,720].includes(h))marks.push('day '+h/24+': '+c.regions.length+' regions '+c.brands.length+' brands '+f(E.incomePerHr(c,t))+'/h');}
+  print('food giant',who,'|',marks.join(' | '),'| invested',f(E.invested(c)),'earned',f(c.earned));
+}

@@ -149,7 +149,8 @@ const Economy = (() => {
     return true;
   };
   // Perks that raise a company's income, as one multiplier.
-  const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1);
+  const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1)
+    * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1);
   const taxPerk = s => perk(s, 'holding').tax || 1;
   // A save from before perks existed: every merged business that ever
   // earned money gets its perk, even if it was closed since.

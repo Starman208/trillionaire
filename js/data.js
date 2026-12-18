@@ -74,6 +74,7 @@ const GameData = {
     { id: 'taxi',         name: 'Taxi company',     icon: 'taxi',      accent: '#e3b341', mechanic: 'fleet',   from: 20_000 },
     { id: 'shipping',     name: 'Shipping company', icon: 'truck',     accent: '#e38a4f', mechanic: 'fleet',   from: 60_000 },
     { id: 'factory',      name: 'Factory',          icon: 'factory',   accent: '#5b8def', mechanic: 'leveled', from: 199_999 },
+    { id: 'farm',         name: 'Farm',             icon: 'sprout',    accent: '#7bb04a', mechanic: 'farm',    from: 350_000 },
     { id: 'construction', name: 'Construction',     icon: 'crane',     accent: '#c9a24a', mechanic: 'construction', from: 600_000 },
     { id: 'dealership',   name: 'Car dealership',   icon: 'key',       accent: '#4fb5a5', mechanic: 'dealership', from: 1_500_000 },
     { id: 'it',           name: 'IT company',       icon: 'laptop',    accent: '#9b7bea', mechanic: 'it',      from: 5e6 },
@@ -86,6 +87,7 @@ const GameData = {
     // Merged companies: never on the "Start a business" grid, only made
     // on the Mergers screen (merger: true). `from` = the opening fee.
     { id: 'clothing',     name: 'Clothing brand',   icon: 'shirt',     accent: '#d4729b', mechanic: 'clothing',  from: 25e6, merger: true },
+    { id: 'foodgiant',    name: 'Food giant',       icon: 'basket',   accent: '#d98a3a', mechanic: 'foodgiant', from: 60e6, merger: true },
     { id: 'ridehail',     name: 'Ride-hailing app', icon: 'phone',    accent: '#e0a03c', mechanic: 'ridehail',  from: 150e6, merger: true },
     { id: 'carmaker',     name: 'Car maker',        icon: 'car',      accent: '#d06a5a', mechanic: 'carmaker',  from: 600e6, merger: true },
     { id: 'space',        name: 'Space agency',     icon: 'rocket',    accent: '#7b8cf0', mechanic: 'programme', from: 2e9, merger: true },
@@ -432,13 +434,14 @@ const GameData = {
        level   a company of `type`/`variant` at `level` or higher
                (the only kind you can pay to skip, see mergerSkip)
        trucks  a shipping company with `long` + `city` trucks running
-       cars    a taxi company with `count` cars running (if several have
+       cars    a taxi (or shipping) company with `count` vehicles running (if several have
                enough, the one with the fewest cars is used)
        sold    a car dealership that has sold `count` cars
        earned  a company of `type` that has earned `amount` in total
        vault   a bank with `amount` in its vault
        grid    a power company with a grid of `amount` MW
        node    a chip maker whose research reached step `step`
+       fields  a farm with `count` fields
        shares  your shares are worth `amount` (you keep them)
      ------------------------------------------------------------------ */
   // Level skip: instead of waiting for a building's levels you can pay
@@ -451,6 +454,13 @@ const GameData = {
         { kind: 'level', type: 'shop', variant: 'large', level: 10, label: 'Large chain shop at level 10' },
         { kind: 'level', type: 'factory', variant: 'small', level: 20, label: 'Small factory at stage 20' },
         { kind: 'trucks', type: 'shipping', long: 2, city: 8, label: 'Shipping company: 2 long-distance + 8 city trucks' },
+      ] },
+    { id: 'foodgiant', type: 'foodgiant', fee: 60e6,
+      effect: 'Earns $8M/hr from the start. Create your own food brands and win shelf space in 6 regions: about $140M/hr with every shelf full. What shoppers want changes every 8 hours; put the brand that fits at eye level.',
+      needs: [
+        { kind: 'fields', type: 'farm', count: 6, label: 'Farm with 6 fields' },
+        { kind: 'level', type: 'shop', variant: 'large', level: 10, label: 'Large chain shop at level 10' },
+        { kind: 'cars', type: 'shipping', count: 20, label: 'Shipping company with 20 trucks running' },
       ] },
     { id: 'ridehail', type: 'ridehail', fee: 150e6,
       effect: 'Earns $20M/hr from the start. Launch it in 12 cities and run promos to take the market from a rival: about $500M/hr with half of every city, $800M/hr at the top. Your share slips if you ignore a city for long.',
@@ -504,11 +514,109 @@ const GameData = {
      ------------------------------------------------------------------ */
   perks: {
     clothing: { upgradeTime: 0.75,  text: 'Shop and factory upgrades are 25% faster' },
+    foodgiant: { shops: 1.1,        text: 'All shops earn 10% more' },
     ridehail: { vehicleLife: 1.25,  text: 'New taxis and trucks last 25% longer' },
     carmaker: { vehiclePrice: 0.9,  text: 'Taxis and trucks cost 10% less' },
     space:    { flights: 1.1,       text: 'Airline flights earn 10% more' },
     ailab:    { everything: 1.03,   text: 'Every company earns 3% more' },
     holding:  { tax: 0.9,           text: 'All tax bills are 10% smaller' },
+  },
+
+  /* ------------------------------------------------------------------
+     FARM ($350K). Plant crops in fields; ripe crops wait (they never
+     rot). Harvests go to the silo; sell them when the price is good.
+       crops     hours to grow, seed money per field, price per tonne.
+                 Longer crops earn more per field-hour (after seeds):
+                 lettuce ~$14K, potatoes $16K, wheat $18K,
+                 strawberries $20K, grapes $22K per field per hour.
+       yield     tonnes a field gives (tractors: ×1.25)
+       swing     prices move up to ±40% around their usual price,
+                 a new price every priceHours
+       fieldPrices  fields 5…12
+       silo      tonnes the silo holds at each level; siloPrices = the
+                 price of level 2, 3, 4
+       irrigation  crops planted afterwards grow 20% faster
+     ------------------------------------------------------------------ */
+  farm: {
+    price: 350_000,
+    startFields: 4,
+    fieldPrices: [100e3, 120e3, 150e3, 180e3, 220e3, 260e3, 310e3, 370e3],
+    yield: 10,
+    swing: 0.4, priceHours: 4,
+    silo: [60, 120, 240, 480], siloPrices: [150e3, 400e3, 1e6],
+    irrigation: { price: 400e3, speed: 1.2 },
+    tractors: { price: 600e3, harvest: 1.25 },
+    crops: [
+      { id: 'lettuce',      name: 'Lettuce',      icon: 'leaf',    hours: 2,  seed: 7_000,   perTonne: 3_600 },
+      { id: 'potatoes',     name: 'Potatoes',     icon: 'circle',  hours: 4,  seed: 16_000,  perTonne: 8_000 },
+      { id: 'wheat',        name: 'Wheat',        icon: 'wheat',   hours: 8,  seed: 36_000,  perTonne: 18_000 },
+      { id: 'strawberries', name: 'Strawberries', icon: 'heart',   hours: 12, seed: 60_000,  perTonne: 30_000 },
+      { id: 'grapes',       name: 'Grapes',       icon: 'grapes',  hours: 24, seed: 130_000, perTonne: 67_000 },
+    ],
+    lumpTaxRate: 0.04,
+  },
+
+  /* ------------------------------------------------------------------
+     FOOD GIANT (merger, $60M). Create food brands and put them on
+     supermarket shelves in up to 6 regions.
+       base      income from the start, without any brands
+       unit      what a brand of power 1 earns per hour on a middle
+                 shelf in the home region
+       spots     each region's aisle: eye level, middle, bottom
+       match     a brand that has what the region's shoppers want earns
+                 this many times more; wants change every wantHours
+       regions   mult = how big its shoppers' market is; fee and hours
+                 to get listed there (home: you start in it)
+       Brand power = category × quality × price. Its tags: the
+       category's own tag, + budget for a low price, + premium for
+       finest quality at a high price.
+       brandCost   launch price for power-1 "good" quality; × category
+                   power × quality cost
+     ------------------------------------------------------------------ */
+  foodgiant: {
+    base: 8e6,
+    unit: 1e6,
+    spots: [
+      { id: 'eye',    name: 'Eye level', mult: 2 },
+      { id: 'middle', name: 'Middle',    mult: 1 },
+      { id: 'bottom', name: 'Bottom',    mult: 0.6 },
+    ],
+    match: 1.5,
+    wantHours: 8,
+    maxBrands: 8,
+    nameMax: 20,
+    brandCost: 6e6,
+    tags: [
+      { id: 'healthy', name: 'Healthy', icon: 'leaf' },
+      { id: 'budget',  name: 'Budget',  icon: 'tag' },
+      { id: 'treats',  name: 'Treats',  icon: 'heart' },
+      { id: 'premium', name: 'Premium', icon: 'crown' },
+    ],
+    cats: [
+      { id: 'snacks', name: 'Snacks',       power: 1.0,  tag: 'treats',  names: ['Crunchy Bits', 'Snack Attack', 'Golden Crisps'] },
+      { id: 'drinks', name: 'Drinks',       power: 1.1,  tag: 'treats',  names: ['Fizz Up', 'Sunny Squeeze', 'Cool Splash'] },
+      { id: 'frozen', name: 'Frozen meals', power: 1.0,  tag: 'budget',  names: ['Quick Plate', 'Freezer Feast', 'Dinner Done'] },
+      { id: 'cereal', name: 'Cereal',       power: 0.95, tag: 'healthy', names: ['Morning Oats', 'Bran Bright', 'Sunrise Flakes'] },
+      { id: 'baby',   name: 'Baby food',    power: 1.2,  tag: 'healthy', names: ['Little Spoon', 'Tiny Tummy', 'First Bites'] },
+    ],
+    qualities: [
+      { id: 'basic',  name: 'Basic',  power: 0.8,  cost: 0.6 },
+      { id: 'good',   name: 'Good',   power: 1,    cost: 1 },
+      { id: 'finest', name: 'Finest', power: 1.25, cost: 1.8 },
+    ],
+    prices: [
+      { id: 'low',  name: 'Low',  power: 0.9 },
+      { id: 'fair', name: 'Fair', power: 1 },
+      { id: 'high', name: 'High', power: 1.1 },
+    ],
+    regions: [
+      { id: 'home',    name: 'Home town',    mult: 1,   fee: 0,      hours: 0 },
+      { id: 'north',   name: 'The North',    mult: 1.5, fee: 30e6,   hours: 4 },
+      { id: 'south',   name: 'The South',    mult: 2.5, fee: 90e6,   hours: 6 },
+      { id: 'coast',   name: 'The Coast',    mult: 4,   fee: 250e6,  hours: 8 },
+      { id: 'capital', name: 'Capital city', mult: 6,   fee: 600e6,  hours: 10 },
+      { id: 'abroad',  name: 'Abroad',       mult: 9,   fee: 1.5e9,  hours: 12 },
+    ],
   },
 
   /* ------------------------------------------------------------------

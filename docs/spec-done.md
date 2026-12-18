@@ -167,6 +167,51 @@ Long-term:
 - Company history: a timeline of the empire (first shop, each merger, first billion).
 - Net worth chart over days and weeks.
 
+### Batch 10 details: Farm and Food giant (built 18 Dec 2026, agreed with Tushar)
+**Farm** ($350K; mechanic `farm`, between Factory and Construction).
+- Starts with 4 fields; buy more up to 12 ($100K for field 5, rising to $370K for field 12).
+- Crops: Lettuce 2h, Potatoes 4h, Wheat 8h, Strawberries 12h, Grapes 24h. Longer crops pay
+  more per field-hour (after seeds about $14K, $16K, $18K, $20K, $22K). Planting costs seeds.
+- Ripe crops wait in the field forever (never rot).
+- Harvest (10 t a field) goes to a silo: 60 t, then 120 / 240 / 480 t ($150K, $400K, $1M).
+  Each crop's price moves ±40% around its usual price, a new price every 4h (`Economy.mix`).
+  Sell now or store. Silo full: harvesting waits until you sell.
+- Upgrades: Irrigation $400K (crops planted afterwards grow 20% faster), Tractors $600K
+  (+25% harvest).
+- Manager: harvests, replants the same crop, sells a crop when its price is above usual.
+- Daily goal "Harvest N fields" (up to 6). To-do: fields ripe or empty, silo full. History:
+  the first harvest of each crop on each farm.
+
+**Food giant** (merger, $60M fee; mechanic `foodgiant`).
+- Made from: Farm with 6 fields + Large chain shop at level 10 + Shipping company with
+  20 trucks running. Earns $8M/hr from the start (the three earn under $2M/hr).
+- Food brands (up to 8): category (snacks, drinks, frozen meals, cereal, baby food), a name
+  (text box), quality (basic / good / finest) and price (low / fair / high). Power =
+  category × quality × price (0.68…1.65). Tags: the category's own (snacks and drinks treats,
+  frozen meals budget, cereal and baby food healthy), + budget for a low price, + premium for
+  finest at a high price. Launch $6M × category power × quality cost (0.6 / 1 / 1.8).
+- 6 generic regions: Home town (free, you start there), The North $30M/4h, The South
+  $90M/6h, The Coast $250M/8h, Capital city $600M/10h, Abroad $1.5B/12h; markets ×1 … ×9.
+  Each aisle: eye level ×2, middle ×1, bottom ×0.6. A brand earns $1M/hr × power × market ×
+  spot. A brand can be in every region, once per region (placing it again swaps).
+- Every 8h each region's shoppers want one tag (repeatable). A brand with it earns ×1.5. No
+  penalty for not moving.
+- Perk: all shops earn 10% more.
+- Manager: puts the best brands at eye level everywhere; "expand" gets listed in the next
+  region. Daily goal "Launch a food brand". To-do: empty spots or brands in the wrong spots.
+  History: each brand launched.
+- Balance (tools/balance.js, reinvesting its own income): about $150M/hr with every region
+  after a week; never sorting the shelves gives about 10% less.
+
+As built, choices the details didn't cover:
+- Farm upgrades are bought at once (no timer); growing fields are the timers for Stars.
+- The farm's money arrives when you sell (like Construction): no income per hour, sales are
+  taxed 4% like a sale.
+- Field and silo prices were lowered from the first guesses so expanding pays back in about
+  half a day: a fully grown farm makes $250K–$370K/hr.
+- Brand launches and region listings are instant / timed as above, and both count as Invested.
+  Brands can't be deleted.
+
 ### Batch 9 details: Stars & polish (built 18 Dec 2026, agreed with Tushar)
 1. **Skip time** (a card on the Stars screen). Jumps the whole game ahead with
    `Economy.shiftTime` + `advance` (like dev fast-forward): income, every timer, managers.
@@ -490,3 +535,24 @@ Dec 2026 change batch (Tushar), done:
     `c.vehSpent`, started from the current vehicles' list price for older saves; clothing:
     `c.spent`). `E.paidBack(c)` = earned ÷ invested. Display only: `value()` unchanged.
     `View.money3(c)` draws the three lines; the company screen's `live()` updates `pb:e`/`pb:p`.
+- Batch 10 (Farm, Food giant):
+  - Farm (`biz/farm.js`): `fields[{crop, at, ripeAt, told, last}]`, `silo {crop: tonnes}`,
+    `siloLevel`, `irrigation`, `tractors`. Growing time is fixed at planting (irrigation only
+    speeds up later crops). Prices: `priceMult(c, id, t)` from `E.mix(seed, crop, block)`, a
+    block = 4h counted from `c.createdAt` (so fast-forward brings new prices). `nextEvent`
+    stops at each ripening, and at each price change while the silo holds something (so a
+    manager can sell). `applyEvents` says "ripe" once per field (`told`), which also redraws
+    the screen. The screen redraws once by itself when prices change or a field ripens.
+  - Farm manager (managers.js): harvest, sell above usual, repeat while that makes room,
+    then replant `last`. The repeat matters: without it, a long absence and hourly check-ins
+    gave different results (test "60 hours away = checking in every hour").
+  - Food giant (`biz/foodgiant.js`): `brands[{id,name,cat,quality,price}]`,
+    `regions[{id, spots:[brandId×3]}]`, `entering {id, until}`. `want(c, region, t)` from
+    `E.mix`, an 8h block from `c.createdAt`; `nextEvent` stops at each block (income
+    changes). `bestSpots` = top 3 brands by power × match; `canImprove` = best order earns 5%
+    more (or fills an empty spot). The "shoppers want something new" event has a `key` so a
+    long absence shows it once.
+  - New merger requirement kind `fields` (mergers.js `measure`); the `cars` kind now says
+    "trucks" for a shipping company on the Mergers screen. Perk `foodgiant.shops` is applied
+    in `perkIncome` for `c.type === 'shop'`.
+  - New icons in js/icons.js: sprout, leaf, wheat, circle (potato), heart, grapes, basket.

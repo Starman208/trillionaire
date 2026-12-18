@@ -12,7 +12,7 @@
 if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
-   'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js', 'js/biz/ailab.js',
+   'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js', 'js/biz/ailab.js', 'js/biz/farm.js', 'js/biz/foodgiant.js',
    'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
@@ -21,6 +21,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/construction.js'); require('../js/biz/dealership.js');
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
   require('../js/biz/mining.js'); require('../js/biz/power.js'); require('../js/biz/chips.js'); require('../js/biz/ailab.js');
+  require('../js/biz/farm.js'); require('../js/biz/foodgiant.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
   global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js'); global.Managers = require('../js/managers.js');
@@ -1367,6 +1368,151 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   check('Paid back = Earned / Invested', near(E.paidBack(taxi), 0.5) && near(E.netWorth(v, T), nw));
   const old = { ...taxi }; delete old.vehSpent;
   check('older saves: vehicles you own count', near(E.invested(old), taxi.invested + 5 * F.model('taxi', 'corolla').price));
+})();
+
+/* ---- Batch 10: Farm ---- */
+(() => {
+  const FA = E.mechanics.farm, K = D.farm, T0 = 1e12;
+  const g = E.newGame(T0); g.cash = 1e9; let t = T0;
+  const c = E.startCompany(g, 'farm', null, t); c.seed = 11;
+  check('a farm costs $350K: 4 empty fields, earns only when it sells', near(1e9 - g.cash, 350e3) && c.fields.length === 4 && FA.emptyCount(c) === 4 && E.incomePerHr(c, t) === 0 && near(E.value(c, t), 350e3));
+  let cash = g.cash;
+  check('planting wheat costs its seeds', FA.plant(g, c, 0, 'wheat', t) && near(cash - g.cash, 36e3) && c.fields[0].ripeAt === t + 8 * H);
+  check('a busy field can\'t be planted again', FA.plantBlocker(g, c, 0, 'lettuce') === 'busy' && !FA.plant(g, c, 0, 'lettuce', t));
+  check('planting all the empty fields', FA.plantAll(g, c, 'lettuce', t) === 3 && FA.emptyCount(c) === 0);
+  check('not ripe, no harvest', FA.harvest(g, c, 0, t + 7 * H) === '');
+  let r = E.advance(g, t += 2 * H);
+  check('ripe lettuce is announced once', r.events.length === 1 && /3 fields are ripe/.test(r.events[0].text) && E.advance(g, t += H).events.length === 0);
+  E.advance(g, t += 100 * H);
+  check('ripe crops wait (they never rot)', FA.ripeCount(c, t) === 4);
+  check('harvesting all four fills 40 t of the silo', FA.harvestAll(g, c, t).n === 4 && FA.stored(c) === 40 && c.silo.lettuce === 30 && c.silo.wheat === 10 && FA.emptyCount(c) === 4);
+  check('…and the farm remembers each field\'s crop', c.fields.map(f => f.last).join() === 'wheat,lettuce,lettuce,lettuce');
+  check('the first harvest of each crop goes in the history, once', g.story.log.filter(x => x.k === 'crop').length === 2);
+  // A full silo stops harvesting.
+  FA.plantAll(g, c, 'lettuce', t); E.advance(g, t += 2 * H);
+  const h = FA.harvestAll(g, c, t);
+  check('a full silo stops the harvest (60 t)', h.n === 2 && h.full && FA.stored(c) === 60 && FA.ripeCount(c, t) === 2 && FA.harvest(g, c, 3, t) === 'full');
+  // Prices.
+  const ms = []; for (let k = 0; k < 300; k++) ms.push(FA.priceMult(c, 'wheat', c.createdAt + k * 4 * H));
+  check('prices stay within ±40% and move every 4 hours', ms.every(m => m >= 0.6 && m <= 1.4) && Math.min(...ms) < 0.7 && Math.max(...ms) > 1.3 && FA.priceMult(c, 'wheat', c.createdAt + 1) === FA.priceMult(c, 'wheat', c.createdAt + 4 * H - 1));
+  check('new prices come at 4-hour steps', FA.nextPriceAt(c, c.createdAt + H) === c.createdAt + 4 * H);
+  cash = g.cash; const debt = c.taxDebt, price = FA.priceOf(c, 'lettuce', t);
+  const got = FA.sell(g, c, 'lettuce', t);
+  check('selling pays today\'s price, taxed like a sale', near(got, Math.round(50 * price)) && near(g.cash - cash, got) && near(c.taxDebt - debt, got * K.lumpTaxRate) && !c.silo.lettuce && c.sales === got);
+  check('selling nothing pays nothing', FA.sell(g, c, 'grapes', t) === 0);
+  // Upgrades.
+  check('field 5 costs $100K', FA.nextFieldPrice(c) === 100e3 && FA.buyField(g, c) && c.fields.length === 5);
+  while (FA.buyField(g, c));
+  check('up to 12 fields', c.fields.length === 12 && FA.nextFieldPrice(c) === null);
+  FA.buyIrrigation(g, c); FA.buyTractors(g, c); FA.buySilo(g, c);
+  check('irrigation: wheat ripe in 6h40m; tractors: 12.5 t; silo 120 t', FA.growHours(c, 'wheat') === 8 / 1.2 && FA.yieldOf(c) === 12.5 && FA.siloCap(c) === 120);
+  check('upgrades can\'t be bought twice', !FA.buyIrrigation(g, c) && !FA.buyTractors(g, c));
+  while (FA.buySilo(g, c));
+  check('the biggest silo holds 480 t', FA.siloCap(c) === 480 && FA.nextSiloPrice(c) === null);
+  // Stars finish a field; fast-forward moves the fields.
+  FA.plant(g, c, 5, 'grapes', t);
+  g.stars = 1e4;
+  check('a growing field can be finished with Stars', E.timers(c, t).some(x => x.key === 'field-5') && E.rush(g, c, 'field-5', t) > 0 && !!E.advance(g, t += 1) && FA.isRipe(c.fields[5], t));
+  FA.plant(g, c, 6, 'grapes', t); const ripeAt = c.fields[6].ripeAt;
+  E.shiftTime(g, 5 * H);
+  check('fast-forward moves the fields\' clocks', c.fields[6].ripeAt === ripeAt - 5 * H);
+  // To-do list and daily goals.
+  const todo = Todo.list(g, t).find(x => x.kind === 'farm');
+  check('the to-do list sees ripe and empty fields', todo && todo.ripe >= 1 && todo.empty >= 1);
+  g.goals = { list: [{ id: 'harvest', need: 2, have: 0, paid: 0 }], until: t + 99 * H, swapped: false, bonus: 0, last: [] };
+  FA.harvestAll(g, c, t);
+  check('harvesting counts for the daily goal', g.goals.list[0].have >= 1);
+})();
+
+/* ---- Batch 10: Farm manager ---- */
+(() => {
+  const FA = E.mechanics.farm, T0 = 1e12, g = E.newGame(T0); g.cash = 1e9; let t = T0;
+  const c = E.startCompany(g, 'farm', null, t); c.seed = 4;
+  FA.plantAll(g, c, 'wheat', t); Managers.hire(c, t);
+  E.advance(g, t += 24 * 4 * H);
+  check('a manager harvests and replants the same crop', c.harvested >= 40 && c.fields.every(f => f.crop === 'wheat'));
+  check('…and sells only above the usual price', c.sales > 0 && Object.keys(c.silo).every(id => id === 'wheat'));
+  // Only a full silo (prices below usual for a while) needs you.
+  check('nothing to do for you while it works, unless the silo is full', Todo.list(g, t).filter(x => x.kind === 'farm').every(x => x.full));
+})();
+
+/* ---- Batch 10: Food giant ---- */
+(() => {
+  const FG = E.mechanics.foodgiant, K = D.foodgiant, m = Mergers.byId('foodgiant'), T0 = 1e12;
+  const g = E.newGame(T0); g.cash = 1e12; g.slotsBought = 10; let t = T0;
+  const farm = E.startCompany(g, 'farm', null, t), shop = E.startCompany(g, 'shop', 'large', t), ship = E.startCompany(g, 'shipping', null, t);
+  shop.level = 10; ship.capacity = 20; F.buy(g, ship, 'transit', 20, t);
+  check('a farm with 4 fields is not enough', Mergers.progress(g, m, t)[0].ok === false && Mergers.progress(g, m, t)[0].have === 4);
+  E.mechanics.farm.buyField(g, farm); E.mechanics.farm.buyField(g, farm);
+  check('6 fields, a level-10 shop and 20 trucks are', Mergers.ready(g, m, t));
+  const was = [farm, shop, ship].reduce((a, c) => a + E.incomePerHr(c, t), 0);
+  const c = Mergers.merge(g, 'foodgiant', t); c.seed = 9;
+  check('merging opens a Food giant that earns more than it replaced', c && c.name === 'Food giant A' && g.companies.length === 1 && E.incomePerHr(c, t) === 8e6 && was < 2e6);
+  check('…and gives the perk: shops earn 10% more', !!g.perks.foodgiant && (() => { const x = E.startCompany(g, 'shop', 'local', t); const v = E.incomePerHr(x, t, g); E.closeCompany(g, x.uid, t); return near(v, 7200 * 1.1); })());
+  // Brands and tags.
+  check('tags come from the choices', FG.tagsOf({ cat: 'cereal', quality: 'finest', price: 'high' }).join() === 'healthy,premium'
+    && FG.tagsOf({ cat: 'snacks', quality: 'basic', price: 'low' }).join() === 'treats,budget' && FG.tagsOf({ cat: 'frozen', quality: 'good', price: 'low' }).join() === 'budget');
+  let cash = g.cash;
+  const a = FG.launchBrand(g, c, { name: ' <i>Yum</i> ', cat: 'snacks', quality: 'good', price: 'fair' }, t);
+  check('a good snack brand costs $6M; names lose HTML', a && near(cash - g.cash, 6e6) && a.name === 'iYum/i');
+  const b = FG.launchBrand(g, c, { name: '', cat: 'baby', quality: 'finest', price: 'high' }, t);
+  check('no name? one is suggested', b.name === 'Little Spoon' && near(FG.powerOf(b), 1.2 * 1.25 * 1.1));
+  check('a brand launch goes in the history', g.story.log.filter(x => x.k === 'brand').length === 2);
+  // Shelves.
+  FG.place(c, 'home', 1, a.id);
+  const w = FG.want(c, 'home', t), fit = FG.fits(a, w) ? 1.5 : 1;
+  check('a brand on the middle shelf earns $1M/hr × its power', near(E.incomePerHr(c, t), 8e6 + 1e6 * fit));
+  FG.place(c, 'home', 0, a.id);
+  check('moving it to eye level doubles that', near(E.incomePerHr(c, t), 8e6 + 2e6 * fit) && c.regions[0].spots.join() === `${a.id},0,0`);
+  FG.place(c, 'home', 1, b.id); FG.place(c, 'home', 0, b.id);
+  check('placing a brand that\'s already there swaps them', c.regions[0].spots.join() === `${b.id},${a.id},0`);
+  // What shoppers want: changes every 8 hours, repeatable.
+  const ws = []; for (let k = 0; k < 400; k++) ws.push(FG.want(c, 'north', c.createdAt + k * 8 * H));
+  check('shoppers want each tag about equally often', K.tags.every(x => Math.abs(ws.filter(y => y === x.id).length / 100 - 1) < 0.3));
+  check('…the same all through 8 hours', FG.want(c, 'home', c.createdAt + 1) === FG.want(c, 'home', c.createdAt + 8 * H - 1) && FG.nextWantAt(c, c.createdAt + H) === c.createdAt + 8 * H);
+  // Snacks at eye level while shoppers want healthy food: the baby food should go up.
+  FG.place(c, 'home', 0, a.id);
+  let k = 0; while (FG.want(c, 'home', c.createdAt + k * 8 * H) !== 'healthy') k++;
+  const tt = c.createdAt + k * 8 * H;
+  check('when shoppers want healthy food, the baby food should go up', FG.canImprove(c, tt) && FG.arrange(c, 'home', tt) && c.regions[0].spots[0] === b.id && !FG.canImprove(c, tt));
+  // Regions.
+  check('a new region costs its fee and takes hours', FG.enter(g, c, 'north', t) && c.entering.until === t + 4 * H && FG.enterBlocker(g, c, 'south') === 'busy');
+  E.advance(g, t += 4 * H);
+  check('then its shelves are yours', c.regions.length === 2 && !c.entering && c.regionSpent === 30e6);
+  check('the listing can be finished with Stars', FG.enter(g, c, 'south', t) && E.timers(c, t).length === 1);
+  const at = c.entering.until; E.shiftTime(g, 2 * H);
+  check('fast-forward moves the listing clock', c.entering.until === at - 2 * H);
+  // To-do list and goals.
+  FG.place(c, 'north', 2, a.id); t = g.lastTick;
+  check('the to-do list sees brands in the wrong spots', Todo.list(g, t).some(x => x.kind === 'shelf'));
+  g.goals = { list: [{ id: 'brand', need: 1, have: 0, paid: 0 }], until: t + 99 * H, swapped: false, bonus: 0, last: [] };
+  FG.launchBrand(g, c, { cat: 'drinks', quality: 'basic', price: 'low' }, t);
+  check('launching a brand counts for the daily goal', g.goals.list[0].have === 1);
+  while (FG.launchBrand(g, c, { cat: 'frozen', quality: 'basic', price: 'low' }, t));
+  check('8 brands at most', c.brands.length === 8 && FG.brandBlocker(g, c, { cat: 'frozen', quality: 'basic', price: 'low' }) === 'full');
+  // Manager: sorts every shelf, and (with the switch) enters the next regions.
+  Managers.hire(c, t); Managers.set(c, { expand: true });
+  E.advance(g, t += 30 * 24 * H);
+  check('a manager keeps every shelf in the best order', c.regions.every(x => !FG.canImprove(c, t) && x.spots.every(Boolean)));
+  check('…and gets listed everywhere', c.regions.length === K.regions.length);
+})();
+
+/* ---- Batch 10: goals, and long absences ---- */
+(() => {
+  const copy = o => JSON.parse(JSON.stringify(o)), T = new Date(2026, 11, 18, 8).getTime();
+  const g = E.newGame(T); g.cash = 1e12; g.slotsBought = 12;
+  const fa = E.startCompany(g, 'farm', null, T), fg = E.startCompany(g, 'foodgiant', null, T); fa.seed = 2; fg.seed = 3;
+  for (let k = 0, seen = {}; k < 400; k++) {
+    g.goals.until = 0; Goals.update(g, T); g.goals.list.forEach(x => { seen[x.id] = 1; });
+    if (k === 399) check('Farm and Food giant bring their own daily goals', seen.harvest && seen.brand);
+  }
+  E.mechanics.farm.plantAll(g, fa, 'potatoes', T); Managers.hire(fa, T);
+  const b = E.mechanics.foodgiant.launchBrand(g, fg, { cat: 'cereal', quality: 'good', price: 'low' }, T);
+  E.mechanics.foodgiant.launchBrand(g, fg, { cat: 'snacks', quality: 'finest', price: 'high' }, T);
+  E.mechanics.foodgiant.place(fg, 'home', 0, b.id); Managers.hire(fg, T); Managers.set(fg, { expand: true });
+  const long = copy(g), many = copy(g);
+  E.advance(long, T + 60 * H); for (let h = 1; h <= 60; h++) E.advance(many, T + h * H);
+  check('60 hours away = checking in every hour (farm and food giant, with managers)', long.companies.every((c, i) => near(c.earned, many.companies[i].earned)) && near(long.cash, many.cash));
 })();
 
 /* ---- Pacing: a simple robot that checks in every 30 min while awake ---- */

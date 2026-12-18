@@ -22,8 +22,8 @@ Only decisions and work still to come. Finished work is described in `docs/spec-
 (Scope row: done. Investing, i.e. shares + real estate, was built in Dec 2026.)
 
 ## Expansion plan (Tushar, 16 Dec 2026)
-The ideas, recipes and build order are agreed. Already built: Mining, Power company, Chip
-maker, Ride-hailing app, Car maker, AI lab (details in spec-done.md). Prices
+The ideas, recipes and build order are agreed. Already built: Farm, Mining, Power company, Chip
+maker, Food giant, Ride-hailing app, Car maker, AI lab (details in spec-done.md). Prices
 and fees marked ~ are first guesses: tune them with `tools/balance.js`. Tushar likes
 the current pacing, so don't rebalance existing businesses to make room.
 
@@ -71,10 +71,11 @@ to publish.
 
 Done: Level skip, Ride-hailing app, Car maker (16 Dec 2026); batches 1–8 (17 Dec 2026):
 quicker check-ins, your story, Shares, daily goals, Mining + Power, merger perks,
-Chip maker + AI lab, Managers; batch 9 (18 Dec 2026): Stars & polish.
+Chip maker + AI lab, Managers; batch 9 (18 Dec 2026): Stars & polish; batch 10 (18 Dec 2026):
+Farm and Food giant.
 
 - [x] 9. Stars & polish (built 18 Dec 2026; details in spec-done.md)
-- [ ] 10. Farm, Food giant (details agreed 18 Dec 2026, below)
+- [x] 10. Farm, Food giant (built 18 Dec 2026; details in spec-done.md)
 - [ ] 11. World events (details agreed 18 Dec 2026, below)
 
 **On hold from here:** Tushar hasn't reviewed batches 12 to 15 yet. Don't start or plan them until he has.
@@ -92,34 +93,6 @@ built (after Mars colony).
 
 Numbers marked ~ are first guesses: tune them with `tools/balance.js` so payback sits
 next to the neighbouring businesses. Ask Tushar only if one can't balance.
-
-### Batch 10 details: Farm and Food giant (agreed 18 Dec 2026)
-**Farm** (~$350K; new mechanic `farm`, between Factory and Construction).
-- Starts with 4 fields; buy more up to 12 (~price rising per field).
-- Crops: Lettuce 2h, Potatoes 4h, Wheat 8h, Strawberries 12h, Grapes 24h. Longer crops pay
-  more per field-hour, so you plant to match your next check-in. Planting costs seed money.
-- Ripe crops wait in the field forever (never rot).
-- Harvest goes to a silo (limited space, upgradeable). Each crop's market price moves ±40%
-  around its base, a new price every 4h (repeatable: `Economy.mix`). Sell now or store.
-  Silo full: harvesting waits until you sell.
-- Upgrades: Irrigation (crops grow 20% faster), Tractors (+25% harvest), Bigger silo.
-- Manager: harvests, replants the same crop, sells a crop when its price is above its base.
-- Daily goals, todo (fields empty / ripe / silo full), history entries, timers for Stars:
-  follow the checklist in CLAUDE.md.
-
-**Food giant** (merger, ~$60M fee; mechanic `foodgiant`).
-- Made from: Farm with 6 fields + Large chain shop at level 10 + Shipping company with
-  20 trucks.
-- Create food brands: category (snacks, drinks, frozen meals, cereal, baby food), a name
-  (text box), quality and price. Each brand carries tags (healthy / budget / treats / premium)
-  from those choices.
-- Win shelf space: pay a listing fee to enter more supermarket regions (generic regions, no
-  real supermarket names). Each region has an aisle with shelf spots: eye level ×2,
-  middle ×1, bottom ×0.6.
-- Every 8h what shoppers want changes (healthy, budget, treats, premium). Brands whose tag
-  matches earn more; moving them to eye level is the main check-in. No penalty for not
-  moving them: just less bonus.
-- Perk: all shops earn 10% more.
 
 ### Batch 11 details: World events (agreed 18 Dec 2026)
 - About every 3 days an event runs for 24 to 48 hours. Only bonuses, never penalties.

@@ -2,7 +2,7 @@
    biz/mergers.js — RULES FOR MERGERS
    ---------------------------------------------------------------------
    A merger takes some of your companies, USES THEM UP, and opens one
-   exclusive company in their place (Clothing brand, Ride-hailing app,
+   exclusive company in their place (Clothing brand, Food giant, Ride-hailing app,
    Car maker, Space agency, AI lab, Holding company). The list of mergers and what each needs is in
    data.js → mergers.
 
@@ -62,6 +62,10 @@ const Mergers = (() => {
     if (req.kind === 'node') {                // research steps done
       if (c.type !== req.type) return null;
       return { have: c.node, need: req.step };
+    }
+    if (req.kind === 'fields') {              // a farm's number of fields
+      if (c.type !== req.type) return null;
+      return { have: c.fields.length, need: req.count };
     }
     if (req.kind === 'vault') {
       if (c.type !== req.type) return null;

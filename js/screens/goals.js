@@ -33,6 +33,8 @@ const GoalsView = (() => {
     research: () => ({ icon: 'chip',    title: 'Research smaller chips' }),
     train:    () => ({ icon: 'brain',   title: 'Train a new AI model' }),
     design:   () => ({ icon: 'car',     title: 'Design a new car' }),
+    harvest:  n => ({ icon: 'sprout',  title: `Harvest ${plural(n, 'field')}` }),
+    brand:    () => ({ icon: 'basket',  title: 'Launch a food brand' }),
   };
   const text = g => WORDS[g.id](g.need);
 

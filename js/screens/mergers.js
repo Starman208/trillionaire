@@ -26,9 +26,10 @@
       const c = p.uid && E.byUid(s, p.uid);
       return c ? `${Fmt.count(p.long)}/${Fmt.count(r.long)} long · ${Fmt.count(p.city)}/${Fmt.count(r.city)} city` : 'None yet';
     }
-    if (r.kind === 'cars' || r.kind === 'sold') {
+    if (r.kind === 'cars' || r.kind === 'sold' || r.kind === 'fields') {
       const c = p.uid && E.byUid(s, p.uid);
-      return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} cars${r.kind === 'sold' ? ' sold' : ''}` : 'None yet';
+      const what = r.kind === 'fields' ? 'fields' : r.type === 'shipping' ? 'trucks' : 'cars';
+      return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} ${what}${r.kind === 'sold' ? ' sold' : ''}` : 'None yet';
     }
     if (r.kind === 'grid') return p.uid ? `${Fmt.count(p.have)} / ${Fmt.count(p.need)} MW` : 'None yet';
     if (r.kind === 'node') return p.uid ? `Makes ${D.chips.steps[p.have].name} chips now` : 'None yet';

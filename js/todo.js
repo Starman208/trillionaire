@@ -15,6 +15,8 @@
      power    { uid, mw }        demand you can't meet, and could pay to fix
      chips    { uid, empty, low }  chip lines standing still, or better off switching
      train    { uid }            AI lab not training, and you can afford it
+     farm     { uid, ripe, empty, full }  fields to harvest or plant; full = the silo is
+     shelf    { uid, empty }     Food giant: empty shelf spots, or brands in the wrong spots
      short    { uid, need }      a manager is waiting for cash to do a routine job
      staff    { uid, free, repeat }   idle IT staff who could start work
    ===================================================================== */
@@ -65,6 +67,19 @@ const Todo = (() => {
       if (empty || low) out.push({ kind: 'chips', uid: c.uid, empty, low });
     }
     for (const c of ofKind('ailab')) if (K.ailab.canTrain(s, c)) out.push({ kind: 'train', uid: c.uid });
+    for (const c of ofKind('farm')) {
+      const F = K.farm, ripe = F.ripeCount(c, t);
+      // A manager harvests and replants; it can't plant a field that never had a crop.
+      const empty = c.fields.filter(f => !f.crop && !(E.managed(c) && f.last)).length;
+      const full = ripe > 0 && F.room(c) < F.yieldOf(c) - 1e-9;
+      if ((ripe && (!E.managed(c) || full)) || empty) out.push({ kind: 'farm', uid: c.uid, ripe: E.managed(c) && !full ? 0 : ripe, empty, full });
+    }
+    for (const c of ofKind('foodgiant')) {
+      if (E.managed(c) || !K.foodgiant.canImprove(c, t)) continue;
+      // Empty spots a brand could fill, or just brands in the wrong places?
+      const empty = c.regions.reduce((a, x) => a + Math.min(x.spots.filter(id => !id).length, c.brands.filter(b => !x.spots.includes(b.id)).length), 0);
+      out.push({ kind: 'shelf', uid: c.uid, empty });
+    }
 
     // (Short of cash for vehicles or mines shows up in the rows above.)
     for (const c of s.companies) {

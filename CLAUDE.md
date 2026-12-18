@@ -17,11 +17,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-24` (batch 9: Stars & polish) |
+| Live version | Cache `trillionaire-v2-25` (batch 10: Farm and Food giant) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | **Batch 10, Farm and Food giant** (details agreed in SPEC.md; 11 agreed too). Batches 12 to 15 stay on hold until Tushar has reviewed them |
+| Next | **Batch 11, World events** (details agreed in SPEC.md). Batches 12 to 15 stay on hold until Tushar has reviewed them |
 
 Not yet confirmed or tested:
 - Swiping: the fix for the wiggle when a finger pauses (17 Dec) still has to be tried on the
@@ -33,6 +33,8 @@ Not yet confirmed or tested:
 - Offline mode has not been tested in the built-in browser.
 - Batch 9's skip time, Empire boost and "Paid back" were tested with invented saves only, not
   on Tushar's real save.
+- Batch 10 (Farm, Food giant): tapped through in the browser at iPhone size with an invented
+  save; typing a brand name not tried with the iPhone keyboard.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /
@@ -132,7 +134,7 @@ A new business type touches more than its own files. Go through every line:
 - Photos come from Wikipedia's REST API at runtime (`page/summary/<title>`, 500px thumbs).
   Where an airport's lead image is a logo, data.js uses the city's article.
 - Price ladder (~3× each): Shop $4.9K, Taxi $20K, Shipping $60K, Factory $200K (large $1.5M),
-  Construction $600K, Dealership $1.5M, IT $5M, Bank $20M, Oil & Gas $64M, Mining $160M,
+  Farm $350K, Construction $600K, Dealership $1.5M, IT $5M, Bank $20M, Oil & Gas $64M, Mining $160M,
   Power $1B, Chip maker $6B, Airline $13B. Tushar likes the pacing: don't rebalance existing
   businesses to make room.
 

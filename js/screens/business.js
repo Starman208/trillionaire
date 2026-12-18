@@ -46,6 +46,12 @@
       case 'chips': return { icon: 'chip', tone: 'accent', go: toCompany,
         title: x.empty ? `${plural(x.empty, 'chip line is', 'chip lines are')} standing still` : `${plural(x.low, 'chip line', 'chip lines')} could earn more`,
         sub: `${c.name}. ${x.empty ? 'Choose a chip.' : 'Switch to a chip with a better price.'}` };
+      case 'farm': return { icon: 'sprout', tone: x.full ? 'amber' : 'accent', go: toCompany,
+        title: x.full ? 'The silo is full' : x.ripe ? `${plural(x.ripe, 'field is', 'fields are')} ripe` : `${plural(x.empty, 'field')} empty`,
+        sub: `${c.name}. ${x.full ? 'Sell some crops to harvest again.' : x.ripe ? 'Harvest and replant.' : 'Plant a crop.'}` };
+      case 'shelf': return { icon: 'basket', tone: 'accent', go: toCompany,
+        title: x.empty ? `${plural(x.empty, 'shelf spot')} empty` : 'Shoppers want something new',
+        sub: `${c.name}. ${x.empty ? 'Put your brands on the shelves.' : 'Put the brands that fit at eye level.'}` };
       case 'train': return { icon: 'brain', tone: 'accent', go: toCompany,
         title: 'No model in training', sub: `${c.name}. You can afford the next one.` };
       case 'short': return { icon: 'user', tone: 'amber', go: toCompany,
@@ -277,6 +283,13 @@
       return {
         text: 'Drill oil and gas wells, then sign supply contracts one after another. Each contract needs a minimum daily production and, once concluded, pays every hour for good.',
         rows: View.kv('Comes with', '1 gas well') + View.kv('First contract pays', Fmt.perHr(k.contracts.pay1)),
+      };
+    }
+    if (typeId === 'farm') {
+      const k = D.farm;
+      return {
+        text: 'Plant crops in your fields: quick lettuce or slow, valuable grapes. Ripe crops wait for you. Store the harvest in the silo and sell when the price is good. Also an ingredient for the Food giant.',
+        rows: View.kv('Comes with', `${k.startFields} fields, a ${k.silo[0]} t silo`) + View.kv('Crops grow in', `${k.crops[0].hours}h to ${k.crops[k.crops.length - 1].hours}h`),
       };
     }
     if (typeId === 'mining') {

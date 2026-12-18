@@ -33,6 +33,9 @@ const ManagerView = (() => {
                     grow: ['Hire more crews', 'Whenever every crew is busy'] },
     chips:        { jobs: ['Gives every line a chip', 'Switches when another chip clearly pays more'],
                     grow: ['Buy more production lines', 'The next one, as soon as there is enough cash'] },
+    farm:         { jobs: ['Harvests ripe fields and plants the same crop again', 'Sells a crop when its price is above usual'] },
+    foodgiant:    { jobs: ['Puts the brands that fit what shoppers want at eye level'],
+                    grow: ['Get listed in more regions', 'The next one, as soon as there is enough cash'] },
     ailab:        { invest: ['Start training runs', 'The next one, as soon as there is enough cash'],
                     grow: ['Build data centres', 'One after the other, as soon as there is enough cash'] },
   };
@@ -62,6 +65,11 @@ const ManagerView = (() => {
     mine:    n => `opened ${many(n, 'mine', 'mines')}`,
     switch:  n => `switched ${many(n, 'line', 'lines')}`,
     train:   n => `started ${many(n, 'training run', 'training runs')}`,
+    harvest: n => `harvested ${many(n, 'field', 'fields')}`,
+    plant:   n => `planted ${many(n, 'field', 'fields')}`,
+    sellcrop: n => `sold ${many(n, 'crop', 'crops')}`,
+    arrange: n => `rearranged the shelves in ${many(n, 'region', 'regions')}`,
+    region:  n => `started ${many(n, 'region listing', 'region listings')}`,
   };
   const cap = x => x[0].toUpperCase() + x.slice(1);
 

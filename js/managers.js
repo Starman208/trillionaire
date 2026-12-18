@@ -260,6 +260,32 @@ const Managers = (() => {
       const { s, c, m, t } = w, A = M.ailab;
       if (m.invest && !c.run && !A.isDone(c)) w.pay(A.fee(c), 'train', 1, () => A.startRun(s, c, t), true);
     },
+
+    // Harvest and sell what fetches more than usual, again and again
+    // while a sale makes room for more, then replant the same crop.
+    farm(w) {
+      const { s, c, t } = w, F = M.farm;
+      let n = 0;
+      for (let more = true; more;) {
+        const got = F.harvestAll(s, c, t).n;
+        n += got;
+        let sold = 0;
+        for (const id of Object.keys(c.silo)) if (F.priceMult(c, id, t) > 1 && F.sell(s, c, id, t)) sold++;
+        if (sold) w.note('sellcrop', sold);
+        more = got > 0 || sold > 0;           // stops once neither happens
+      }
+      if (n) w.note('harvest', n);
+      c.fields.forEach((f, i) => {
+        if (!f.crop && f.last) w.pay(F.crop(f.last).seed, 'plant', 1, () => F.plant(s, c, i, f.last, t));
+      });
+    },
+
+    // Put the brands that sell best right now at eye level, everywhere.
+    foodgiant(w) {
+      const { c, t } = w, G = M.foodgiant;
+      const n = c.regions.filter(x => G.arrange(c, x.id, t)).length;
+      if (n) w.note('arrange', n);
+    },
   };
 
   /* ---------- Growing (the "expand" switch) ----------
@@ -300,6 +326,12 @@ const Managers = (() => {
     chips(w) {
       const C = M.chips, price = C.nextLinePrice(w.c);
       if (price !== null && w.pay(price, 'line', 1, () => C.buyLine(w.s, w.c), true)) JOBS.chips(w);
+    },
+
+    // The next region, one at a time.
+    foodgiant(w) {
+      const { s, c, t } = w, G = M.foodgiant, r = G.nextRegion(c);
+      if (r && !c.entering) w.pay(r.fee, 'region', 1, () => G.enter(s, c, r.id, t), true);
     },
 
     // The next data centre, one at a time.
