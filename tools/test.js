@@ -28,8 +28,12 @@ if (typeof require === 'undefined') {
 }
 const say = typeof print !== 'undefined' ? print : console.log;
 const E = Economy, H = E.HOUR, D = E.D;
-let fails = 0;
-function check(name, ok) { say((ok ? 'PASS ' : 'FAIL ') + name); if (!ok) fails++; }
+let fails = 0, passes = 0;
+// Quiet by default: only failures are printed, so a build session reads ~5 lines, not ~450.
+// To see every PASS line: jsc tools/test.js -- -v
+const ARGS = typeof process !== 'undefined' ? process.argv : (typeof arguments !== 'undefined' ? Array.from(arguments) : []);
+const VERBOSE = ARGS.includes('-v');
+function check(name, ok) { if (ok) { passes++; if (VERBOSE) say('PASS ' + name); } else { fails++; say('FAIL ' + name); } }
 const near = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
 
 const L = E.mechanics.leveled, F = E.mechanics.fleet;
@@ -1550,4 +1554,4 @@ function robot(hoursToRun) {
 }
 robot(72);
 
-say(fails ? `\n${fails} FAILED` : '\nAll checks passed');
+say(fails ? `\n${fails} FAILED (${passes} passed)` : `\nAll checks passed (${passes})`);

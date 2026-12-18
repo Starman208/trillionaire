@@ -8,6 +8,7 @@ code comments in the same "learning mode" style (short is fine).
 - **This file** (loaded automatically): how Tushar works, where we are, how the code fits.
 - **`docs/SPEC.md`**: Tushar's decisions (don't change without asking) and the work still
   to come. Read the part about the current batch.
+- `docs/RECIPE.md`: the exact code shapes for adding a business. Read it in build sessions.
 - `docs/spec-done.md`: finished features in detail, plus technical notes per feature.
   **Don't read it whole**: search it for the feature you're touching.
 - `docs/MOCKUPS.md`: what each screenshot in `Reference Images/` shows. Only for new screens.
@@ -57,6 +58,8 @@ Do all of this **without asking**, then report once:
    you find.
 3. Update the docs: tick the batch in SPEC.md, move its details to spec-done.md (Part B),
    add technical notes there (Part C) and only lasting rules here, update "Where we are".
+   Don't read spec-done.md to do this: insert the Part B section right after the
+   `# Part B` line (find it with `grep -n`) and add Part C notes at the end of the file.
 4. Bump `CACHE` in `sw.js`, look at `git status` (nothing private or unrelated), then
    publish (see Publishing). Check the live `sw.js` shows the new `CACHE`.
 5. Final report, in plain language: what was built, what to try on the iPhone, what wasn't
@@ -67,12 +70,22 @@ Only stop mid-build if something would change what was agreed: a number that doe
 balance, or a choice the details didn't cover. Then ask, and wait. Don't publish if tests
 fail. Never start the next batch unasked.
 
-Saving tokens: `js/data.js` and `tools/test.js` are ~95KB each. Search them (`grep -n`) and
-read only the lines you need. In the browser, check with page text and the console first;
-take one screenshot at the end as proof.
+**Saving tokens** (a build should cost well under 10% of Tushar's 5-hour limit). Every file
+read stays in the conversation and is paid for again on every later step, so:
+- For a new business, read **`docs/RECIPE.md`** (exact code shapes for every checklist line)
+  instead of reading an existing business. If you still need an example, `grep -n` the Farm
+  files and read only that part.
+- Never read `js/data.js`, `tools/test.js`, `js/economy.js` or `docs/spec-done.md` whole:
+  `grep -n` for the spot, then `sed -n 'a,bp'` just those lines. Same for any file >10KB.
+- Make edits from what you already know. Don't read a file back after editing it.
+- Tests are quiet (only failures print). Don't add `-v` unless a check fails and you need it.
+- Browser: one `get_page_text` per new screen, `read_console_messages` with `onlyErrors`,
+  and one screenshot at the end. No `read_page` on whole screens, no screenshot per step.
+- Don't use subagents for a build: each one starts from nothing and reads everything again.
 
 ## Checklist: adding a business or merger
-A new business type touches more than its own files. Go through every line:
+A new business type touches more than its own files. Go through every line. **The exact
+code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern changes.
 - [ ] `js/biz/<mech>.js` (rules, `Economy.register`) and `js/screens/<mech>.js`
       (`CompanyScreens.<mech> = {render, live, actions}`); add both to `index.html` and `sw.js`.
 - [ ] `js/data.js`: the type in `businessTypes` with its `mechanic` (merger: `merger: true`),
@@ -141,7 +154,7 @@ A new business type touches more than its own files. Go through every line:
 ## Testing
 - Rules + pacing (no Node on this Mac; use macOS's built-in engine):
   `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/test.js`
-  It should end with "All checks passed". Pacing robot: $100K in 5.5h, $1M in 13.0h, $10M in
+  It prints only failures and ends with "All checks passed (N)" (add `-- -v` to list every check). Pacing robot: $100K in 5.5h, $1M in 13.0h, $10M in
   30.5h; these shouldn't move unless the balance was meant to change.
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
