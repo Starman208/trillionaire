@@ -5,7 +5,9 @@ Screen. Owner: Tushar. He is learning to code, so explain changes in plain langu
 code comments in the same "learning mode" style (short is fine).
 
 ## Docs: what to read
-- **This file** (loaded automatically): how Tushar works, where we are, how the code fits.
+- **This file** (loaded automatically on every turn, so keep it short): how Tushar works and where we are.
+- `docs/CODE-MAP.md`: checklist for new businesses and how the code fits together. Build sessions.
+- `docs/STATUS.md`: what isn't tested yet, open questions. Only when asked.
 - **`docs/SPEC.md`**: Tushar's decisions (don't change without asking) and the work still
   to come. Read the part about the current batch.
 - `docs/RECIPE.md`: the exact code shapes for adding a business. Read it in build sessions.
@@ -24,25 +26,8 @@ code comments in the same "learning mode" style (short is fine).
 | Tests | All passing |
 | Next | Nothing agreed. Batches 12 to 15 stay on hold until Tushar has reviewed them |
 
-Not yet confirmed or tested:
-- Swiping: the fix for the wiggle when a finger pauses (17 Dec) still has to be tried on the
-  iPhone by Tushar. Numbers to tweak are in `js/ui.js`: `EDGE` (28px, left edge for going
-  back), `SLACK` (1.5px), and in `swipeEnd` the distance (28% of the width) and flick speed
-  (0.4 px/ms).
-- Sliding along the net worth chart and the AI lab slider were only tested with a mouse and
-  simulated touches. Filling in an older save (story, merger perks) only with invented saves.
-- Offline mode has not been tested in the built-in browser.
-- Batch 9's skip time, Empire boost and "Paid back" were tested with invented saves only, not
-  on Tushar's real save.
-- Batch 10 (Farm, Food giant): tapped through in the browser at iPhone size with an invented
-  save; typing a brand name not tried with the iPhone keyboard.
+Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
-- Batch 11 (World events): banner and history line checked in the browser at iPhone size with
-  an invented save; the heads-up wording and timing not seen over real days.
-
-Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
-left untouched in localStorage); number format is a setting (Short $4.1M default / Full /
-Full Indian); the ads replacement (free cooldown boost) isn't built.
 
 ## How Tushar likes to work
 Two kinds of session, so he sends as few messages as possible:
@@ -56,9 +41,9 @@ Two kinds of session, so he sends as few messages as possible:
 
 **Build session** ("build batch N": details already agreed in SPEC.md)
 Do all of this **without asking**, then report once:
-1. Build it, following the checklist below.
-2. Run the tests and `tools/balance.js`; check it in the browser at iPhone size. Fix what
-   you find.
+1. Build it, following the checklist in `docs/CODE-MAP.md`.
+2. Run the tests and `tools/balance.js`. Fix what you find. Only open the browser when the
+   change is something you can see (a new screen or layout); no screenshots.
 3. Update the docs: tick the batch in SPEC.md, move its details to spec-done.md (Part B),
    add technical notes there (Part C) and only lasting rules here, update "Where we are".
    Don't read spec-done.md to do this: insert the Part B section right after the
@@ -82,70 +67,15 @@ read stays in the conversation and is paid for again on every later step, so:
   `grep -n` for the spot, then `sed -n 'a,bp'` just those lines. Same for any file >10KB.
 - Make edits from what you already know. Don't read a file back after editing it.
 - Tests are quiet (only failures print). Don't add `-v` unless a check fails and you need it.
-- Browser: one `get_page_text` per new screen, `read_console_messages` with `onlyErrors`,
-  and one screenshot at the end. No `read_page` on whole screens, no screenshot per step.
+- Browser (only for visible changes): one `get_page_text` per new screen and
+  `read_console_messages` with `onlyErrors`. **No screenshots** (Tushar doesn't use them and
+  they cost a lot), no `read_page` on whole screens.
 - Don't use subagents for a build: each one starts from nothing and reads everything again.
 
-## Checklist: adding a business or merger
-A new business type touches more than its own files. Go through every line. **The exact
-code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern changes.
-- [ ] `js/biz/<mech>.js` (rules, `Economy.register`) and `js/screens/<mech>.js`
-      (`CompanyScreens.<mech> = {render, live, actions}`); add both to `index.html` and `sw.js`.
-- [ ] `js/data.js`: the type in `businessTypes` with its `mechanic` (merger: `merger: true`),
-      and its numbers in their own section.
-- [ ] Every new time field goes in `Economy.shiftTime` and its test in `tools/test.js`.
-- [ ] Timers that can be finished with Stars: `timers(c,t)` → `{key,label,endsAt,set}`.
-- [ ] If it can sit idle: an entry in `js/todo.js`, worded in business.js → `todoText`.
-- [ ] Daily goals: call `Economy.did(s, what, n, at)`; add to `KINDS` (goals.js) and `WORDS`
-      (screens/goals.js). One-off sales are counted as `'sale:' + type` already.
-- [ ] Managers: a job in `JOBS` (and `GROW` if it can expand) in managers.js, words in
-      `WORDS`/`DID` in screens/managers.js. Mark pointless messages `job: 'routine'`/`'big'`.
-- [ ] Company history: a new kind of entry needs a line in `ROWS` and `FILTERS`
-      (screens/story.js); log with `Economy.note(s, at, {k, …})`.
-- [ ] Merger: a perk in data.js → `perks` (agree it with Tushar); a new requirement kind
-      needs code in biz/mergers.js. It must clearly earn more than what it uses up: check
-      with `tools/balance.js`.
-- [ ] Anything that uses sideways drags: list it in ui.js `usesSideways`.
-- [ ] Bump `CACHE` in `sw.js`. Run the tests.
+## Code map and checklist
+In `docs/CODE-MAP.md`: the checklist for adding a business or merger, and how the rules, screens
+and boosts fit together. Read it when building or changing rules; skip it for small fixes.
 
-## How the code fits together
-- **Rules (no screen code):** `js/economy.js` is the core (state, slots, time passing, tax,
-  net worth, badges). Each mechanic is a file in `js/biz/` and plugs in with
-  `Economy.register(name, {create, incomePerHr, nextEvent, applyEvents, value, ...})`.
-  Numbers live in `js/data.js` (`businessTypes[].mechanic`; `'soon'` = greyed out).
-- `Economy.advance(state, now)` walks from event to event (upgrade done, vehicle worn out,
-  tax deadline), so long offline gaps are exact. Optional mechanic hooks:
-  `incomeBetween(c,t0,t1)` for income that grows (stop at each bend in `nextEvent`);
-  `costPerHr(c,t)` + `stopWork(c,t)` for running costs (cash stops at $0, work pauses).
-- Selling businesses use `Economy.earnLump` / the `earn()` callback (tax = `lumpTaxRate`;
-  money earned while frozen waits in `c.held`).
-- Investing (real estate, shares) plugs in with `Economy.registerPortfolio` (advance,
-  `value(s,t)`, shiftTime, optional `id` and `report` for "Welcome back").
-- Repeatable randomness: `Economy.mix(a, b, …)` (whole numbers → same number every time) or a
-  seed in the save (`c.seed`). Use it for anything that must look the same after reloading.
-- Perks: `Economy.perk(s, 'space').flights || 1`. Fleet prices/life need the save:
-  `F.priceOf(s, m)`, `F.lifeHours(type, m, s)`.
-- Managers: `Economy.advance` calls `Managers.work` after every event; the manager's share is
-  taken in `credit` and `netIncomePerHr` (`incomePerHr`, tax and `earned` use the full income).
-  Manager work is muted in `Economy.did`.
-- World events (`js/events.js`, saved in `s.events`) count like boosts: `boostFor` adds them, so
-  `advance`, `earnLump` and `incomePerHr(c,t,s)` already include them. Dividend season goes
-  through `portMult`. Add a new event in data.js → `worldEvents` only.
-- Boosts (`s.boosts`) apply in `advance` and `earnLump`; `E.incomePerHr(c,t,s)` includes them
-  when given `s`. `uid` 0 = every company, -1 = Empire boost (also rent and dividends).
-- Company screens show `View.money3(c)` (Invested / Earned / Paid back). Spending that should
-  count as Invested but isn't in `c.invested` goes in the mechanic's `putIn(c)`.
-- **Screens:** `js/ui.js` = machinery (a screen stack per tab, sheets, toasts, delegated
-  `data-act` taps, swiping). Screens rebuild HTML only after a tap; `live()` updates
-  `data-live` / `data-w` / `data-dis` / `data-show` 5×/sec. **Never rebuild buttons on a
-  timer: iOS loses taps.** `render` and `live` get the screen's `p` as 4th argument.
-- `js/screens/common.js` = shared pieces (`View`): `hero`, `qtySheet` ("how many?"),
-  `numPicker(key, {…})` (type-in + slider + chips, value in `p[key]`), `openBoost`.
-  Text boxes in sheets: `data-text="name"` stores what's typed in `p.name`; clean it before
-  showing it. Screen files may add `status`, `rowRight`, `rowLive` for list rows.
-- `js/main.js` = save/load, welcome-back sheet, game clock, service worker.
-- `sw.js` = offline cache. **Bump `CACHE` (trillionaire-v2-N) whenever files change.**
-  Wikimedia photos use a separate cache kept across versions.
 
 ## Lasting decisions (more in SPEC.md)
 - Tax: each company owes 4%…16% of what it earns (by its own hourly income). Unpaid for 72h →

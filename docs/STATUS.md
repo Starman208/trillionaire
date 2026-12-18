@@ -1,0 +1,21 @@
+# Status: not yet confirmed, and open questions (read only when asked about status)
+
+Not yet confirmed or tested:
+- Swiping: the fix for the wiggle when a finger pauses (17 Dec) still has to be tried on the
+  iPhone by Tushar. Numbers to tweak are in `js/ui.js`: `EDGE` (28px, left edge for going
+  back), `SLACK` (1.5px), and in `swipeEnd` the distance (28% of the width) and flick speed
+  (0.4 px/ms).
+- Sliding along the net worth chart and the AI lab slider were only tested with a mouse and
+  simulated touches. Filling in an older save (story, merger perks) only with invented saves.
+- Offline mode has not been tested in the built-in browser.
+- Batch 9's skip time, Empire boost and "Paid back" were tested with invented saves only, not
+  on Tushar's real save.
+- Batch 10 (Farm, Food giant): tapped through in the browser at iPhone size with an invented
+  save; typing a brand name not tried with the iPhone keyboard.
+
+- Batch 11 (World events): banner and history line checked in the browser at iPhone size with
+  an invented save; the heads-up wording and timing not seen over real days.
+
+Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
+left untouched in localStorage); number format is a setting (Short $4.1M default / Full /
+Full Indian); the ads replacement (free cooldown boost) isn't built.
