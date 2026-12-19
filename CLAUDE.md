@@ -20,7 +20,7 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-26` (batch 11: World events) |
+| Live version | Cache `trillionaire-v2-27` (5 free slots, 30 max) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
@@ -91,7 +91,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Rules + pacing (no Node on this Mac; use macOS's built-in engine):
   `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/test.js`
   It prints only failures and ends with "All checks passed (N)" (add `-- -v` to list every check). Pacing robot: $100K in 5.5h, $1M in 13.0h, $10M in
-  30.5h; these shouldn't move unless the balance was meant to change.
+  27.5h (was 30.5h before the 5 free slots); these shouldn't move unless the balance was meant to change.
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
