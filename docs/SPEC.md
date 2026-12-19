@@ -88,3 +88,32 @@ Farm and Food giant; batch 11 (19 Dec 2026): World events.
 Changed by Tushar (19 Dec 2026): 8 free business slots (`freeSlots: 8`), because slots got too
 expensive for expanding. The old paid prices now start at slot 9 ($25K) and run to slot 30,
 which is the ceiling (was 25). Old saves just get 5 extra free slots.
+
+To explore later, not agreed: start again with a permanent income boost once everything is
+built (after Mars colony).
+
+Numbers marked ~ are first guesses: tune them with `tools/balance.js` so payback sits
+next to the neighbouring businesses. Ask Tushar only if one can't balance.
+
+### Batch 11 details: World events (agreed 18 Dec 2026)
+- About every 3 days an event runs for 24 to 48 hours. Only bonuses, never penalties.
+- 12-hour heads-up before it starts ("Travel boom starts tomorrow at 9:00").
+- Picked only from events that help something you own (at the time it's chosen). Repeatable:
+  chosen from the save's seed + time, so reloads and long offline gaps give the same events.
+- Shown as a banner on the Business tab and a line in Company history (`Economy.note`).
+  Counts like a boost: in `advance`, `earnLump` and `incomePerHr(c,t,s)`.
+- Events:
+
+  | Event | Bonus |
+  |---|---|
+  | Oil price spike | Oil & Gas +50% |
+  | Travel boom | Airline +40%, Taxi and Ride-hailing +30% |
+  | Housing boom | Building sales +25% |
+  | Car craze | Dealership and Car maker +30% |
+  | Tech rush | IT and Chip maker +40% |
+  | Heatwave | Power +40% |
+  | Gold rush | Mining +50% |
+  | Fashion week | Clothing +40% |
+  | Shopping season | Shops +40% |
+  | Harvest festival | Farm +50% |
+  | Dividend season | Dividends +50% |
