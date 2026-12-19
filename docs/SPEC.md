@@ -86,7 +86,7 @@ Farm and Food giant; batch 11 (19 Dec 2026): World events.
 - [ ] 15. Mars colony
 
 Changed by Tushar (19 Dec 2026): 5 free business slots (`freeSlots: 5`). The old paid
-prices now start at slot 6 ($25K) and run to slot 27; slots 28 to 30 are new ($500T... see
+prices now start at slot 6 ($25K) and run to slot 27; slots 28 to 30 are new ($500Q, $2Qi, $8Qi; see
 `slotPrices` in data.js). Ceiling is 30 slots. Old saves just get 2 extra free slots.
 
 To explore later, not agreed: start again with a permanent income boost once everything is
