@@ -58,11 +58,10 @@ check('level 2 after 10 minutes', shop.level === 2 && r.events.length === 1);
 E.startCompany(s, 'shop', 'local', t);
 s.cash = 1e6;
 E.startCompany(s, 'taxi', null, t);
-E.startCompany(s, 'shop', 'local', t);
-E.startCompany(s, 'shop', 'local', t);
-check('5 free slots now used', E.slotsFree(s) === 0);
-check('6th company refused without a slot', E.canStart(s, 'shop', 'local') === 'no-slot');
-check('buy slot 6 for $25K', E.buySlot(s) && E.slotsFree(s) === 1);
+for (let i = 0; i < 5; i++) E.startCompany(s, 'shop', 'local', t);
+check('8 free slots now used', E.slotsFree(s) === 0);
+check('9th company refused without a slot', E.canStart(s, 'shop', 'local') === 'no-slot');
+check('buy slot 9 for $25K', E.buySlot(s) && E.slotsFree(s) === 1);
 
 /* ---- Taxi: buy cars, they earn, then wear out ---- */
 const taxi = s.companies.find(c => c.type === 'taxi');

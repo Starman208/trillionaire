@@ -29,17 +29,16 @@ const GameData = {
   startingCash: 10_000,
 
   /* ------------------------------------------------------------------
-     BUSINESS SLOTS ("My companies 5/5")
-     Every company you own takes one slot. The first 5 are free; each
-     next slot costs the price below (slot 6 costs $25K, and so on).
+     BUSINESS SLOTS ("My companies 8/8")
+     Every company you own takes one slot. The first 8 are free; each
+     next slot costs the price below (slot 9 costs $25K, and so on).
      30 slots at most.
      ------------------------------------------------------------------ */
-  freeSlots: 5,
+  freeSlots: 8,
   slotPrices: [
-    25e3, 150e3, 1e6, 5e6, 25e6, 100e6, 500e6, 2e9,      // slots 6–13
-    8e9, 20e9, 40e9, 60e9, 80e9, 1.5e12, 5e12, 20e12,    // slots 14–21
-    80e12, 300e12, 1e15, 5e15, 20e15, 100e15,             // slots 22–27
-    500e15, 2e18, 8e18,                                   // slots 28–30
+    25e3, 150e3, 1e6, 5e6, 25e6, 100e6, 500e6, 2e9,      // slots 9–16
+    8e9, 20e9, 40e9, 60e9, 80e9, 1.5e12, 5e12, 20e12,    // slots 17–24
+    80e12, 300e12, 1e15, 5e15, 20e15, 100e15,             // slots 25–30
   ],
 
   /* ------------------------------------------------------------------

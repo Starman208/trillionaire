@@ -20,7 +20,7 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-27` (5 free slots, 30 max) |
+| Live version | Cache `trillionaire-v2-28` (8 free slots, 30 max) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
