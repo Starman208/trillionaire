@@ -20,7 +20,7 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-30` (batch 16: More Stars a day) |
+| Live version | Cache `trillionaire-v2-31` (batch 16 + Stars screen fix) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
@@ -97,7 +97,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8657) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8659) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

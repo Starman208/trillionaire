@@ -42,7 +42,10 @@
           <div class="badge-ic">${Icon(m.icon, 20)}</div>
           <div class="grow">
             <div style="display:flex;justify-content:space-between"><span class="name">${m.name}</span>
-              <span class="muted" style="font-size:13px">${pr.done < m.steps.length ? `${pr.done}/${m.steps.length}` : `Next: ${fmt(pr.next[0])}`}</span></div>
+              <span class="muted" style="font-size:13px">${/* Within the fixed steps, or a ladder with no endless part that's
+                 finished (no "next" then): show "done/total". Past the end of
+                 an endless ladder: show the next target instead. */
+                pr.done < m.steps.length || !pr.next ? `${Math.min(pr.done, m.steps.length)}/${m.steps.length}` : `Next: ${fmt(pr.next[0])}`}</span></div>
             ${pr.next ? `<div class="sub"><span>${fmt(Math.floor(pr.value))} / ${fmt(pr.next[0])}</span><span class="star">${Icon('star', 12)} ${pr.next[1]}</span></div>
               <div class="bar" style="margin-top:6px"><i style="width:${share * 100}%"></i></div>`
               : `<div class="sub"><span class="green">${Icon('check', 12)} All done</span></div>`}
