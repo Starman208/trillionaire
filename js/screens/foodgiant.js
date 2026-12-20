@@ -70,7 +70,8 @@
         ${c.brands.length ? `<div class="list">${c.brands.map(b => `<div class="item"><div class="badge-ic">${Icon('basket', 20)}</div>
             <div class="grow"><div class="name">${b.name}</div><div class="sub">${about(b)}</div>
               <div style="margin-top:5px">${tagPills(G().tagsOf(b))}</div></div>
-            <div class="right">×${G().powerOf(b).toFixed(2)}<div class="sub">power</div></div></div>`).join('')}</div>` : ''}
+            <div class="right">×${G().powerOf(b).toFixed(2)}<div class="sub">power</div>
+              <button class="btn small" style="margin-top:6px" data-act="fgdrop" data-arg="${b.id}">${Icon('trash', 14)} Drop</button></div></div>`).join('')}</div>` : ''}
         ${c.brands.length && c.brands.length < K.maxBrands ? `<button class="btn" style="margin-top:10px" data-act="fgnew">${Icon('plus', 18)} Create a brand</button>` : ''}
         ${View.section('Numbers')}
         <div class="card tight">
@@ -105,6 +106,16 @@
         openSpot(c, id, Number(i));
       },
       fgnew(c) { openDesigner(c); },
+      fgdrop(c, id) {
+        const b = G().brand(c, Number(id));
+        if (!b) return;
+        UI.confirm({
+          icon: 'trash', title: `Discontinue ${b.name}?`,
+          body: `It comes off every shelf and frees its slot. You get ${Fmt.money(G().refundOf(b), true)} back. This can't be undone.`,
+          ok: 'Discontinue', danger: true,
+          onOk: () => { const got = G().discontinue(UI.state(), c, b.id, UI.now()); UI.toast('trash', `${b.name} discontinued`, '+' + Fmt.money(got, true)); },
+        });
+      },
     },
   };
   let shownWants = null;
@@ -156,7 +167,7 @@
             ${View.kv('Power', '×' + G().powerOf(p).toFixed(2))}
             ${View.kv(`At eye level in ${home.name}`, `${Fmt.perHr(K.unit * G().powerOf(p) * K.spots[0].mult, true)}, ×${K.match} when it fits`)}
           </div>
-          <p class="hint">Tags: snacks and drinks are treats, frozen meals budget, cereal and baby food healthy. A low price adds budget; finest quality at a high price adds premium.</p>
+          <p class="hint">Every category sells the same; it picks the tag: snacks and drinks are treats, frozen meals budget, cereal and baby food healthy. A low price adds budget; finest quality at a high price adds premium.</p>
           <button class="btn primary" data-act="go" data-dis="fd:no">Launch for ${Fmt.money(G().brandCost(p), true)}</button>
           <button class="btn" data-act="close-sheet">Cancel</button>`;
       },

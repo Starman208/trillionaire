@@ -89,6 +89,30 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 17 details: Food giant fixes (built 20 Dec 2026, agreed with Tushar)
+Why: Baby food at Finest/High beat every other choice (Cereal, Snacks, Frozen meals were
+never worth it), and a brand could never be removed.
+- **Equal categories:** every category's `power` becomes 1.0 (Snacks, Drinks, Frozen
+  meals, Cereal, Baby food). A category now only decides the brand's tag (Treats, Budget,
+  Healthy). Launch cost follows: $6M × quality cost for every category. Tags, quality and
+  price stay as they are. Brand power range becomes 0.72…1.375.
+- **Discontinue a brand:** a button on each brand (with a confirm: "Discontinue X? It comes
+  off every shelf. You get $Y back."). The brand comes off every shelf (those spots go
+  empty), its slot frees up, and you get 25% of its launch cost back (worked out with
+  today's prices, so the new equal categories). The refund is not taxed. History line:
+  "Discontinued X". Its name can be used again.
+- Existing save: brands keep their category, quality and price; their power is simply
+  worked out again under the new numbers (Baby food and Drinks brands earn a little less).
+  Nothing else changes.
+- Build checks: rerun `tools/balance.js` and note the new "after a week" figure for the
+  Food giant (was about $150M/hr); tests for equal power, discontinue (spots empty, slot
+  free, 25% back) and an old save loading.
+- Result: Food giant after a week (balance.js, sorting shelves) about $136M/hr (was ~$150M);
+  never sorting about $121M/hr. Pacing robot unchanged.
+- As built: the button on each brand says "Drop" (the confirm sheet says "Discontinue").
+  The refund also comes off "Invested" and "Spent on brands", so payback stays honest.
+
+
 ### Batch 16 details: More Stars a day (built 20 Dec 2026, agreed with Tushar)
 Today a full day pays at most 75 Stars (daily goals); milestones pay once. Aim: a normal
 day pays about 165 to 180. None of it pays Stars in developer mode (like goals and
@@ -658,3 +682,9 @@ Dec 2026 change batch (Tushar), done:
   The first `checkMilestones` with `endlessOn` false ticks off passed endless steps unpaid.
 - `portfolioBase(s, t, id)` can now give one kind only ('shares').
 
+### Batch 17: Food giant fixes
+  - data.js `foodgiant.cats[].power` all 1; new `foodgiant.refund: 0.25`.
+  - `biz/foodgiant.js`: `refundOf(b)` = `brandCost(b) × refund` (today's prices);
+    `discontinue(s, c, id, now)` empties its spots in every region, removes it, adds cash,
+    lowers `invested` and `brandSpent`, notes `{k:'dropbrand', name, got}` (story.js row).
+  - Screen action `fgdrop` uses `UI.confirm`. Tests in test.js "Batch 17".

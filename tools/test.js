@@ -1462,7 +1462,7 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   const a = FG.launchBrand(g, c, { name: ' <i>Yum</i> ', cat: 'snacks', quality: 'good', price: 'fair' }, t);
   check('a good snack brand costs $6M; names lose HTML', a && near(cash - g.cash, 6e6) && a.name === 'iYum/i');
   const b = FG.launchBrand(g, c, { name: '', cat: 'baby', quality: 'finest', price: 'high' }, t);
-  check('no name? one is suggested', b.name === 'Little Spoon' && near(FG.powerOf(b), 1.2 * 1.25 * 1.1));
+  check('no name? one is suggested', b.name === 'Little Spoon' && near(FG.powerOf(b), 1.25 * 1.1));
   check('a brand launch goes in the history', g.story.log.filter(x => x.k === 'brand').length === 2);
   // Shelves.
   FG.place(c, 'home', 1, a.id);
@@ -1501,6 +1501,26 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   E.advance(g, t += 30 * 24 * H);
   check('a manager keeps every shelf in the best order', c.regions.every(x => !FG.canImprove(c, t) && x.spots.every(Boolean)));
   check('…and gets listed everywhere', c.regions.length === K.regions.length);
+})();
+
+/* ---- Batch 17: Food giant fixes ---- */
+(() => {
+  const FG = E.mechanics.foodgiant, T0 = 1e12;
+  const g = E.newGame(T0); g.cash = 1e12; g.slotsBought = 10; const t = T0;
+  const c = E.startCompany(g, 'foodgiant', null, t);
+  const same = ['snacks', 'drinks', 'frozen', 'cereal', 'baby'].map(k => ({ cat: k, quality: 'finest', price: 'high' }));
+  check('every category has the same power and launch cost', same.every(d => near(FG.powerOf(d), 1.25 * 1.1) && near(FG.brandCost(d), 6e6 * 1.8)));
+  const a = FG.launchBrand(g, c, { name: 'A', cat: 'baby', quality: 'finest', price: 'high' }, t);
+  const b = FG.launchBrand(g, c, { name: 'B', cat: 'drinks', quality: 'good', price: 'fair' }, t);
+  c.regions.push({ id: 'north', spots: [0, 0, 0] });
+  FG.place(c, 'home', 0, a.id); FG.place(c, 'home', 1, b.id); FG.place(c, 'north', 2, a.id);
+  const cash = g.cash, spent = c.brandSpent, inv = c.invested;
+  const got = FG.discontinue(g, c, a.id, t);
+  check('discontinuing gives 25% of the launch cost back', near(got, 6e6 * 1.8 * 0.25) && near(g.cash - cash, got) && near(spent - c.brandSpent, got) && near(inv - c.invested, got));
+  check('…takes it off every shelf and frees its slot', c.regions[0].spots.join() === `0,${b.id},0` && c.regions[1].spots.join() === '0,0,0' && c.brands.length === 1 && !FG.brand(c, a.id));
+  check('…goes in the history, and an unknown brand gives nothing', g.story.log.some(x => x.k === 'dropbrand' && x.name === 'A') && FG.discontinue(g, c, 999, t) === 0);
+  check('the name can be used again', FG.suggestName(c, 'baby') === 'Little Spoon' && FG.launchBrand(g, c, { name: 'A', cat: 'baby', quality: 'good', price: 'fair' }, t).name === 'A');
+  check('a brand from an old save earns with the new power', near(FG.powerOf({ cat: 'baby', quality: 'good', price: 'fair' }), 1));
 })();
 
 /* ---- Batch 10: goals, and long absences ---- */

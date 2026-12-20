@@ -570,7 +570,8 @@ const GameData = {
                  this many times more; wants change every wantHours
        regions   mult = how big its shoppers' market is; fee and hours
                  to get listed there (home: you start in it)
-       Brand power = category × quality × price. Its tags: the
+       Brand power = quality × price (every category is 1 since batch
+       17, so a category only picks the tag). Its tags: the
        category's own tag, + budget for a low price, + premium for
        finest quality at a high price.
        brandCost   launch price for power-1 "good" quality; × category
@@ -589,6 +590,7 @@ const GameData = {
     maxBrands: 8,
     nameMax: 20,
     brandCost: 6e6,
+    refund: 0.25,   // discontinuing a brand gives back this share of its launch cost
     tags: [
       { id: 'healthy', name: 'Healthy', icon: 'leaf' },
       { id: 'budget',  name: 'Budget',  icon: 'tag' },
@@ -596,11 +598,11 @@ const GameData = {
       { id: 'premium', name: 'Premium', icon: 'crown' },
     ],
     cats: [
-      { id: 'snacks', name: 'Snacks',       power: 1.0,  tag: 'treats',  names: ['Crunchy Bits', 'Snack Attack', 'Golden Crisps'] },
-      { id: 'drinks', name: 'Drinks',       power: 1.1,  tag: 'treats',  names: ['Fizz Up', 'Sunny Squeeze', 'Cool Splash'] },
-      { id: 'frozen', name: 'Frozen meals', power: 1.0,  tag: 'budget',  names: ['Quick Plate', 'Freezer Feast', 'Dinner Done'] },
-      { id: 'cereal', name: 'Cereal',       power: 0.95, tag: 'healthy', names: ['Morning Oats', 'Bran Bright', 'Sunrise Flakes'] },
-      { id: 'baby',   name: 'Baby food',    power: 1.2,  tag: 'healthy', names: ['Little Spoon', 'Tiny Tummy', 'First Bites'] },
+      { id: 'snacks', name: 'Snacks',       power: 1,     tag: 'treats',  names: ['Crunchy Bits', 'Snack Attack', 'Golden Crisps'] },
+      { id: 'drinks', name: 'Drinks',       power: 1,     tag: 'treats',  names: ['Fizz Up', 'Sunny Squeeze', 'Cool Splash'] },
+      { id: 'frozen', name: 'Frozen meals', power: 1,     tag: 'budget',  names: ['Quick Plate', 'Freezer Feast', 'Dinner Done'] },
+      { id: 'cereal', name: 'Cereal',       power: 1,     tag: 'healthy', names: ['Morning Oats', 'Bran Bright', 'Sunrise Flakes'] },
+      { id: 'baby',   name: 'Baby food',    power: 1,     tag: 'healthy', names: ['Little Spoon', 'Tiny Tummy', 'First Bites'] },
     ],
     qualities: [
       { id: 'basic',  name: 'Basic',  power: 0.8,  cost: 0.6 },

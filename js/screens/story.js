@@ -240,6 +240,7 @@ const Chart = (() => {
     car:   x => ({ icon: 'car', color: E.type('carmaker').accent, title: `First car designed: ${x.name}`, sub: buyers(x.group) }),
     crop:  x => { const k = E.mechanics.farm.crop(x.crop); return { icon: k.icon, color: E.type('farm').accent, title: `First ${k.name.toLowerCase()} harvested`, sub: x.name }; },
     brand: x => ({ icon: 'basket', color: E.type('foodgiant').accent, title: `New food brand: ${x.name}`, sub: E.mechanics.foodgiant.cat(x.cat).name }),
+    dropbrand: x => ({ icon: 'trash', color: 'var(--red)', title: `Discontinued ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
     event: x => { const e = Events.byId(x.id); return { icon: e.icon, color: 'var(--amber)', title: e.name, sub: e.about }; },
     best:  x => ({ icon: 'trophy', color: 'var(--amber)', title: `Best-selling car: ${x.name}`, sub: buyers(x.group), right: Fmt.money(x.sales, true) }),
     worth: x => {

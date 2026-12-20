@@ -79,6 +79,22 @@
     return b;
   }
 
+  // Discontinue a brand: off every shelf, its slot frees up, and a
+  // share of its launch cost (at today's prices) comes back.
+  const refundOf = b => brandCost(b) * K.refund;
+  function discontinue(s, c, id, now) {
+    const b = brand(c, id);
+    if (!b) return 0;
+    const back = refundOf(b);
+    for (const x of c.regions) x.spots = x.spots.map(y => (y === id ? 0 : y));   // empty its spots
+    c.brands = c.brands.filter(y => y !== b);
+    s.cash += back;
+    c.invested -= back;                     // money back = less put in
+    c.brandSpent -= back;
+    E.note(s, now, { k: 'dropbrand', name: b.name, got: back });
+    return back;
+  }
+
   /* ---------- What shoppers want ---------- */
 
   // Which 8-hour block we're in, counted from when the company opened.
@@ -193,7 +209,7 @@
 
     // Extra helpers the screens, managers and goals use:
     cat, quality, priceLvl, region, tag, brand, mine, tagsOf, powerOf, brandCost, cleanName, suggestName,
-    brandBlocker, launchBrand, block, nextWantAt, want, fits, spotIncome, regionIncome, place,
+    brandBlocker, launchBrand, refundOf, discontinue, block, nextWantAt, want, fits, spotIncome, regionIncome, place,
     bestSpots, gain, shelfIncome, canImprove, arrange, enterBlocker, enter, nextRegion,
   });
 })();
