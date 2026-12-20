@@ -89,6 +89,13 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Car lot upgrade (dealership)
+The used-car market was fixed at 6 offers, which limited bigger bays and showrooms. A third paid
+upgrade, **Car lot**, sets how many offers each refresh brings: 6 → 10 ($25K) → 20 ($100K) →
+40 ($400K) → 100 ($1.2M). Takes 50 min like the others; when done, the market refreshes at once
+with the bigger set. The manager (Expand switch) buys it when the lot is smaller than the bay.
+Old saves start at level 0 (6 offers), no migration needed.
+
 ## Batch 11: World events (built 19 Dec 2026)
 - About every 3 days an event runs for 24 to 48 hours; bonuses only. 12-hour heads-up
   ("Shopping season: Shops +40% · starts tomorrow at 9:00") as a banner at the top of the
@@ -580,3 +587,9 @@ Dec 2026 change batch (Tushar), done:
     moves them and resets `slot`, so skipped hours get their own events; slots that would overlap
     an existing event are ignored. The chosen event depends on what you own at the heads-up.
   - Tests load events.js after the pacing robot, so the robot's numbers don't move.
+
+### Car lot (dealership) — technical notes
+- Data: `dealership.lot` in data.js (`start`, `upgrades`). Save fields `lotLevel`, `lotUntil`.
+  `marketSize` is now only the starting size; `lotSize(c)` is the real one. `nextUpgrade/upgrade(c, 'lot')`.
+- Test flake (not from this change): "crews keep digging gold" fails ~7% of runs because the
+  mining seed uses `Math.random`. Re-run if it is the only failure.

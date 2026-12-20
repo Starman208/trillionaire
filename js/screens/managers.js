@@ -49,6 +49,7 @@ const ManagerView = (() => {
     expand:  n => `ordered ${n} places`,
     desks:   n => `ordered ${n} desks`,
     showroom: n => `expanded the showroom${n > 1 ? ` ${n} times` : ''}`,
+    lot:     n => `expanded the car lot${n > 1 ? ` ${n} times` : ''}`,
     bay:     n => `expanded the service bay${n > 1 ? ` ${n} times` : ''}`,
     crew:    n => `hired ${many(n, 'crew', 'crews')}`,
     line:    n => `bought ${many(n, 'production line', 'production lines')}`,

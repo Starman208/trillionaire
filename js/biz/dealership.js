@@ -13,6 +13,7 @@
                state: 'bay' | 'repair' | 'listed', doneAt, sellAt, … } ]
      bayLevel / bayUntil        service bay size and its upgrade timer
      showLevel / showUntil      showroom size and its upgrade timer
+     lotLevel / lotUntil        car lot (how many offers) and its upgrade timer
      skills: { engine: 7, … }   repairs done per part type
      seed                       for the random offers (see rnd below)
    ===================================================================== */
@@ -64,7 +65,7 @@
   function market(c, now) {
     if (now < c.switchUntil) return [];
     if (now >= c.marketUntil) {
-      c.market = Array.from({ length: K.marketSize }, () => makeOffer(c));
+      c.market = Array.from({ length: lotSize(c) }, () => makeOffer(c));
       c.marketUntil = now + K.marketMinutes * MIN;
     }
     return c.market;
@@ -73,13 +74,14 @@
   /* ---------- Capacity ---------- */
   const baySize = c => c.bayLevel ? K.bay.upgrades[c.bayLevel - 1].to : K.bay.start;
   const showSize = c => c.showLevel ? K.showroom.upgrades[c.showLevel - 1].to : K.showroom.start;
+  const lotSize = c => c.lotLevel ? K.lot.upgrades[c.lotLevel - 1].to : K.lot.start;
   const inBay = c => c.cars.filter(x => x.state !== 'listed').length;
   const listed = c => c.cars.filter(x => x.state === 'listed').length;
 
   // which = 'bay' or 'show'
   function nextUpgrade(c, which) {
-    const list = which === 'bay' ? K.bay.upgrades : K.showroom.upgrades;
-    return list[which === 'bay' ? c.bayLevel : c.showLevel] || null;
+    const k = which === 'bay' ? K.bay : which === 'lot' ? K.lot : K.showroom;
+    return k.upgrades[which === 'bay' ? c.bayLevel : which === 'lot' ? c.lotLevel : c.showLevel] || null;
   }
   function upgrade(s, c, which, now) {
     const up = nextUpgrade(c, which), key = which + 'Until';
@@ -175,7 +177,7 @@
       baseName: 'Car dealership',
       fields: {
         spec: 'mass', switchUntil: 0, market: [], marketUntil: 0, cars: [], nextCar: 1,
-        bayLevel: 0, bayUntil: 0, showLevel: 0, showUntil: 0,
+        bayLevel: 0, bayUntil: 0, showLevel: 0, showUntil: 0, lotLevel: 0, lotUntil: 0,
         skills: {}, sold: 0, profit: 0, sales: 0, seed: (now || 1) | 0,
       },
     }),
@@ -184,7 +186,7 @@
       let next = Infinity;
       const consider = x => { if (x > t && x < next) next = x; };
       for (const x of c.cars) consider(x.state === 'repair' ? x.doneAt : x.state === 'listed' ? x.sellAt : 0);
-      consider(c.bayUntil); consider(c.showUntil);
+      consider(c.bayUntil); consider(c.showUntil); consider(c.lotUntil);
       return next;
     },
     applyEvents(c, t, report, earn) {
@@ -209,6 +211,11 @@
         }
       }
       if (c.bayUntil && c.bayUntil <= t) { c.bayLevel++; c.bayUntil = 0; report.events.push({ job: 'big', uid: c.uid, icon: 'wrench', text: `Service bay now holds ${baySize(c)} cars` }); }
+      if (c.lotUntil && c.lotUntil <= t) {
+        c.lotLevel++; c.lotUntil = 0;
+        c.marketUntil = 0;       // fresh, bigger set of offers straight away
+        report.events.push({ job: 'big', uid: c.uid, icon: 'car', text: `Car lot now offers ${lotSize(c)} cars` });
+      }
       if (c.showUntil && c.showUntil <= t) { c.showLevel++; c.showUntil = 0; report.events.push({ job: 'big', uid: c.uid, icon: 'tag', text: `Showroom now holds ${showSize(c)} cars` }); }
     },
     // Company + upgrades + every car at its true current value.
@@ -222,16 +229,17 @@
       }
       if (c.bayUntil) out.push({ key: 'bay', label: 'Service bay expansion', endsAt: c.bayUntil, set: t => { c.bayUntil = t; } });
       if (c.showUntil) out.push({ key: 'show', label: 'Showroom expansion', endsAt: c.showUntil, set: t => { c.showUntil = t; } });
+      if (c.lotUntil) out.push({ key: 'lot', label: 'Car lot expansion', endsAt: c.lotUntil, set: t => { c.lotUntil = t; } });
       return out;
     },
     shift(c, back) {
       for (const x of c.cars) { x.doneAt = back(x.doneAt); x.sellAt = back(x.sellAt); }
-      c.bayUntil = back(c.bayUntil); c.showUntil = back(c.showUntil);
+      c.bayUntil = back(c.bayUntil); c.showUntil = back(c.showUntil); c.lotUntil = back(c.lotUntil);
       c.switchUntil = back(c.switchUntil); c.marketUntil = back(c.marketUntil);
     },
 
     // Extra helpers the screens use:
-    spec, model, skillLevel, carValue, valueRange, market, baySize, showSize, inBay, listed,
+    spec, model, skillLevel, carValue, valueRange, market, baySize, showSize, lotSize, inBay, listed,
     nextUpgrade, upgrade, canBuy, buy, car, diagnoseCost, diagnose, unknownParts, diagnoseAll,
     repairCost, repairCostRange, repairGain, repairGainRange, worthRepairing, repair,
     canList, list, setSpec,

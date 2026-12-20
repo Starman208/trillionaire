@@ -313,6 +313,8 @@ const Managers = (() => {
       };
       if (C.listed(c) >= C.showSize(c)) grow('show', 'showroom');
       else if (C.inBay(c) >= C.baySize(c)) grow('bay', 'bay');
+      // Fewer offers than places in the bay: a bigger car lot.
+      else if (C.lotSize(c) < C.baySize(c)) grow('lot', 'lot');
     },
 
     // Every crew busy: hire another, and send it out right away.

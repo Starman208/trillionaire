@@ -40,13 +40,14 @@
   }
 
   function capacityCard(c, which, t) {
-    const bay = which === 'bay';
-    const used = bay ? K().inBay(c) : K().listed(c), size = bay ? K().baySize(c) : K().showSize(c);
-    const up = K().nextUpgrade(c, which), until = bay ? c.bayUntil : c.showUntil;
+    const bay = which === 'bay', lot = which === 'lot';
+    const used = bay ? K().inBay(c) : lot ? K().market(c, t).length : K().listed(c);
+    const size = bay ? K().baySize(c) : lot ? K().lotSize(c) : K().showSize(c);
+    const up = K().nextUpgrade(c, which), until = bay ? c.bayUntil : lot ? c.lotUntil : c.showUntil;
     return `<div class="card" style="margin:0">
-      <div class="kv" style="padding-top:0"><span class="k">${bay ? 'Service bay' : 'Showroom'}</span>${Icon(bay ? 'wrench' : 'tag', 18)}</div>
+      <div class="kv" style="padding-top:0"><span class="k">${bay ? 'Service bay' : lot ? 'Car lot' : 'Showroom'}</span>${Icon(bay ? 'wrench' : lot ? 'car' : 'tag', 18)}</div>
       <div class="big-money" style="font-size:26px;margin-top:6px">${used}/${size}</div>
-      <div class="big-label">${bay ? 'cars being prepared' : 'cars for sale'}</div>
+      <div class="big-label">${bay ? 'cars being prepared' : lot ? 'used cars on offer' : 'cars for sale'}</div>
       ${until ? `<div style="margin-top:10px">${View.timerPill(`du:${which}`, (until - t) / 1000)}</div>`
         : up ? `<button class="btn small" style="width:100%;margin-top:10px" data-act="dup" data-arg="${which}" data-dis="dud:${which}">→ ${up.to} · ${Fmt.money(up.price, true)}</button>`
         : `<div class="big-label" style="margin-top:10px">Fully expanded</div>`}
@@ -77,6 +78,7 @@
           <span class="muted">Change</span>${Icon('chevron-right', 18)}
         </button>
         <div class="row2">${capacityCard(c, 'bay', t)}${capacityCard(c, 'show', t)}</div>
+        <div style="margin-top:10px">${capacityCard(c, 'lot', t)}</div>
         <button class="btn primary" style="margin-top:12px" data-act="open" data-to="carmarket" data-uid="${c.uid}" ${t < c.switchUntil ? 'disabled' : ''}>
           ${Icon('search', 18)} Browse used cars <span class="sub">${offers} on offer</span></button>
         ${View.section('Service bay', `${bayCars.length}/${K().baySize(c)}`)}
@@ -101,10 +103,10 @@
         out['dr:' + x.id] = Fmt.time((x.doneAt - t) / 1000);
         out['ds:' + x.id] = Fmt.time((x.sellAt - t) / 1000);
       }
-      for (const w of ['bay', 'show']) {
+      for (const w of ['bay', 'show', 'lot']) {
         const up = K().nextUpgrade(c, w);
         out['dud:' + w] = !up || s.cash < up.price;
-        out['du:' + w] = Fmt.time(((w === 'bay' ? c.bayUntil : c.showUntil) - t) / 1000);
+        out['du:' + w] = Fmt.time(((w === 'bay' ? c.bayUntil : w === 'lot' ? c.lotUntil : c.showUntil) - t) / 1000);
       }
       return out;
     },
@@ -116,7 +118,7 @@
     },
     actions: {
       dup(c, which) {
-        if (K().upgrade(UI.state(), c, which, UI.now())) UI.toast('clock', `${which === 'bay' ? 'Service bay' : 'Showroom'} expanding`, `Ready in ${KD.upgradeMinutes} min`);
+        if (K().upgrade(UI.state(), c, which, UI.now())) UI.toast('clock', `${which === 'bay' ? 'Service bay' : which === 'lot' ? 'Car lot' : 'Showroom'} expanding`, `Ready in ${KD.upgradeMinutes} min`);
       },
       dspec(c) {
         UI.sheet({

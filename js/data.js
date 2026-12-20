@@ -278,7 +278,7 @@ const GameData = {
   dealership: {
     price: 1_500_000,
     lumpTaxRate: 0.03,
-    marketSize: 6,          // offers on the market at once
+    marketSize: 6,          // offers on the market at the start (the car lot upgrades raise it)
     marketMinutes: 30,      // a fresh set of offers every 30 minutes
     sellMinutes: 30,        // a listed car sells after 30 minutes
     repairMinutes: 10,      // per part repaired
@@ -302,6 +302,8 @@ const GameData = {
     // Showroom = cars listed for sale. Upgrades take 50 minutes.
     bay:      { start: 5, upgrades: [{ to: 10, price: 30_000 }, { to: 40, price: 120_000 }, { to: 100, price: 1.3e6 }] },
     showroom: { start: 5, upgrades: [{ to: 10, price: 20_000 }, { to: 40, price: 80_000 },  { to: 100, price: 1e6 }] },
+    // Car lot = how many used cars the market offers at once.
+    lot:      { start: 6, upgrades: [{ to: 10, price: 25_000 }, { to: 20, price: 100_000 }, { to: 40, price: 400_000 }, { to: 100, price: 1.2e6 }] },
     upgradeMinutes: 50,
     // value = what the car sells for in perfect condition.
     specialisations: [

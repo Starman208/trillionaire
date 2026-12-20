@@ -1193,6 +1193,7 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
     const d = E.startCompany(g, 'dealership', null, t), DL = E.mechanics.dealership; d.seed = 3;
     G.hire(d, t); G.set(d, { expand: true }); E.advance(g, t += 100 * H);
     check('a busy dealership grows its showroom', d.showLevel > 0 && d.sold > 100);
+    check('…and its car lot', d.lotLevel > 0 && DL.lotSize(d) > D.dealership.lot.start);
     const m = E.startCompany(g, 'mining', null, t), MI = E.mechanics.mining; G.hire(m, t); G.set(m, { expand: true, mineral: 'gold' });
     E.advance(g, t += 100 * H);
     check('busy crews get more crews', m.crews.length > D.mining.startCrews && MI.idle(m) <= 1);
@@ -1587,6 +1588,17 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
     check('history logs events', s.story.log.filter(x => x.k === 'event').length >= Math.min(began, 6) - 0); }
   // 6. fast-forward moves events too
   { const s = mk(); ownAll(s); E.advance(s, t0 + 10 * 24 * H); const f = s.events.list[0].from; E.shiftTime(s, 5 * H); check('shiftTime moves events', s.events.list[0].from === f - 5 * H); }
+}
+
+{ // car lot: the market size is an upgrade (6 → 10 → 20 → 40 → 100)
+  const T0 = 1e12, g = E.newGame(T0); g.cash = 1e9;
+  const c = E.startCompany(g, 'dealership', null, T0), DL = E.mechanics.dealership; let t = T0;
+  check('car lot starts at 6 offers', DL.market(c, t).length === 6);
+  check('car lot upgrade is paid for', DL.upgrade(g, c, 'lot', t) && g.cash < 1e9 && !DL.upgrade(g, c, 'lot', t));
+  E.advance(g, t += 51 * 60000);
+  check('car lot now offers 10 and a fresh set', c.lotLevel === 1 && DL.market(c, t).length === 10);
+  for (let i = 0; i < 3; i++) { DL.upgrade(g, c, 'lot', t); E.advance(g, t += 51 * 60000); }
+  check('fully expanded car lot offers 100', DL.lotSize(c) === 100 && DL.market(c, t).length === 100 && !DL.nextUpgrade(c, 'lot'));
 }
 
 say(fails ? `\n${fails} FAILED (${passes} passed)` : `\nAll checks passed (${passes})`);
