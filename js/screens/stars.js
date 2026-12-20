@@ -2,12 +2,23 @@
    screens/stars.js — STARS (the premium currency)
    ---------------------------------------------------------------------
    Opened from the Stars counter in the top bar (or Profile). Shows your
-   Stars, today's goals (drawn by screens/goals.js), skip time, boosts that are running, and every
+   Stars, the check-in streak, this week's and today's goals (drawn by
+   screens/goals.js), skip time, boosts that are running, and every
    milestone ladder with how far along you are.
    ===================================================================== */
 
 (() => {
   const E = Economy, ST = E.D.stars;
+
+  // Check-in streak: today's day and pay, and what tomorrow brings.
+  function streakCard(s) {
+    const k = s.streak || { day: 0 }, day = Math.max(1, k.day);
+    return `<div class="card tight" style="display:flex;align-items:center;gap:10px">
+      <span class="star">${Icon('flame', 22)}</span>
+      <div class="grow"><b>Day ${day} check-in streak</b>
+        <div class="muted">Today ${View.starCost(Goals.streakPay(day))} · tomorrow ${View.starCost(Goals.streakPay(day + 1))}. Missing a day drops it back ${E.D.goals.streak.missedDays} days.</div></div>
+    </div>`;
+  }
 
   UI.screen('stars', {
     title: 'Stars',
@@ -31,7 +42,7 @@
           <div class="badge-ic">${Icon(m.icon, 20)}</div>
           <div class="grow">
             <div style="display:flex;justify-content:space-between"><span class="name">${m.name}</span>
-              <span class="muted" style="font-size:13px">${pr.done}/${m.steps.length}</span></div>
+              <span class="muted" style="font-size:13px">${pr.done < m.steps.length ? `${pr.done}/${m.steps.length}` : `Next: ${fmt(pr.next[0])}`}</span></div>
             ${pr.next ? `<div class="sub"><span>${fmt(Math.floor(pr.value))} / ${fmt(pr.next[0])}</span><span class="star">${Icon('star', 12)} ${pr.next[1]}</span></div>
               <div class="bar" style="margin-top:6px"><i style="width:${share * 100}%"></i></div>`
               : `<div class="sub"><span class="green">${Icon('check', 12)} All done</span></div>`}
@@ -43,7 +54,8 @@
           <div class="big-money star" style="display:flex;gap:8px;justify-content:center;align-items:center">${Icon('star', 30)}<span data-live="st:n">${Fmt.count(s.stars)}</span></div>
           <div class="big-label">Stars · ${Fmt.count(s.starsEarned || 0)} earned, ${Fmt.count(s.starsSpent || 0)} spent</div>
         </div>
-        <p class="hint">Stars come from daily goals and milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, on the Business tab to boost every business, on Profile for an Empire boost, or here to skip time.</p>
+        ${streakCard(s)}
+        <p class="hint">Stars come from your daily check-in, daily and weekly goals, world events and milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, on the Business tab to boost every business, on Profile for an Empire boost, or here to skip time.</p>
         ${s.dev ? '<p class="hint">Developer mode: milestones are off and daily goals pay nothing; you start with plenty of Stars.</p>' : ''}
 
         ${GoalsView.card(s, t)}

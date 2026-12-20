@@ -10,7 +10,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Every new time field goes in `Economy.shiftTime` and its test in `tools/test.js`.
 - [ ] Timers that can be finished with Stars: `timers(c,t)` → `{key,label,endsAt,set}`.
 - [ ] If it can sit idle: an entry in `js/todo.js`, worded in business.js → `todoText`.
-- [ ] Daily goals: call `Economy.did(s, what, n, at)`; add to `KINDS` (goals.js) and `WORDS`
+- [ ] Daily goals: call `Economy.did(s, what, n, at)` (pass the company as 5th arg for money); add to `KINDS` (goals.js) and `WORDS`
       (screens/goals.js). One-off sales are counted as `'sale:' + type` already.
 - [ ] Managers: a job in `JOBS` (and `GROW` if it can expand) in managers.js, words in
       `WORDS`/`DID` in screens/managers.js. Mark pointless messages `job: 'routine'`/`'big'`.

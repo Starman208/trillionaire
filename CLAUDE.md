@@ -20,7 +20,7 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-29` (8 free slots, 30 max) |
+| Live version | Cache `trillionaire-v2-30` (batch 16: More Stars a day) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
@@ -78,6 +78,8 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 
 
 ## Lasting decisions (more in SPEC.md)
+- Stars a day (batch 16): check-in streak 5→35, daily goals 120, weekly challenge 150, world
+  event goal 40, endless milestones. None of it pays in dev mode.
 - Tax: each company owes 4%…16% of what it earns (by its own hourly income). Unpaid for 72h →
   it stops earning until paid. Safety net: `Economy.canSettle`.
 - Photos come from Wikipedia's REST API at runtime (`page/summary/<title>`, 500px thumbs).

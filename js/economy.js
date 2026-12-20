@@ -53,7 +53,8 @@ const Economy = (() => {
   const portfolioValue = (s, id, t) => portfolios.filter(p => p.id === id).reduce((a, p) => a + p.value(s, t), 0);
   // Rent + dividends per hour. An Empire boost raises them too; pass
   // raw = true for the amount without it (daily goals use that).
-  const portfolioBase = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t), 0);
+  // id = only that kind ('shares'); leave it out for all of them.
+  const portfolioBase = (s, t, id) => portfolios.filter(p => !id || p.id === id).reduce((a, p) => a + p.incomePerHr(s, t), 0);
   // The Empire boost counts for rent and dividends; Dividend season only for shares.
   const portMult = (p, s, t) => 1 + empireFor(s, t) + (events && p.id === 'shares' ? events.dividends(s, t) : 0);
   const portfolioIncome = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t) * portMult(p, s, t), 0);
@@ -74,7 +75,9 @@ const Economy = (() => {
   let goals = null;
   const registerGoals = rules => { goals = rules; };
   // A manager's work doesn't count, except the money it brings in.
-  const did = (s, what, n, at) => { if (goals && (!managing || what === 'earn')) goals.did(s, what, n, at); };
+  // c = the company it happened in, when there is one (the world event goal
+  // only counts money from the businesses the event boosts).
+  const did = (s, what, n, at, c) => { if (goals && (!managing || what === 'earn')) goals.did(s, what, n, at, c); };
 
   // Managers (js/managers.js) plug in here. cut(c) = the share of a
   // company's income its manager takes (0 = no manager).
@@ -126,6 +129,10 @@ const Economy = (() => {
       story: { past: [], pts: [[now, D.startingCash]], log: [], best: null },
       // Today's three goals (see goals.js). Empty = picked on the next check.
       goals: { list: [], until: 0, swapped: false, bonus: 0, last: [] },
+      streak: { day: 0, until: 0 },   // daily check-in: day of the streak, when the next one is due
+      week: { id: null, need: 0, have: 0, paid: 0, until: 0 },   // weekly challenge (goals.js)
+      eventGoals: [],       // world event goals: [{ id, from, to, need, have, paid }]
+      endlessOn: false,     // true once milestones past the end of a ladder are being counted
       settings: { theme: 'graphite', numFmt: 'short' },
     };
   }
@@ -285,7 +292,7 @@ const Economy = (() => {
       const amount = c.held;
       c.held = 0;
       credit(s, c, amount, lumpRate(c), now, null);
-      did(s, 'earn', amount, now);
+      did(s, 'earn', amount, now, c);
     }
     return true;
   }
@@ -357,7 +364,7 @@ const Economy = (() => {
       return false;
     }
     credit(s, c, amount, lumpRate(c), t, report);
-    did(s, 'earn', amount, t);
+    did(s, 'earn', amount, t, c);
     return true;
   }
 
@@ -440,13 +447,17 @@ const Economy = (() => {
       // Net worth chart: one point for every whole hour in this stretch.
       if (story) for (let q = story.nextAt(t); q <= next; q += HOUR) story.point(s, q, worthDuring(s, t, q, costs));
 
-      // Daily goals: money earned in this stretch, but only up to midnight.
-      // Like the chart, we work it out without stopping the clock there.
-      const goalEnd = goals ? Math.min(next, goals.earnUntil(s)) : 0;
-      if (goalEnd > t) {
-        let sum = portfolioIncome(s, t) * ((goalEnd - t) / HOUR);
-        for (const c of s.companies) sum += earnedBetween(s, c, t, goalEnd);
-        did(s, 'earn', sum, t);
+      // "Earn $X" goals (today's, this week's, the world event's): money
+      // earned in this stretch, but only inside each goal's own time (today
+      // ends at midnight). Like the chart, we work it out without stopping
+      // the clock there. w.company = only those companies (event goal).
+      if (goals) for (const w of goals.earnWindows(s, t)) {
+        const a = Math.max(t, w.from), b = Math.min(next, w.to);
+        if (b <= a) continue;
+        let sum = 0;
+        for (const p of portfolios) if (!w.company || (w.shares && p.id === 'shares')) sum += p.incomePerHr(s, t) * portMult(p, s, t) * ((b - a) / HOUR);
+        for (const c of s.companies) if (!w.company || w.company(c)) sum += earnedBetween(s, c, a, b);
+        w.add(sum);
       }
 
       // 2. Pay income for the stretch t → next.
@@ -535,7 +546,7 @@ const Economy = (() => {
     for (const id in s.perks || {}) s.perks[id] = back(s.perks[id]);
     for (const p of portfolios) p.shift(s, back);
     if (story) story.shift(s, back);
-    if (goals && !keepGoals) goals.shift(s, back);
+    if (goals) goals.shift(s, back, keepGoals);
   }
 
   /* ---------- Stars: boosts, "finish now", milestones ----------------- */
@@ -561,6 +572,7 @@ const Economy = (() => {
     s.stars -= tier.stars;
     s.starsSpent += tier.stars;
     s.boosts.push({ uid, pct: tier.pct, endsAt: t + tier.hours * HOUR });
+    did(s, 'boost', 1, t);                  // for the weekly challenge
     return true;
   }
 
@@ -603,6 +615,7 @@ const Economy = (() => {
     s.starsSpent += tier.stars;
     if (!s.skips || t >= s.skips.until) s.skips = { until: nextMidnight(t), hours: 0 };
     s.skips.hours += hours;
+    did(s, 'boost', 1, t);                  // a skip counts as a boost (weekly challenge)
     shiftTime(s, hours * HOUR, true);
     return true;
   }
@@ -635,29 +648,45 @@ const Economy = (() => {
     property:  s => (s.props || []).length,
     shares:    (s, t) => portfolioValue(s, 'shares', t),
   };
+  /* Step i of a ladder: [goal, stars], or null past its end. A ladder
+     with `endless: [times, stars]` goes on after its last step: each
+     further step is `times` bigger than the one before it. */
+  function stepOf(m, i) {
+    const n = m.steps.length;
+    if (i < n) return m.steps[i];
+    if (!m.endless) return null;
+    return [m.steps[n - 1][0] * Math.pow(m.endless[0], i - n + 1), m.endless[1]];
+  }
   // Pays out every milestone step newly reached; returns them.
   function checkMilestones(s, t) {
     const fresh = [];
+    // The first time a save counts endless steps, the ones it is already
+    // past are ticked off without paying (no sudden heap of Stars).
+    const quiet = !s.endlessOn;
+    s.endlessOn = true;
     for (const m of ST.milestones) {
       const v = MEASURES[m.id](s, t);
-      m.steps.forEach(([goal, stars], i) => {
-        const key = m.id + ':' + i;
-        if (!(key in s.milestones) && v >= goal) {
-          s.milestones[key] = t;
-          s.stars += stars;
-          s.starsEarned += stars;
-          if (m.id === 'networth') note(s, t, { k: 'worth', goal });
-          fresh.push({ m, goal, stars });
-        }
-      });
+      // Steps only go up, so stop at the first one not reached.
+      for (let i = 0, st; i < 100 && (st = stepOf(m, i)) && v >= st[0]; i++) {
+        const key = m.id + ':' + i, [goal, stars] = st;
+        if (key in s.milestones) continue;
+        s.milestones[key] = t;
+        if (quiet && i >= m.steps.length) continue;
+        s.stars += stars;
+        s.starsEarned += stars;
+        if (m.id === 'networth') note(s, t, { k: 'worth', goal });
+        fresh.push({ m, goal, stars });
+      }
     }
     return fresh;
   }
-  // For the screen: current value and the next step of a ladder.
+  // For the screen: current value and the next step of a ladder
+  // (next = null when a ladder without `endless` is all done).
   function milestoneProgress(s, m, t) {
     const v = MEASURES[m.id](s, t);
-    const i = m.steps.findIndex((st, k) => !((m.id + ':' + k) in s.milestones));
-    return { value: v, done: i < 0 ? m.steps.length : i, next: i < 0 ? null : m.steps[i] };
+    let i = 0;
+    while (i < 100 && stepOf(m, i) && (m.id + ':' + i) in s.milestones) i++;
+    return { value: v, done: i, next: stepOf(m, i) };
   }
 
   /* ---------- Net worth, stats and badges ----------------------------- */

@@ -117,6 +117,13 @@
     const x = Events.running(s, t)[0] || Events.upcoming(s, t)[0];
     return x ? x.id + (x.from <= t ? ':on' : ':soon') : '';
   }
+  // The event's own goal, in one line (it's also on the daily goals card).
+  function eventGoalLine(s, t) {
+    const g = Goals.eventNow(s, t);
+    if (!g) return '';
+    return `<div class="muted">${g.have >= g.need ? `<span class="green">Event goal done</span>`
+      : `Goal: earn ${Fmt.money(g.need, true)} from it for ${View.starCost(E.D.goals.event.stars)}`}</div>`;
+  }
   function eventBanner(s, t) {
     const on = Events.running(s, t)[0], x = on || Events.upcoming(s, t)[0];
     if (!x) return '';
@@ -125,7 +132,7 @@
       <span class="${on ? 'green' : 'amber'}">${Icon(e.icon, 22)}</span>
       <div class="grow"><b>${e.name}</b>
         <div class="muted">${on ? `${e.about} · ends in <span data-live="ev:left">${Fmt.time((x.to - t) / 1000)}</span>`
-          : `${e.about} · starts ${Events.when(x.from, t)}`}</div></div>
+          : `${e.about} · starts ${Events.when(x.from, t)}`}</div>${eventGoalLine(s, t)}</div>
       <span class="pill ${on ? 'green' : 'amber'}">${on ? 'On now' : 'Soon'}</span></div>`;
   }
 

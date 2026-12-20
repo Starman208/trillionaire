@@ -1,7 +1,8 @@
 /* =====================================================================
    screens/goals.js — THE DAILY GOALS CARD
    ---------------------------------------------------------------------
-   Draws today's three goals (rules: js/goals.js). The same card is used
+   Draws this week's challenge, today's three goals and, while a world
+   event runs, its goal (rules: js/goals.js). The same card is used
    in two places: the Business tab, where it shrinks to one line once
    everything is done, and the Stars screen, where it's always full.
 
@@ -38,43 +39,78 @@ const GoalsView = (() => {
   };
   const text = g => WORDS[g.id](g.need);
 
-  const isEarn = g => Goals.KINDS[g.id].on === 'earn';
-  const progress = g => (isEarn(g) ? `${Fmt.money(g.have, true)} of ${Fmt.money(g.need, true)}` : `${Fmt.count(g.have)} of ${Fmt.count(g.need)}`);
+  // The weekly challenge's words (WEEKLY in js/goals.js).
+  const WEEK_WORDS = {
+    wgoals: n => ({ icon: 'trophy', title: `Finish ${plural(n, 'daily goal')}` }),
+    wearn:  earn,
+    wtax:   n => ({ icon: 'receipt', title: `Pay ${plural(n, 'tax bill')}` }),
+    wboost: n => ({ icon: 'zap', title: `Use Stars on ${plural(n, 'boost or skip', 'boosts or skips')}`, sub: 'Any boost or time skip' }),
+  };
+  // The world event goal's words.
+  const eventText = g => {
+    const e = Events.byId(g.id);
+    return { icon: e.icon, title: `During ${e.name}, earn ${Fmt.money(g.need, true)}`, sub: e.about };
+  };
+
+  // Is it about money? (An event goal always is; its id is the event's.)
+  const kindOf = (g, key) => (key === 'e' ? { on: 'earn' } : key === 'w' ? Goals.WEEKLY[g.id] : Goals.KINDS[g.id]);
+  const progress = (g, key) => (kindOf(g, key).on === 'earn' ? `${Fmt.money(g.have, true)} of ${Fmt.money(g.need, true)}` : `${Fmt.count(g.have)} of ${Fmt.count(g.need)}`);
   const left = (s, t) => Fmt.time((s.goals.until - t) / 1000);
   const starTag = n => `<span class="star">${Icon('star', 13)} ${n}</span>`;
 
-  function row(s, g, i, t) {
-    const w = text(g), done = g.have >= g.need;
+  /* One goal line. w = its words, key = its name for the live numbers
+     ('0'…'2' today's, 'w' the week's, 'e' the event's), extra = a button. */
+  function line(g, w, key, stars, extra = '') {
+    const done = g.have >= g.need;
     return `<div class="item goal">
       <div class="badge-ic" style="--c:var(--${done ? 'green' : 'accent'})">${Icon(done ? 'check' : w.icon, 20)}</div>
       <div class="grow">
-        <div class="goal-top"><span class="name">${w.title}</span>${starTag(Goals.stars(i))}</div>
+        <div class="goal-top"><span class="name">${w.title}</span>${starTag(stars)}</div>
         ${done ? '<div class="sub"><span class="green">Done</span></div>'
-          : `<div class="sub"><span data-live="goal:n${i}">${progress(g)}</span>${w.sub ? `<span>${w.sub}</span>` : ''}</div>
-             <div class="bar"><i data-w="goal:w${i}" style="width:${g.have / g.need * 100}%"></i></div>`}
-      </div>
-      ${!done && Goals.swapOptions(s, i, t).length ? `<button class="icon-btn" data-act="goalswap" data-arg="${i}" aria-label="Swap this goal">${Icon('refresh', 18)}</button>` : ''}
+          : `<div class="sub"><span data-live="goal:n${key}">${progress(g, key)}</span>${w.sub ? `<span>${w.sub}</span>` : ''}</div>
+             <div class="bar"><i data-w="goal:w${key}" style="width:${g.have / g.need * 100}%"></i></div>`}
+      </div>${done ? '' : extra}
     </div>`;
+  }
+  const row = (s, g, i, t) => line(g, text(g), i, Goals.stars(i),
+    Goals.swapOptions(s, i, t).length ? `<button class="icon-btn" data-act="goalswap" data-arg="${i}" aria-label="Swap this goal">${Icon('refresh', 18)}</button>` : '');
+
+  // This week's challenge (hidden on the Business tab once it's paid).
+  function weekCard(s, t, small) {
+    const w = s.week;
+    if (!w || !Goals.WEEKLY[w.id] || t >= w.until || (small && w.paid)) return '';
+    return `<div class="section"><h3>This week</h3><span class="aside"><span data-live="goal:wleft">${Fmt.time((w.until - t) / 1000)}</span> left</span></div>
+      <div class="list" style="margin-bottom:14px">${line(w, WEEK_WORDS[w.id](w.need), 'w', G.week.stars)}</div>`;
   }
 
   function card(s, t, small) {
+    return weekCard(s, t, small) + dayCard(s, t, small);
+  }
+
+  function dayCard(s, t, small) {
     const gs = s.goals;
     if (!gs.list.length || t >= gs.until) return '';
     const done = gs.list.filter(g => g.have >= g.need).length;
     const clock = `<span data-live="goal:left">${left(s, t)}</span>`;
-    if (small && gs.bonus) {
+    const ev = Goals.eventNow(s, t);
+    const evLine = ev ? line(ev, eventText(ev), 'e', G.event.stars) : '';
+    if (small && gs.bonus && (!ev || ev.paid)) {
       return `<div class="card tight goals-done"><span class="green">${Icon('check', 18)}</span>
         <span class="grow">Daily goals done</span><span class="muted">New in ${clock}</span></div>`;
     }
     return `<div class="section"><h3>Daily goals</h3><span class="aside">${clock} left</span></div>
       <div class="list">${gs.list.map((g, i) => row(s, g, i, t)).join('')}
         <div class="item goal bonus"><span class="grow">${gs.bonus ? 'All three done' : `Finish all three (${done} of 3)`}</span>${starTag('+' + G.bonus)}</div>
+        ${evLine}
       </div>`;
   }
 
   function live(s, t, out) {
-    s.goals.list.forEach((g, i) => { out['goal:n' + i] = progress(g); out['goal:w' + i] = g.have / g.need; });
+    s.goals.list.forEach((g, i) => { out['goal:n' + i] = progress(g, i); out['goal:w' + i] = g.have / g.need; });
     out['goal:left'] = left(s, t);
+    const w = s.week, ev = Goals.eventNow(s, t);
+    if (w && w.need) { out['goal:nw'] = progress(w, 'w'); out['goal:ww'] = w.have / w.need; out['goal:wleft'] = Fmt.time((w.until - t) / 1000); }
+    if (ev) { out['goal:ne'] = progress(ev, 'e'); out['goal:we'] = ev.have / ev.need; }
     return out;
   }
 
@@ -92,5 +128,5 @@ const GoalsView = (() => {
     });
   }
 
-  return { card, live, text, openSwap };
+  return { card, live, text, eventText, openSwap };
 })();

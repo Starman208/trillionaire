@@ -1231,7 +1231,7 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   E.startCompany(n, 'shop', 'local', T8);
   check('first shop: three goals, one of each size', Goals.update(n, T8).renewed && n.goals.list.map(g => Goals.KINDS[g.id].size).join() === 'easy,medium,big');
   check('goals end at midnight', n.goals.until === new Date(2026, 11, 18).getTime());
-  check('a whole day pays 75 Stars', GD.stars.easy + GD.stars.medium + GD.stars.big + GD.bonus === 75);
+  check('a whole day pays 120 Stars', GD.stars.easy + GD.stars.medium + GD.stars.big + GD.bonus === 120);
 
   // A big empire: many days of goals. Always doable, never two alike.
   const g = E.newGame(T8); g.cash = 1e13; g.slotsBought = D.slotPrices.length;
@@ -1300,11 +1300,11 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   const p = copy(g); p.stars = p.starsEarned = 0; set(p, END, ['share', 1], ['upgrade', 1], ['open', 1]);
   E.did(p, 'share', 1, t);
   let r = Goals.update(p, t);
-  check('a finished goal pays once', r.stars === 10 && p.stars === 10 && Goals.update(p, t).stars === 0 && p.stars === 10);
+  check('a finished goal pays once', r.stars === 15 && p.stars === 15 && Goals.update(p, t).stars === 0 && p.stars === 15);
   check('a finished goal can\'t be swapped', !Goals.swap(p, 0, t));
   E.did(p, 'upgrade', 1, t); E.did(p, 'open', 1, t);
   r = Goals.update(p, END + H);                     // noticed the next morning
-  check('finished yesterday: still paid in full, then new goals', r.stars === 65 && r.bonus && r.renewed && p.stars === 75 && p.starsEarned === 75 && p.goals.until === new Date(2026, 11, 19).getTime() && !p.goals.bonus);
+  check('finished yesterday: still paid in full, then new goals', r.stars === 105 && r.bonus && r.renewed && p.stars === 120 && p.starsEarned === 120 && p.goals.until === new Date(2026, 11, 19).getTime() && !p.goals.bonus);
   const dev = copy(g); dev.dev = true; dev.stars = 5; set(dev, END, ['share', 1], ['upgrade', 1], ['open', 1]); E.did(dev, 'share', 1, t); Goals.update(dev, t);
   check('developer mode ticks goals off but pays nothing', dev.goals.list[0].paid === t && dev.stars === 5);
 
@@ -1599,6 +1599,95 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
   check('car lot now offers 10 and a fresh set', c.lotLevel === 1 && DL.market(c, t).length === 10);
   for (let i = 0; i < 3; i++) { DL.upgrade(g, c, 'lot', t); E.advance(g, t += 51 * 60000); }
   check('fully expanded car lot offers 100', DL.lotSize(c) === 100 && DL.market(c, t).length === 100 && !DL.nextUpgrade(c, 'lot'));
+}
+
+/* ---- Batch 16: more Stars a day ---- */
+{ // Check-in streak: 5, 10 … 35 a day; a missed day drops it back 2 days.
+  const T = new Date(2026, 11, 21, 9).getTime(), DAY = 24 * H;
+  const s = E.newGame(T); s.stars = 0;
+  let x = Goals.extras(s, T);
+  check('streak: first look pays 5 (day 1)', x.streak === 5 && x.day === 1 && s.stars === 5);
+  check('streak: only once a day', Goals.extras(s, T + 5 * H).streak === 0);
+  const pays = []; for (let d = 1; d <= 8; d++) pays.push(Goals.extras(s, T + d * DAY).streak);
+  check('streak: 10, 15 … then 35 a day', pays.join() === '10,15,20,25,30,35,35,35');
+  x = Goals.extras(s, T + 10 * DAY);              // day 9 done, then one day missed
+  check('streak: a missed day drops it back 2 days (from day 7 at most)', x.day === 5 && x.streak === 25);
+  x = Goals.extras(s, T + 20 * DAY);
+  check('streak: never below day 1', x.day === 1 && x.streak === 5);
+  const dv = E.newGame(T); dv.dev = true; dv.stars = 7; Goals.extras(dv, T);
+  check('streak: pays nothing in developer mode', dv.stars === 7);
+}
+{ // Weekly challenge.
+  const copy = o => JSON.parse(JSON.stringify(o));
+  const MON = new Date(2026, 11, 21).getTime(), T = MON + 9 * H, NEXT = new Date(2026, 11, 28).getTime();
+  check('weekly: runs to next Monday 00:00', new Date(MON).getDay() === 1 && Goals.monday(T) === NEXT && Goals.monday(MON) === NEXT && Goals.monday(NEXT - H) === NEXT);
+  const s = E.newGame(T); s.cash = 1e9; E.startCompany(s, 'shop', 'local', T);
+  const a = Goals.renewWeek(copy(s), T).id;
+  check('weekly: same save and week, same challenge', Goals.renewWeek(copy(s), T + 30 * H).id === a);
+  const seen = {}; for (let k = 0; k < 40; k++) seen[Goals.renewWeek(copy(s), T + k * 7 * 24 * H).id] = 1;
+  check('weekly: every kind comes up', Object.keys(Goals.WEEKLY).every(id => seen[id]));
+  check('weekly: a week that starts late has a smaller target', Goals.renewWeek(copy(s), NEXT - 30 * H).need < Goals.renewWeek(copy(s), T).need);
+  const fresh = E.newGame(T); Goals.extras(fresh, T);
+  check('weekly: a new save gets one at once', !!Goals.WEEKLY[fresh.week.id] && fresh.week.until === NEXT);
+
+  s.stars = 1000; s.streak.until = Infinity;
+  s.week = { id: 'wboost', need: 3, have: 0, paid: 0, until: NEXT };
+  E.buyBoost(s, 0, 'g1', T); E.skip(s, 1, T);
+  check('weekly: boosts and skips count', s.week.have === 2);
+  E.buyBoost(s, -1, 'e1', T); s.stars = s.starsEarned = 0;
+  const r = Goals.extras(s, T + H);
+  check('weekly: done pays 150 once', r.week === 150 && s.stars === 150 && Goals.extras(s, T + 2 * H).week === 0);
+
+  s.week = { id: 'wgoals', need: 15, have: 0, paid: 0, until: NEXT };
+  s.goals = { list: ['share', 'upgrade', 'open'].map(id => ({ id, need: 1, have: 1, paid: 0 })), until: Goals.midnight(T), swapped: false, bonus: 0, last: [] };
+  Goals.update(s, T + H);
+  check('weekly: each daily goal finished counts', s.week.have === 3);
+
+  const w = copy(s); w.goals.list = []; w.week = { id: 'wearn', need: 1e18, have: 0, paid: 0, until: T + 20 * H };
+  const upTo = copy(w); E.advance(upTo, T + 20 * H); E.advance(w, T + 40 * H);
+  check('weekly: money earned counts, until the week ends', w.week.have > 0 && near(w.week.have, upTo.week.have));
+}
+{ // World event goal: 8 hours of the boosted income, 40 Stars.
+  const t0 = Date.UTC(2026, 11, 1), s = E.newGame(t0); s.sharesSeed = 12345; s.cash = 1e12;
+  E.startCompany(s, 'shop', 'local', t0); s.streak.until = Infinity;
+  let t = t0;
+  // Wait for the heads-up of an event that hasn't started yet.
+  while (!s.events.list.some(x => x.from > t) && t < t0 + 20 * 24 * H) E.advance(s, t += H);
+  const ev = s.events.list.find(x => x.from > t);
+  Goals.eventGoal(s, t);                           // the next look (a tick later in the game)
+  const g = s.eventGoals.find(x => x.from === ev.from);
+  const shopHr = E.incomePerHr(s.companies[0], t) * (1 + Events.byId(ev.id).bonus.shop);
+  check('event goal: made at the heads-up, 8 hours of the boosted income', g && g.have === 0 && g.need > 0 && Math.abs(g.need / (shopHr * 8) - 1) < 0.06);
+  g.need = 1e18;                                   // so nothing stops the count
+  const boosted = () => s.companies.filter(c => Events.byId(ev.id).bonus[c.type]).reduce((a, c) => a + c.earned, 0);
+  E.advance(s, ev.from); const e0 = boosted();
+  check('event goal: nothing counts before the event', g.have === 0);
+  E.did(s, 'earn', 1e6, ev.from + H, { type: 'oil' });
+  check('event goal: other businesses don\'t count', g.have === 0);
+  E.advance(s, ev.to); const e1 = boosted();
+  E.advance(s, ev.to + 10 * H);
+  check('event goal: money from the boosted business counts, during the event only', g.have > 0 && near(g.have, e1 - e0));
+  g.need = g.have; s.stars = 0;
+  const r = Goals.extras(s, ev.to + 10 * H);
+  check('event goal: done pays 40 once', r.event === 40 && s.stars === 40 && Goals.extras(s, ev.to + 11 * H).event === 0);
+  const f = g.from; E.shiftTime(s, 5 * H, true);
+  check('event goal: moves with a Stars skip', g.from === f - 5 * H);
+}
+{ // Endless milestones: net worth every ×10 (50 Stars), counts every ×2 (25).
+  const T = 1e12, s = E.newGame(T); s.cash = 1e14 + 0.5;
+  const nw = D.stars.milestones.find(m => m.id === 'networth'), fixed = nw.steps.reduce((a, x) => a + x[1], 0);
+  E.checkMilestones(s, T);
+  check('endless: a save already past the end gets no heap of Stars', s.stars === fixed && 'networth:9' in s.milestones);
+  s.cash = 1e15 + 1;
+  const got = E.checkMilestones(s, T);
+  check('endless: the next ×10 of net worth pays 50', got.length === 1 && got[0].goal === 1e15 && got[0].stars === 50 && s.stars === fixed + 50);
+  check('endless: screen shows the next one', E.milestoneProgress(s, nw, T).next[0] === 1e16);
+  s.taxPayments = 400;
+  const tx = E.checkMilestones(s, T);
+  check('endless: tax bills ×2 after 200 pays 25 (and the fixed ones as usual)', tx.some(x => x.goal === 400 && x.stars === 25));
+  s.mergersDone = 10;
+  E.checkMilestones(s, T);
+  check('endless: ladders with an end stay finished', E.milestoneProgress(s, D.stars.milestones.find(m => m.id === 'mergers'), T).next === null);
 }
 
 say(fails ? `\n${fails} FAILED (${passes} passed)` : `\nAll checks passed (${passes})`);

@@ -85,7 +85,14 @@ const Main = (() => {
     const pay = n => (state.dev ? 'Daily goal done' : `+${n} Stars`);
     if (r.bonus) UI.toast('star', pay(r.stars), 'All daily goals done');
     else r.paid.forEach(x => UI.toast('star', pay(x.stars), GoalsView.text(x.g).title));
-    return r.paid.length > 0 || r.renewed;
+    // Check-in streak, weekly challenge, world event goal (no Stars in dev mode).
+    const x = Goals.extras(state, now);
+    if (!state.dev) {
+      if (x.streak) UI.toast('star', `+${x.streak} Stars`, `Day ${x.day} check-in`);
+      if (x.week) UI.toast('trophy', `+${x.week} Stars`, 'Weekly challenge done');
+      if (x.event) UI.toast('star', `+${x.event} Stars`, 'World event goal done');
+    }
+    return r.paid.length > 0 || r.renewed || x.changed;
   }
 
   // Called when you come back to the app (or open it fresh).

@@ -1404,10 +1404,12 @@ const GameData = {
     ],
     skipCapHours: 24,            // most hours you can skip in one real day
     /* Milestones: each line is a ladder; every step pays its stars once.
+       endless: [times, stars] = after the last step the ladder keeps going:
+       every further ×times pays that many stars (net worth ×10 → 50…).
        measure (worked out in economy.js → MEASURES) is compared with
        each step's goal. */
     milestones: [
-      { id: 'networth',  icon: 'coins',    name: 'Net worth',            money: true,
+      { id: 'networth', endless: [10, 50],  icon: 'coins',    name: 'Net worth',            money: true,
         steps: [[1e5, 5], [1e6, 10], [1e7, 15], [1e8, 20], [1e9, 30], [1e10, 40], [1e11, 50], [1e12, 75], [1e13, 100]] },
       { id: 'companies', icon: 'briefcase', name: 'Companies owned',
         steps: [[1, 5], [3, 5], [5, 10], [10, 20], [25, 40]] },
@@ -1415,13 +1417,13 @@ const GameData = {
         steps: [[5, 5], [10, 15]] },
       { id: 'factory',   icon: 'factory',  name: 'Highest factory stage',
         steps: [[10, 5], [20, 15], [35, 25], [50, 50]] },
-      { id: 'vehicles',  icon: 'taxi',     name: 'Vehicles on the road',
+      { id: 'vehicles', endless: [2, 25],  icon: 'taxi',     name: 'Vehicles on the road',
         steps: [[10, 5], [50, 10], [100, 20], [250, 40], [500, 60]] },
-      { id: 'buildings', icon: 'crane',    name: 'Buildings sold',
+      { id: 'buildings', endless: [2, 25], icon: 'crane',    name: 'Buildings sold',
         steps: [[1, 5], [10, 10], [50, 20], [200, 40]] },
-      { id: 'cars',      icon: 'key',      name: 'Used cars sold',
+      { id: 'cars', endless: [2, 25],      icon: 'key',      name: 'Used cars sold',
         steps: [[1, 5], [25, 15], [100, 30], [500, 50]] },
-      { id: 'projects',  icon: 'laptop',   name: 'IT projects delivered',
+      { id: 'projects', endless: [2, 25],  icon: 'laptop',   name: 'IT projects delivered',
         steps: [[1, 5], [25, 15], [100, 30], [500, 50]] },
       { id: 'banklevel', icon: 'bank',     name: 'Highest bank level',
         steps: [[5, 10], [15, 20], [25, 40], [35, 80]] },
@@ -1435,20 +1437,28 @@ const GameData = {
         steps: [[1, 5], [5, 10], [20, 20], [50, 40]] },
       { id: 'property',  icon: 'building', name: 'Properties owned',
         steps: [[1, 5], [5, 10], [15, 20], [30, 40], [42, 80]] },
-      { id: 'shares',    icon: 'bar-chart', name: 'Value of your shares', money: true,
+      { id: 'shares', endless: [10, 50],    icon: 'bar-chart', name: 'Value of your shares', money: true,
         steps: [[1e6, 5], [1e8, 10], [1e9, 20], [1e10, 30], [1e11, 50]] },
-      { id: 'taxes',     icon: 'receipt',  name: 'Tax bills paid',
+      { id: 'taxes', endless: [2, 25],     icon: 'receipt',  name: 'Tax bills paid',
         steps: [[10, 10], [50, 20], [200, 40]] },
     ],
   },
 
   /* ------------------------------------------------------------------
      DAILY GOALS: three a day, rules in js/goals.js. All three plus the
-     bonus pay 75 Stars, enough for the biggest company boost (70).
+     bonus pay 120 Stars. Also here: the daily check-in streak, the
+     weekly challenge and the world event goal (all in js/goals.js).
      ------------------------------------------------------------------ */
   goals: {
-    stars: { easy: 10, medium: 20, big: 30 },
-    bonus: 15,                   // for finishing all three
+    stars: { easy: 15, medium: 30, big: 45 },
+    bonus: 30,                   // for finishing all three
+    // Check-in streak: the first look on a new day pays 5, 10, 15… up to
+    // 35 from day 7 on. Each missed day drops it back 2 days (not below 1).
+    streak: { first: 5, step: 5, most: 35, missedDays: 2 },
+    // Weekly challenge (Monday to Sunday): one of these, 150 Stars.
+    week: { stars: 150, goals: 15, earnHours: 72, taxes: 10, boosts: 3 },
+    // World event goal: earn `hours` of the boosted businesses' income.
+    event: { stars: 40, hours: 8 },
     earnHours: { easy: 4, medium: 8, big: 12 },   // "earn this many hours' worth of income"
     fullDay: 15,                 // with fewer hours left than this, those amounts shrink
     budgetHours: 6,              // a goal may cost your cash + this many hours of income

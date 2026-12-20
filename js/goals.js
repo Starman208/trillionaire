@@ -3,7 +3,13 @@
    ---------------------------------------------------------------------
    Three small goals a day (easy, medium, big) that pay Stars, plus a
    bonus for finishing all three. New ones arrive at midnight on the
-   phone's clock. No streaks: a missed day is simply replaced.
+   phone's clock. A missed day is simply replaced.
+
+   Also here (batch 16), all paid by extras() below:
+     s.streak      daily check-in: { day, until } (until = next midnight)
+     s.week        weekly challenge: { id, need, have, paid, until }
+     s.eventGoals  world event goals: [{ id, from, to, need, have, paid }]
+   They count with the same did() as the daily goals.
 
    Saved in s.goals as
      { list: [{ id: 'cars', need: 3, have: 1, paid: 0 }, …],
@@ -238,16 +244,101 @@ const Goals = (() => {
     return (s.goals.list[i] = { id: x.id, need: x.need, have: 0, paid: 0 });
   }
 
+  /* ---------- The weekly challenge ---------- */
+
+  const WK = G.week, WEEK = 7 * 24 * HOUR;
+  // need(s, t) = the target for a whole week (0 = you can't do it).
+  const WEEKLY = {
+    wgoals: { on: 'goal',  need: () => WK.goals },
+    wearn:  { on: 'earn',  need: (s, t) => steady(s, t) * WK.earnHours },
+    wtax:   { on: 'tax',   need: (s, t) => (s.companies.some(c => !E.managed(c) && E.incomePerHr(c, t) > 0) ? WK.taxes : 0) },
+    wboost: { on: 'boost', need: () => WK.boosts },
+  };
+
+  // The next Monday 00:00 on the phone's clock: when the week's challenge ends.
+  function monday(t) {
+    const d = new Date(t);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + ((8 - d.getDay()) % 7 || 7)).getTime();
+  }
+
+  // A new challenge, running to Sunday night. The same week of the same
+  // save always gets the same kind (E.mix). A first week that starts late
+  // (say on Friday) gets a target that shrinks in step.
+  function renewWeek(s, t) {
+    const until = monday(t), share = Math.min(1, (until - t) / WEEK), ids = Object.keys(WEEKLY);
+    const first = Math.floor(E.mix(s.sharesSeed, Math.floor(until / HOUR), 7) * ids.length);
+    for (let k = 0; k < ids.length; k++) {           // that kind, or the next one you can do
+      const id = ids[(first + k) % ids.length], full = WEEKLY[id].need(s, t) * share;
+      const need = WEEKLY[id].on === 'earn' ? (full >= 100 ? tidy(full) : 0) : Math.ceil(full);
+      if (need > 0) return (s.week = { id, need, have: 0, paid: 0, until });
+    }
+    return null;
+  }
+
+  /* ---------- The world event goal ---------- */
+
+  // Income per hour from what an event boosts, with its bonus (no Stars boosts).
+  function eventIncome(s, ev, t) {
+    const b = Events.byId(ev.id).bonus;
+    let x = s.companies.reduce((a, c) => a + (b[c.type] ? E.incomePerHr(c, t) * E.perkIncome(s, c) * (1 + b[c.type]) : 0), 0);
+    if (b.dividends) x += E.portfolioBase(s, t, 'shares') * (1 + b.dividends);
+    return x;
+  }
+
+  /* Each event gets its goal as soon as it shows up (at the heads-up, or
+     the first look after it), so money earned while the app was closed
+     still counts. The last two are kept: one can be finished but not yet
+     paid when the next one arrives. */
+  function eventGoal(s, t) {
+    if (typeof Events === 'undefined' || !s.events) return null;
+    const list = s.eventGoals || (s.eventGoals = []);
+    const ev = s.events.list.find(x => x.to > t);
+    if (!ev) return null;
+    let g = list.find(x => x.id === ev.id && x.from === ev.from);
+    if (!g) {
+      const need = eventIncome(s, ev, t) * G.event.hours;
+      g = { id: ev.id, from: ev.from, to: ev.to, need: need >= 100 ? tidy(need) : 0, have: 0, paid: 0 };
+      list.push(g);
+      if (list.length > 2) list.shift();
+    }
+    return g;
+  }
+  // The event goal to show now (its event is running), or null.
+  const eventNow = (s, t) => (s.eventGoals || []).find(g => g.need > 0 && g.from <= t && t < g.to) || null;
+
   /* ---------- Counting and paying ---------- */
 
-  // Something happened (called through Economy.did).
-  function did(s, what, n, at) {
-    const gs = s.goals;
-    if (!gs || at >= gs.until) return;              // after midnight: not today's
-    for (const g of gs.list) if (KINDS[g.id] && KINDS[g.id].on === what) g.have = Math.min(g.need, g.have + n);
+  /* Every goal that is counting: today's three, the week's and the
+     events'. from/to = when what happens counts for it; company = only
+     money from these companies (event goal); shares = dividends count too. */
+  function targets(s) {
+    const out = [], gs = s.goals, w = s.week;
+    if (gs) for (const g of gs.list) if (KINDS[g.id]) out.push({ g, on: KINDS[g.id].on, from: 0, to: gs.until });
+    if (w && WEEKLY[w.id]) out.push({ g: w, on: WEEKLY[w.id].on, from: 0, to: w.until });
+    for (const g of s.eventGoals || []) {
+      const ev = typeof Events !== 'undefined' && Events.byId(g.id);
+      if (ev && g.need) out.push({ g, on: 'earn', from: g.from, to: g.to, company: c => !!ev.bonus[c.type], shares: !!ev.bonus.dividends });
+    }
+    return out;
   }
-  // Until when does earned money still count? (0 = no goal needs it.)
-  const earnUntil = s => (s.goals && s.goals.list.some(g => KINDS[g.id] && KINDS[g.id].on === 'earn' && g.have < g.need) ? s.goals.until : 0);
+
+  // Something happened (called through Economy.did). c = where it
+  // happened, if anywhere: the event goal only counts its own businesses.
+  function did(s, what, n, at, c) {
+    for (const x of targets(s)) {
+      if (x.on !== what || at < x.from || at >= x.to) continue;   // e.g. after midnight: not today's
+      if (x.company && !(c && x.company(c))) continue;
+      x.g.have = Math.min(x.g.need, x.g.have + n);
+    }
+  }
+  // For Economy.advance: the "earn" goals still counting, and when.
+  function earnWindows(s, t) {
+    eventGoal(s, t);
+    return targets(s).filter(x => x.on === 'earn' && x.g.have < x.g.need).map(x => ({
+      from: x.from, to: x.to, company: x.company || null, shares: x.shares,
+      add: n => { x.g.have = Math.min(x.g.need, x.g.have + n); },
+    }));
+  }
 
   const stars = i => G.stars[SIZES[i]];
 
@@ -260,6 +351,7 @@ const Goals = (() => {
     gs.list.forEach((g, i) => {
       if (g.paid || g.have < g.need) return;
       g.paid = t;
+      did(s, 'goal', 1, t);                         // for the weekly challenge
       out.paid.push({ g, stars: stars(i) });
       out.stars += stars(i);
     });
@@ -276,10 +368,58 @@ const Goals = (() => {
     return out;
   }
 
+  // Check-in streak: what day `day` pays (5, 10, 15… then 35 a day).
+  const SK = G.streak, topDay = (SK.most - SK.first) / SK.step + 1;
+  const streakPay = day => Math.min(SK.most, SK.first + SK.step * (day - 1));
+
+  /* Called with update(): the check-in streak, the weekly challenge and
+     the event goal. Pays what's due, then brings new ones.
+     Returns { streak, day, week, event, stars, changed }. */
+  function extras(s, t) {
+    const out = { streak: 0, day: 0, week: 0, event: 0, stars: 0, changed: false };
+
+    // 1. The first look on a new day. Each whole day missed in between
+    //    drops the streak back missedDays (counted from day 7 at most).
+    const k = s.streak || (s.streak = { day: 0, until: 0 });
+    if (t >= k.until) {
+      let missed = 0;
+      if (k.until) for (let d = k.until; missed < 60 && midnight(d) <= t; d = midnight(d)) missed++;
+      k.day = !k.day ? 1 : missed ? Math.max(1, Math.min(k.day, topDay) - SK.missedDays * missed) : k.day + 1;
+      k.until = midnight(t);
+      out.day = k.day;
+      out.streak = streakPay(k.day);
+    }
+
+    // 2. The week: pay if done, then a new one after Sunday night.
+    const w = s.week;
+    if (WEEKLY[w.id] && !w.paid && w.have >= w.need) { w.paid = t; out.week = WK.stars; }
+    if (t >= w.until && renewWeek(s, t)) out.changed = true;
+
+    // 3. World event goals (the one just finished, or an older one).
+    eventGoal(s, t);
+    for (const g of s.eventGoals) {
+      if (g.need && !g.paid && g.have >= g.need) { g.paid = t; out.event += G.event.stars; }
+    }
+
+    out.stars = out.streak + out.week + out.event;
+    if (out.stars) out.changed = true;
+    if (s.dev) out.stars = 0;                       // the developer game pays nothing
+    s.stars += out.stars;
+    s.starsEarned += out.stars;
+    return out;
+  }
+
   E.registerGoals({
-    did, earnUntil,
-    shift(s, back) {                                // fast-forward
+    did, earnWindows,
+    // Fast-forward moves every clock back. A Stars skip (keepGoals) leaves
+    // the day and week alone (they end at real midnight), but the world
+    // events move, so their goals move with them.
+    shift(s, back, keepGoals) {
+      for (const g of s.eventGoals || []) { g.from = back(g.from); g.to = back(g.to); }
+      if (keepGoals) return;
       const gs = s.goals;
+      if (s.week) s.week.until = back(s.week.until);
+      if (s.streak) s.streak.until = back(s.streak.until);
       if (!gs) return;
       gs.until = back(gs.until);
       gs.bonus = back(gs.bonus);
@@ -287,7 +427,8 @@ const Goals = (() => {
     },
   });
 
-  return { KINDS, SIZES, midnight, options, renew, swapOptions, swap, stars, update };
+  return { KINDS, SIZES, WEEKLY, midnight, monday, options, renew, renewWeek, swapOptions, swap, stars, update,
+    extras, streakPay, eventGoal, eventNow };
 })();
 
 if (typeof module !== 'undefined') module.exports = Goals;

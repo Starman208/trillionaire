@@ -89,6 +89,54 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 16 details: More Stars a day (built 20 Dec 2026, agreed with Tushar)
+Today a full day pays at most 75 Stars (daily goals); milestones pay once. Aim: a normal
+day pays about 165 to 180. None of it pays Stars in developer mode (like goals and
+milestones). Rejected: buying Stars with game cash.
+
+1. **Bigger daily goal pay** (data.js `goals`): easy 15, medium 30, big 45, all-three bonus
+   30 (was 10/20/30 + 15). A full day = 120. Update the comment above `goals` (no longer
+   "enough for the biggest company boost (70)" wording if it reads wrong).
+2. **Daily check-in streak.** The first time the game is opened (or comes back to the
+   front) on a new local day, pay the streak: day 1 = 5 Stars, +5 a day, day 7+ = 35 every
+   day. Toast "+N Stars · Day N check-in". Each fully missed day drops the streak back 2
+   steps (never below day 1), instead of resetting it. Shown on the Stars screen: current
+   day, today's pay, tomorrow's pay. Old saves start at day 1 on their next open.
+3. **Weekly challenge.** One bigger goal from local Monday 00:00 to Sunday 24:00, paying
+   150 Stars. A card above the daily goals card (same look, "This week"). Kinds, one
+   picked per week from the save's seed + week: finish 15 daily goals; earn 3 days' worth
+   of income (income per hour when the week starts × 72); pay 10 tax bills; spend Stars
+   on 3 boosts or skips. A new save or an old save gets its first one at once, running to
+   Sunday. Unfinished = gone at week end, no pay.
+4. **World event goal.** While a World event runs, an extra goal: "During <event>, earn
+   <X> from <boosted businesses>", X = 8 hours of those businesses' income per hour when the
+   event starts (with the event bonus). Pays 40 Stars, one per event. Shown as a 4th line
+   on the daily goals card (and in the event banner). Ends with the event; no pay if not done.
+   Dividend season: counts dividends received.
+5. **Endless milestones.** After a ladder's last step:
+   - Money ladders (net worth, value of your shares): every further ×10 pays 50 Stars.
+   - Open-ended count ladders (vehicles, buildings sold, used cars sold, IT projects, tax
+     bills paid): every further ×2 pays 25 Stars.
+   - Ladders with a natural end (companies, shop level, factory stage, bank level,
+     contracts, flights, mergers, items, properties) stay as they are.
+   - Old saves: steps already passed beyond the ladder are marked paid on first load
+     without paying (no lump payout); only new steps pay.
+   - Shown on the milestones list as "Next: <goal>" after the last fixed step.
+
+As built, choices the details didn't cover:
+- Streak drop counts from day 7 at most: day 30, one missed day → day 5 (so a miss always
+  costs Stars). The streak day shown keeps counting past 7.
+- The streak pays at the first look after midnight, also if the app stays open over it.
+- Weekly: one challenge (not a pick of 3), kind from `E.mix(sharesSeed, week)`; if that kind
+  can't be done (no income yet, no unmanaged company for tax) the next kind is used. A
+  week that starts late (first week, or the app was closed over Monday) shrinks the target
+  in step with the time left. Skips count as boosts. "Finish now" doesn't count.
+- Event goal: made at the heads-up (or the first look after it) with the income then;
+  shown as a line under "Finish all three" and in the event banner. The Business tab card
+  stays open while it's unpaid.
+- Endless milestones: a "Next: <goal>" label replaces "9/9" once past the fixed ladder.
+
+
 ### Car lot upgrade (dealership)
 The used-car market was fixed at 6 offers, which limited bigger bays and showrooms. A third paid
 upgrade, **Car lot**, sets how many offers each refresh brings: 6 → 10 ($25K) → 20 ($100K) →
@@ -593,3 +641,20 @@ Dec 2026 change batch (Tushar), done:
   `marketSize` is now only the starting size; `lotSize(c)` is the real one. `nextUpgrade/upgrade(c, 'lot')`.
 - Test flake (not from this change): "crews keep digging gold" fails ~7% of runs because the
   mining seed uses `Math.random`. Re-run if it is the only failure.
+
+### More Stars a day (batch 16) — technical notes
+- All in goals.js: `extras(s,t)` pays streak, week and event goals (main.js → `dailyGoals`
+  toasts them). Save fields `streak {day,until}`, `week {id,need,have,paid,until}`,
+  `eventGoals [{id,from,to,need,have,paid}]` (last 2 kept), `endlessOn`.
+- One `targets(s)` list feeds `did()` and `earnWindows(s,t)`. `Economy.advance` asks
+  `earnWindows` for every unfinished "earn" goal and adds what was earned inside each one's
+  `from…to` (replaces the old `earnUntil`). `did(s, what, n, at, c)` now takes the company,
+  so lump sales count for the event goal only from boosted businesses.
+- `goals.shift(s, back, keepGoals)` is always called: event goals move with events even on a
+  Stars skip; day, week and streak only move on dev fast-forward.
+- Event goal ids are event ids (`harvest` clashes with a daily goal id), so
+  screens/goals.js picks the kind by the line's key ('w', 'e', or 0-2), never by id.
+- Endless steps: `Economy.stepOf(m, i)` (internal), keys continue `networth:9`, `:10`…
+  The first `checkMilestones` with `endlessOn` false ticks off passed endless steps unpaid.
+- `portfolioBase(s, t, id)` can now give one kind only ('shares').
+
