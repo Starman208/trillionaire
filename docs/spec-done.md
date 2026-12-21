@@ -89,6 +89,30 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 19 details: Small changes (built 22 Dec 2026)
+**1. 20 more cars (29 → 49)** in Items → Car showroom (data.js → `items.cats` → `car`; not taxi or
+dealership cars). Prices are rough real-world figures:
+
+| Group | Cars and prices |
+|---|---|
+| First cars | Mini Cooper $30K, Mazda MX-5 $32K, VW Golf $35K, Ford Mustang $45K |
+| Sports cars | Chevrolet Corvette $75K, Lexus LC $100K, Nissan GT-R $120K, Audi R8 $160K, Maserati MC20 $240K |
+| Luxury and hypercars | Rolls-Royce Phantom $500K, Rimac Nevera $2.2M, Mercedes-AMG One $2.7M, Aston Martin Valkyrie $3.5M, Bugatti Centodieci $9M, Rolls-Royce Boat Tail $28M |
+| Classics | Jaguar E-Type $200K, Mercedes 300 SL $1.8M, Ferrari F40 $3M, McLaren F1 $20M, Ferrari 250 GTO $50M |
+
+- Same rules as today's cars: same engine and equipment choices, 70% back when sold, no income,
+  the same car can be bought more than once.
+- Swapped while building: Bugatti La Voiture Noire ($19M) has no Wikipedia article of its own (it
+  shows the Chiron, already in the game), so the Bugatti Centodieci ($9M) took its place.
+
+**2. Profile → "Earned by" shows only the top 3 earners**, with a "Show all" button below that
+opens the full list. No button with 3 or fewer earners.
+- Sort Rent and Dividends in with the businesses before taking the top 3 (today they are added
+  after the sorted companies: screens/profile.js, `earned`).
+
+**Existing save:** nothing lost or reset; owned cars stay as they are. No migration needed.
+Business income and pacing don't change.
+
 ### Batch 18 details: Safer backups (built 21 Dec 2026 as v2.1, agreed with Tushar)
 No accounts, no server. Code: `js/save.js` and `js/screens/backup.js`.
 
@@ -746,3 +770,9 @@ Dec 2026 change batch (Tushar), done:
     chooses (`rescue`). Also when leaving dev mode. `UI.sheet({ stay: true })` can't be tapped away.
   - Restoring a file also makes the "Before restore" copy; a backup code doesn't.
   - Testing a reload: pagehide/visibilitychange save again, so block `setItem` first.
+
+### Batch 19: Small changes
+  - `js/data/cars.js` pushes 20 cars onto the car list in data.js (loaded right after it). Tests in
+    `tools/tests/cars.js`. Keep the dearest car last: the Items tab shows the last car's photo.
+  - Car ids are saved in the player's garage: never rename or reuse one.
+  - Profile "Earned by": one sorted `earners` list; `p.allEarners` (screen state, not saved) opens it.

@@ -945,6 +945,7 @@ const GameData = {
           { id: 'huayra',    brand: 'Pagani',        name: 'Pagani Huayra',           wiki: 'Pagani_Huayra',           price: 3.2e6 },
           { id: 'chiron',    brand: 'Bugatti',       name: 'Bugatti Chiron',          wiki: 'Bugatti_Chiron',          price: 3.3e6 },
           { id: 'divo',      brand: 'Bugatti',       name: 'Bugatti Divo',            wiki: 'Bugatti_Divo',            price: 5.8e6 },
+          // 20 more cars are added in js/data/cars.js
         ] },
       { id: 'plane', name: 'Aircraft', shop: 'Aircraft shop', place: 'Hangar', icon: 'plane', color: '#4ba3e3',
         options: [

@@ -72,7 +72,7 @@ to publish.
 Done: Level skip, Ride-hailing app, Car maker (16 Dec 2026); batches 1–8 (17 Dec 2026):
 quicker check-ins, your story, Shares, daily goals, Mining + Power, merger perks,
 Chip maker + AI lab, Managers; batch 9 (18 Dec 2026): Stars & polish; batch 10 (18 Dec 2026):
-Farm and Food giant; batch 11 (19 Dec 2026): World events; batch 16 (20 Dec 2026): More Stars a day; batch 17 (20 Dec 2026): Food giant fixes; batch 18 (21 Dec 2026): Safer backups (v2.1).
+Farm and Food giant; batch 11 (19 Dec 2026): World events; batch 16 (20 Dec 2026): More Stars a day; batch 17 (20 Dec 2026): Food giant fixes; batch 18 (21 Dec 2026): Safer backups (v2.1); batch 19 (22 Dec 2026): Small changes.
 
 - [x] 9. Stars & polish (built 18 Dec 2026; details in spec-done.md)
 - [x] 10. Farm, Food giant (built 18 Dec 2026; details in spec-done.md)
@@ -91,9 +91,9 @@ Nothing below is ready to build: each batch still needs a planning session for i
 - [ ] 14. Pharma company, Resort group
 - [ ] 15. Mars colony (**parked** until the game reaches its endgame; don't suggest it before then)
 
-New, chosen by Tushar on 21 Dec 2026 (see "Ideas chosen" below). The numbering and order are
-Claude's suggestion, not agreed yet:
-- [ ] 19. Small changes: more cars to buy, shorter "Earned by" on Profile
+New, chosen by Tushar on 21 Dec 2026 (see "Ideas chosen" below). 20 to 23 still
+need their details agreed:
+- [x] 19. Small changes: more cars to buy, shorter "Earned by" on Profile (built 22 Dec 2026; details in spec-done.md)
 - [ ] 20. Phone calls, weekly report, company names and logos
 - [ ] 21. Takeovers
 - [ ] 22. Headquarters
@@ -102,12 +102,7 @@ Claude's suggestion, not agreed yet:
 ### Ideas chosen (Tushar, 21 Dec 2026): noted only, details not agreed
 Tushar picked these from a list of suggestions. The numbers are examples, not decisions.
 
-**Requested by Tushar**
-- **More cars to buy.** To settle when planning: which cars, and where. Assumed: the Car showroom
-  (Items; data.js → `items.cats` → `car`, 29 cars today). Could also mean taxi or dealership cars.
-- **Profile → "Earned by": show only the top 3 earners**, with a button that opens the full list.
-  Code note (screens/profile.js, `earned`): Rent and Dividends are added after the sorted
-  companies today, so sort them in with the rest before taking the top 3.
+**Requested by Tushar:** more cars, shorter "Earned by": built as batch 19.
 
 **Picked from Claude's suggestions**
 - **Phone calls:** once or twice a day someone brings a small choice (a film crew wants to rent

@@ -77,10 +77,16 @@
       const legend = parts.filter(x => x.v > 0 || x.name === 'Real estate').map(x => `<div><i style="background:${x.c}"></i>${x.name}<span class="v">${Fmt.money(x.v, true)}</span></div>`).join('');
       const rank = richRank(nw);
       const vehicles = s.companies.filter(c => c.batches).reduce((a, c) => a + E.mechanics.fleet.activeCount(c, t), 0);
-      const earned = Object.entries(s.earnedBy).sort((a, b) => b[1] - a[1])
-        .map(([id, v]) => `<div class="item">${View.typeIcon(id, 18)}<div class="grow name">${E.type(id).name}</div><div class="right">${Fmt.money(v)}</div></div>`).join('')
-        + (s.rentEarned ? `<div class="item"><div class="badge-ic" style="--c:#2dd4bf">${Icon('building', 18)}</div><div class="grow name">Rent (real estate)</div><div class="right">${Fmt.money(s.rentEarned)}</div></div>` : '')
-        + (s.dividends ? `<div class="item"><div class="badge-ic" style="--c:#f472b6">${Icon('bar-chart', 18)}</div><div class="grow name">Dividends (shares)</div><div class="right">${Fmt.money(s.dividends)}</div></div>` : '');
+      // Who earned the most: businesses, rent and dividends in one list, biggest first.
+      // Only the top 3 show until "Show all" is tapped (p.allEarners remembers that).
+      const badge = (icon, color) => `<div class="badge-ic" style="--c:${color}">${Icon(icon, 18)}</div>`;
+      const earners = [
+        ...Object.entries(s.earnedBy).map(([id, v]) => ({ icon: View.typeIcon(id, 18), name: E.type(id).name, v })),
+        { icon: badge('building', '#2dd4bf'), name: 'Rent (real estate)', v: s.rentEarned || 0 },
+        { icon: badge('bar-chart', '#f472b6'), name: 'Dividends (shares)', v: s.dividends || 0 },
+      ].filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+      const earned = (p.allEarners ? earners : earners.slice(0, 3))
+        .map(x => `<div class="item">${x.icon}<div class="grow name">${x.name}</div><div class="right">${Fmt.money(x.v)}</div></div>`).join('');
       const due = E.closestTaxDue(s);
       // Empire boosts running: how much, and when the last one ends.
       const empire = E.empireFor(s, t), empireEnd = Math.max(0, ...E.activeBoosts(s, -1, t).map(b => b.endsAt));
@@ -144,6 +150,7 @@
           ${View.kv('Playing for', fmtAge(t - s.createdAt), 'p:age')}
         </div>
         ${earned ? View.section('Earned by') + `<div class="list">${earned}</div>` : ''}
+        ${earners.length > 3 ? `<button class="btn" style="margin-top:10px" data-act="earners">${p.allEarners ? 'Show top 3' : `Show all ${earners.length}`}</button>` : ''}
 
         <div class="list" style="margin-top:12px">${setting('stars', 'star', 'Stars & milestones', Fmt.count(s.stars || 0))}</div>
 
@@ -175,6 +182,7 @@
     actions: {
       range: id => Chart.setRange(id),
       empire: () => View.openBoost(-1),
+      earners(arg, el, p) { p.allEarners = !p.allEarners; },
       reset() {
         UI.confirm({
           icon: 'trash', color: 'var(--red)', title: 'Start over?',

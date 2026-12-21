@@ -8,11 +8,11 @@
    new files instead of using their old copies.
    ===================================================================== */
 
-const CACHE = 'trillionaire-v2-34';
+const CACHE = 'trillionaire-v2-35';
 const PHOTOS = 'trillionaire-photos';   // real photos; kept across versions
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
-  'js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
+  'js/data.js', 'js/data/cars.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
   'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js', 'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js',
   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/ailab.js', 'js/biz/farm.js', 'js/biz/foodgiant.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/events.js', 'js/managers.js', 'js/save.js',
   'js/icons.js', 'js/format.js', 'js/media.js', 'js/ui.js',

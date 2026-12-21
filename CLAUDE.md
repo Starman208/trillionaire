@@ -20,11 +20,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v2.2, cache `trillionaire-v2-34` (tidy-up: new features get their own files; no game changes since batch 18) |
+| Live version | v2.2, cache `trillionaire-v2-35` (batch 19: 20 more cars, shorter "Earned by") |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | Nothing ready to build. Batches 12 to 14 and 19 to 23 are liked but need a planning session (SPEC.md → "Ideas chosen"). 15 (Mars colony) is parked |
+| Next | Nothing ready to build. Batches 12 to 14 and 20 to 23 are liked but need a planning session (SPEC.md → "Ideas chosen"). 15 (Mars colony) is parked |
 
 Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
@@ -99,7 +99,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8661) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8662) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.
