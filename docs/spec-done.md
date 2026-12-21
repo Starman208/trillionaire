@@ -89,6 +89,31 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 20: Names, phone calls, weekly report (agreed and built 22 Dec 2026, v2.3)
+**Company names and logos**
+- Edit button on every company, merged ones included: name (up to 20 characters), 24 icons,
+  10 colours. Free, any time. Until changed, a company looks as it does now.
+- Old lines in Company history keep the old name.
+
+**Phone calls**
+- Up to 2 a day, once you own 3 companies. Each waits 24 hours; missing one costs nothing.
+- Each is about one of your companies; about 12 different stories.
+- Choose one: cash now (1 hour of that company's income) or +10% income for that company for
+  24 hours. Some calls offer 5 Stars in place of the cash (never in dev mode).
+
+**Weekly report**
+- Newspaper page every Sunday at 9:00, opened from a card on the Business tab.
+- Best company, biggest deal, money earned against last week, rich-list move, a headline.
+- The last 8 are kept. No reward. The first may cover only part of a week.
+
+**Small choices made while building**
+- Calls come between 8:00 and 13:00 and between 15:00 and 21:00. 1 in 4 offers Stars.
+- Call cash is paid exactly as offered: no tax, no manager's share. Businesses that only earn
+  when they sell (Farm, IT, Construction, Dealership) offer their average hour since opening.
+- A Stars time skip brings no extra calls and no early paper.
+- The newspaper is called "The Sunday Tycoon". Its card is at the top until read, then below the companies.
+- A part week is never compared with a full one.
+
 ### Batch 19 details: Small changes (built 22 Dec 2026)
 **1. 20 more cars (29 → 49)** in Items → Car showroom (data.js → `items.cats` → `car`; not taxi or
 dealership cars). Prices are rough real-world figures:
@@ -776,3 +801,17 @@ Dec 2026 change batch (Tushar), done:
     `tools/tests/cars.js`. Keep the dearest car last: the Items tab shows the last car's photo.
   - Car ids are saved in the player's garage: never rename or reuse one.
   - Profile "Earned by": one sorted `earners` list; `p.allEarners` (screen state, not saved) opens it.
+
+### Batch 20: Names, phone calls, weekly report (v2.3)
+  - Numbers, icons, colours and stories: `js/data/office.js`. Rules: `js/names.js`, `js/calls.js`,
+    `js/weekly.js`; screens with the same names. Tests: `tools/tests/office.js`.
+  - `Economy.registerExtra({start, stretch, update, note, deal, shift})` = plug-in for things
+    beside the businesses. `E.deal(s, text, amount)` reports a purchase, sale or merger (paper's
+    "Biggest deal"). `E.gift(s, c, amount, t)` = money without tax or manager's share.
+  - `c.logo {icon, color}` and `c.firstName` exist only on edited companies. Text is cleaned in `Names.clean`.
+  - `s.calls {next, n, list, last}`: ring times depend only on the date and `sharesSeed`.
+  - `s.weekly` is null until `start` sees the save. The paper is worked out with `earnedBetween` at
+    Sunday 9:00 without stopping the clock, so it can't change income or tax. Headlines are worded
+    on the screen (`WeeklyView.headline`) from saved facts.
+  - `Weekly.richRank` moved here from profile.js.
+  - `shift(s, back, keep)`: with keep (a Stars skip) calls and Sundays stay on the real clock.

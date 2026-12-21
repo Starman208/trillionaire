@@ -63,7 +63,19 @@ const Economy = (() => {
   // note() tells it that something worth remembering happened.
   let story = null;
   const registerStory = rules => { story = rules; };
-  const note = (s, at, entry) => { if (story) story.log(s, at, entry); };
+  const note = (s, at, entry) => { if (story) story.log(s, at, entry); tell('note', s, at, entry); };
+
+  // Extras (js/calls.js, js/weekly.js) plug in here. Each may have:
+  //   start(s,t)               before time moves
+  //   stretch(s,t0,t1,costs)   for every stretch of time, before it is paid out
+  //   update(s,now)            after time has moved
+  //   note(s,at,entry)         something went into the company history
+  //   deal(s,text,amount)      money changed hands: a purchase, sale or merger
+  //   shift(s,back,keepGoals)  see shiftTime
+  const extras = [];
+  const registerExtra = rules => { extras.push(rules); };
+  const tell = (what, ...args) => { for (const x of extras) if (x[what]) x[what](...args); };
+  const deal = (s, text, amount) => tell('deal', s, text, amount);
 
   // World events (js/events.js) plug in here: bonuses that come and go by
   // themselves. Counted like boosts (see boostFor).
@@ -110,6 +122,8 @@ const Economy = (() => {
       starsEarned: 0, starsSpent: 0,
       milestones: {},       // 'networth:2' → time that step was reached
       events: { list: [], slot: null },   // world events (see events.js)
+      calls: { next: 0, n: 0, list: [], last: [] },   // phone calls (see calls.js)
+      weekly: null,         // the Sunday paper; starts at the first look (see weekly.js)
       boosts: [],           // [{ uid (0 = every company, -1 = Empire boost), pct, endsAt }]
       skips: { until: 0, hours: 0 },   // Stars time skips used today (until = next midnight)
       mergersDone: 0,       // how many mergers you have made
@@ -232,7 +246,10 @@ const Economy = (() => {
     };
     s.cash -= made.price;
     s.companies.push(c);
-    if (!quiet) note(s, now, { k: 'open', name: c.name, type: c.type });
+    if (!quiet) {
+      note(s, now, { k: 'open', name: c.name, type: c.type });
+      deal(s, `Opened ${c.name}`, made.price);
+    }
     did(s, 'open', 1, now);
     return c;
   }
@@ -365,7 +382,18 @@ const Economy = (() => {
     }
     credit(s, c, amount, lumpRate(c), t, report);
     did(s, 'earn', amount, t, c);
+    deal(s, `One sale by ${c.name}`, amount);
     return true;
+  }
+
+  // Money someone gives a company (a phone call). No tax and no manager's
+  // share, so you get exactly the amount you were offered.
+  function gift(s, c, amount, t) {
+    s.cash += amount;
+    s.totalEarned += amount;
+    s.earnedBy[c.type] = (s.earnedBy[c.type] || 0) + amount;
+    c.earned += amount;
+    did(s, 'earn', amount, t, c);
   }
 
   // What a company earns from t0 to t1, boosts included. Only right while
@@ -410,6 +438,7 @@ const Economy = (() => {
       managing = false;
     };
     manage(t);
+    tell('start', s, t);
 
     for (let guard = 0; guard < 2000000; guard++) {
       if (events) events.update(s, t);   // pick new world events, log ones that began
@@ -446,6 +475,8 @@ const Economy = (() => {
 
       // Net worth chart: one point for every whole hour in this stretch.
       if (story) for (let q = story.nextAt(t); q <= next; q += HOUR) story.point(s, q, worthDuring(s, t, q, costs));
+
+      tell('stretch', s, t, next, costs);   // the Sunday paper
 
       // "Earn $X" goals (today's, this week's, the world event's): money
       // earned in this stretch, but only inside each goal's own time (today
@@ -512,6 +543,7 @@ const Economy = (() => {
     }
     s.lastTick = t;
     if (events) events.update(s, now);   // so a heads-up shows right away
+    tell('update', s, now);
     if (s.boosts) s.boosts = s.boosts.filter(b => b.endsAt > now);   // forget used-up boosts
     return report;
   }
@@ -547,6 +579,7 @@ const Economy = (() => {
     for (const p of portfolios) p.shift(s, back);
     if (story) story.shift(s, back);
     if (goals) goals.shift(s, back, keepGoals);
+    tell('shift', s, back, keepGoals);
   }
 
   /* ---------- Stars: boosts, "finish now", milestones ----------------- */
@@ -736,7 +769,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, note, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

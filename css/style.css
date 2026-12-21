@@ -527,3 +527,20 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 .mgr-report > div:last-child { border-bottom: 0; }
 .mgr-report b { display: block; color: var(--text); font-size: 14px; }
 .pills { display: flex; gap: 6px; }
+
+/* ---------- Names, phone calls, weekly report (batch 20) ---------- */
+.hero-edit { margin: 6px 0 4px; padding: 5px 12px; color: var(--text); }
+.logo-icons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0; }
+.logo-icons button { height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); }
+.logo-icons button.on { color: var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); box-shadow: 0 0 0 2px var(--c); }
+.logo-colors { justify-content: center; gap: 10px; margin-bottom: 16px; }
+.call-pick { display: flex; flex-direction: column; align-items: center; gap: 2px; height: auto; padding: 12px; }
+.paper { font-family: ui-serif, "New York", Georgia, serif; padding: 20px 18px; }
+.paper .masthead { text-align: center; font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+.paper .dateline { text-align: center; font-size: 13px; color: var(--muted); margin-top: 6px; padding: 6px 0; border-top: 1px solid var(--muted); border-bottom: 3px double var(--muted); }
+.paper h2 { font-size: 26px; line-height: 1.15; margin: 18px 0 8px; text-align: center; overflow-wrap: anywhere; }
+.paper .fact { padding: 12px 0; border-top: 1px solid var(--line); }
+.paper .fact .k { font-size: 13px; color: var(--muted); }
+.paper .fact .v { font-size: 20px; font-weight: 700; margin: 2px 0; overflow-wrap: anywhere; }
+.paper .best { display: flex; align-items: center; gap: 10px; }
+.paper .best .badge-ic { width: 32px; height: 32px; border-radius: 10px; }

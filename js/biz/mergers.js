@@ -147,6 +147,7 @@ const Mergers = (() => {
     s.mergersDone = (s.mergersDone || 0) + 1;
     E.givePerk(s, m.type, now);               // yours for good (data.js → perks)
     E.note(s, now, { k: 'merge', name: c.name, type: c.type, from: c.mergedFrom });
+    E.deal(s, `Created ${c.name}`, m.fee);
     return c;
   }
 

@@ -17,6 +17,8 @@ Not yet confirmed or tested:
   an invented save; the heads-up wording and timing not seen over real days.
 - Batch 18 (Safer backups): the share sheet, Save to Files and picking a file from Files can
   only be tried on the iPhone (tested here with stand-ins).
+- Batch 20 (names, phone calls, weekly report): checked in the browser at iPhone size with an
+  invented save; a real Sunday, and typing a name with the iPhone keyboard, not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

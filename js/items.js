@@ -43,6 +43,7 @@ const Items = (() => {
     s.itemsSpent = (s.itemsSpent || 0) + p;
     // Cars are small change; the rest goes in the company history.
     if (catId !== 'car') E.note(s, now, { k: 'item', cat: catId, id, price: p });
+    E.deal(s, `Bought ${model(catId, id).name}`, p);
     return x;
   }
 
@@ -54,6 +55,7 @@ const Items = (() => {
     s.cash += got;
     s.items.splice(i, 1);
     if (x.cat !== 'car') E.note(s, now, { k: 'unitem', cat: x.cat, id: x.id, got });
+    E.deal(s, `Sold ${model(x.cat, x.id).name}`, got);
     return got;
   }
 

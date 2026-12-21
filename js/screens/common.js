@@ -11,17 +11,23 @@ const View = (() => {
     return `<div class="badge-ic ${cls}" style="--c:${ty.accent}">${Icon(ty.icon, size)}</div>`;
   };
 
+  // The same for one of your companies: its own logo if you gave it one.
+  const logo = (c, size = 22, cls = '') => {
+    const k = Names.look(c);
+    return `<div class="badge-ic ${cls}" style="--c:${k.color}">${Icon(k.icon, size)}</div>`;
+  };
+
   // The coloured top band of a company's own screen. Businesses that earn
   // by selling pass `big` = { value, label, live } to show something
   // other than income per hour (e.g. all-time sales).
   function hero(c, subtitle, t, big) {
-    const ty = E.type(c.type);
     const s = UI.state();
     big = big || { value: Fmt.perHr(E.incomePerHr(c, t, s)), label: 'Income per hour', live: 'c:income' };
     const boost = E.boostFor(s, c, t);
-    return `<div class="hero" style="--c:${ty.accent}">
-      ${typeIcon(c.type, 28, 'lg')}
+    return `<div class="hero" style="--c:${Names.look(c).color}">
+      ${logo(c, 28, 'lg')}
       <h2>${c.name}</h2>
+      <button class="pill hero-edit" data-act="look-co" data-arg="${c.uid}" aria-label="Edit name and logo">${Icon('pencil', 12)} Edit</button>
       <div class="muted">${subtitle}</div>
       <div class="card">
         <div class="big-money"${big.live ? ` data-live="${big.live}"` : ''}>${big.value}</div>
@@ -64,7 +70,7 @@ const View = (() => {
     const right = scr.rowRight ? scr.rowRight(c, t)
       : `<span data-live="inc:${c.uid}">${Fmt.money(E.incomePerHr(c, t, UI.state()))}</span><div class="sub">per hour</div>`;
     return `<button class="item" data-act="open" data-to="company" data-uid="${c.uid}">
-      ${typeIcon(c.type)}
+      ${logo(c)}
       <div class="grow"><div class="name">${c.name}</div><div class="sub">${status(c, t)}</div></div>
       <div class="right">${right}</div>
     </button>`;
@@ -234,5 +240,5 @@ const View = (() => {
     });
   }
 
-  return { typeIcon, hero, status, screenFor, timerPill, qtySheet, numPicker, openBoost, openRush, starCost, companyRow, companyRowLive, kv, money3, section, closeButton, askClose, payTaxHere };
+  return { typeIcon, logo, hero, status, screenFor, timerPill, qtySheet, numPicker, openBoost, openRush, starCost, companyRow, companyRowLive, kv, money3, section, closeButton, askClose, payTaxHere };
 })();

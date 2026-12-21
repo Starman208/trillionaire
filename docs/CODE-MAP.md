@@ -21,6 +21,9 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Merger: a perk in data.js → `perks` (agree it with Tushar); a new requirement kind
       needs code in biz/mergers.js. It must clearly earn more than what it uses up: check
       with `tools/balance.js`.
+- [ ] Phone calls: add the new type to the `types` of 2 or 3 stories in `js/data/office.js`.
+- [ ] Big purchases or sales outside `earnLump`: call `E.deal(s, text, amount)` (weekly report).
+- [ ] Showing one of the player's companies: `View.logo(c)`, not `View.typeIcon(c.type)`.
 - [ ] Anything that uses sideways drags: list it in ui.js `usesSideways`.
 - [ ] Bump `CACHE` in `sw.js`. Run the tests.
 
@@ -47,6 +50,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - World events (`js/events.js`, saved in `s.events`) count like boosts: `boostFor` adds them, so
   `advance`, `earnLump` and `incomePerHr(c,t,s)` already include them. Dividend season goes
   through `portMult`. Add a new event in data.js → `worldEvents` only.
+- Extras (`js/calls.js`, `js/weekly.js`) plug in with `Economy.registerExtra` (hooks listed there).
 - Boosts (`s.boosts`) apply in `advance` and `earnLump`; `E.incomePerHr(c,t,s)` includes them
   when given `s`. `uid` 0 = every company, -1 = Empire boost (also rent and dividends).
 - Company screens show `View.money3(c)` (Invested / Earned / Paid back). Spending that should

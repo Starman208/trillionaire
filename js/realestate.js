@@ -58,6 +58,7 @@ const RealEstate = (() => {
     s.props.push(x);
     s.propsSpent = (s.propsSpent || 0) + price;
     E.note(s, now, { k: 'prop', id: propId, price });
+    E.deal(s, `Bought ${model(propId).name}`, price);
     return x;
   }
 
@@ -111,6 +112,7 @@ const RealEstate = (() => {
     s.cash += got;
     s.props.splice(i, 1);
     E.note(s, now, { k: 'unprop', id: propId, got });
+    E.deal(s, `Sold ${model(propId).name}`, got);
     return got;
   }
   const value = s => (s.props || []).reduce((a, x) => a + marketValue(x), 0);

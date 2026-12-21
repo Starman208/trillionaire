@@ -110,7 +110,7 @@ const ManagerView = (() => {
       render(p, s, t) {
         const c = E.byUid(s, uid), w = WORDS[mech(c)] || {}, m = Managers.settings(c), on = m.on;
         const jobs = [...(w.jobs || []), `Pays its tax, ${K.taxHoursEarly} hours before the deadline`];
-        return `<div class="center">${View.typeIcon(c.type, 28, 'lg')}
+        return `<div class="center">${View.logo(c, 28, 'lg')}
             <h2>${on ? 'Manager' : 'Hire a manager'}</h2><p>${c.name}. Also works while the game is closed.</p></div>
           <div class="card tight mgr-jobs">${jobs.map(x => `<div>${Icon('check', 16)}<span>${x}</span></div>`).join('')}</div>
           ${waiting(c) ? `<p style="color:var(--amber)">Short of cash: the next job needs ${Fmt.money(c.manager.need, true)}${s.keepCash ? `, including the ${Fmt.money(s.keepCash, true)} managers must leave alone` : ''}.</p>` : ''}
@@ -188,7 +188,7 @@ const ManagerView = (() => {
         <button class="card item mgr" data-act="keep"><div class="badge-ic">${Icon('lock', 20)}</div>
           <div class="grow"><div class="name">Always keep at least ${Fmt.money(s.keepCash)}</div><div class="sub">Managers never spend below this, except on tax</div></div>${Icon('chevron-right', 18)}</button>
         ${View.section('Your companies')}
-        <div class="list">${s.companies.map(c => `<button class="item" data-act="manager" data-arg="${c.uid}">${View.typeIcon(c.type)}
+        <div class="list">${s.companies.map(c => `<button class="item" data-act="manager" data-arg="${c.uid}">${View.logo(c)}
           <div class="grow"><div class="name">${c.name}</div><div class="sub">${Managers.has(c)
             ? (waiting(c) ? '<span class="pill amber">Short of cash</span>' : '<span class="green">Manager working</span>') : 'No manager'}</div></div>
           <div class="right">${pct(c)}<div class="sub">of income</div></div></button>`).join('')}</div>

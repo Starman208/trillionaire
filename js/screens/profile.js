@@ -38,25 +38,6 @@
 
   const fmtAge = ms => Fmt.time(ms / 1000);
 
-  /* Your place on an imaginary world rich list. Roughly how many people
-     in the real world have more than a given fortune (a rough guide,
-     not real data): about 60 million have $1M, about 2,800 have $1B,
-     and nobody has much over $400B. In between we draw a smooth line
-     (on a log scale) through these points. */
-  const RICH = [[1e3, 3e9], [1e5, 3e8], [1e6, 6e7], [1e7, 2.5e6], [1e8, 1e5], [1e9, 2800], [1e10, 400], [1e11, 15], [4e11, 0]];
-  function richRank(w) {
-    if (w <= RICH[0][0]) return Math.round(RICH[0][1]);
-    for (let i = 1; i < RICH.length; i++) {
-      const [w0, n0] = RICH[i - 1], [w1, n1] = RICH[i];
-      if (w <= w1) {
-        const f = Math.log(w / w0) / Math.log(w1 / w0);
-        const n = n1 === 0 ? n0 * (1 - f) : Math.exp(Math.log(n0) + f * (Math.log(n1) - Math.log(n0)));
-        return Math.max(1, Math.round(n) + 1);
-      }
-    }
-    return 1;
-  }
-
   let empShown = false;     // is a running Empire boost on screen?
 
   /* ---------- Profile home ---------- */
@@ -75,7 +56,7 @@
       ];
       const bar = parts.filter(x => x.v > 0).map(x => `<i style="width:${x.v / nw * 100}%;background:${x.c}"></i>`).join('');
       const legend = parts.filter(x => x.v > 0 || x.name === 'Real estate').map(x => `<div><i style="background:${x.c}"></i>${x.name}<span class="v">${Fmt.money(x.v, true)}</span></div>`).join('');
-      const rank = richRank(nw);
+      const rank = Weekly.richRank(nw);
       const vehicles = s.companies.filter(c => c.batches).reduce((a, c) => a + E.mechanics.fleet.activeCount(c, t), 0);
       // Who earned the most: businesses, rent and dividends in one list, biggest first.
       // Only the top 3 show until "Show all" is tapped (p.allEarners remembers that).
@@ -166,7 +147,7 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Version 2.2 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 2.3 · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);

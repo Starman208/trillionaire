@@ -20,11 +20,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v2.2, cache `trillionaire-v2-35` (batch 19: 20 more cars, shorter "Earned by") |
+| Live version | v2.3, cache `trillionaire-v2-36` (batch 20: company names and logos, phone calls, weekly report) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | Nothing ready to build. Batches 12 to 14 and 20 to 23 are liked but need a planning session (SPEC.md → "Ideas chosen"). 15 (Mars colony) is parked |
+| Next | **Ready to build: 21 (better managers), 22 (Theme park, Hospital group).** 23 to 27 need planning. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
 
 Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
@@ -82,6 +82,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 ## Lasting decisions (more in SPEC.md)
 - Stars a day (batch 16): check-in streak 5→35, daily goals 120, weekly challenge 150, world
   event goal 40, endless milestones. None of it pays in dev mode.
+- Managers must usually do a real job, not just pay tax (SPEC.md → "Rule for managers").
 - Tax: each company owes 4%…16% of what it earns (by its own hourly income). Unpaid for 72h →
   it stops earning until paid. Safety net: `Economy.canSettle`.
 - Photos come from Wikipedia's REST API at runtime (`page/summary/<title>`, 500px thumbs).
@@ -99,7 +100,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8662) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8663) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

@@ -112,6 +112,9 @@
   let soonShown = 0;       // how many "tax due soon" companies are on screen
   let eventShown = '';     // which world event banner is on screen
 
+  let officeShown = '';    // which phone calls and newspaper are on screen
+  const officeKey = (s, t) => Calls.waiting(s, t).map(x => x.n).join() + ':' + Weekly.unread(s);
+
   // World event banner: a heads-up before it starts, then the bonus while it runs.
   function eventKey(s, t) {
     const x = Events.running(s, t)[0] || Events.upcoming(s, t)[0];
@@ -147,7 +150,8 @@
       soonShown = Todo.dueSoon(s, t).length;
       eventShown = eventKey(s, t);
       remindShown = Save.remind(s, t);
-      const above = eventBanner(s, t) + todoCard(p, s, t) + BackupView.card(s, t) + GoalsView.card(s, t, true);
+      officeShown = officeKey(s, t);
+      const above = CallsView.cards(s, t) + (Weekly.unread(s) ? WeeklyView.card(s) : '') + eventBanner(s, t) + todoCard(p, s, t) + BackupView.card(s, t) + GoalsView.card(s, t, true);
       return `${above}
         <div class="card"${above ? ' style="margin-top:14px"' : ''}>
           <div style="display:flex;align-items:center;gap:10px">
@@ -165,7 +169,8 @@
         <div class="section"><h3>My companies</h3><span class="pills">
           ${s.companies.length ? `<button class="pill blue" data-act="open" data-to="managers">${Icon('user', 12)} Managers</button>` : ''}
           <button class="pill blue" data-act="slots">${Icon('grid', 12)} ${s.companies.length}/${E.slotsTotal(s)} slots</button></span></div>
-        ${list}`;
+        ${list}
+        ${Weekly.unread(s) ? '' : WeeklyView.card(s)}`;
     },
     live(p, s, t) {
       // A bill has just come within 12 hours: redraw the to-do list once.
@@ -175,13 +180,17 @@
       if (eventKey(s, t) !== eventShown) { eventShown = eventKey(s, t); setTimeout(() => UI.render()); }
       // The weekly backup reminder is due: redraw once.
       if (Save.remind(s, t) !== remindShown) { remindShown = !remindShown; setTimeout(() => UI.render()); }
+      // Someone rang, hung up, or the Sunday paper is here: redraw once.
+      if (officeKey(s, t) !== officeShown) { officeShown = officeKey(s, t); setTimeout(() => UI.render()); }
       const ev = Events.running(s, t)[0];
       const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'h:fees': '−' + Fmt.perHr(ManagerView.feesPerHr(s, t)), 'b:due': Fmt.time((Math.min(...soon.map(E.taxDueAt)) - t) / 1000) };
       if (ev) out['ev:left'] = Fmt.time((ev.to - t) / 1000);
       GoalsView.live(s, t, out);
+      CallsView.live(s, t, out);
       return View.companyRowLive(s, t, out);
     },
     actions: {
+      call: n => CallsView.open(Number(n)),
       goalswap: i => GoalsView.openSwap(i),
       slots: () => openSlots(),
       boostall: () => View.openBoost(0),       // +10% / +25% for every company
@@ -409,6 +418,7 @@
           };
         }
       }
+      all['look-co'] = arg => NamesView.open(Number(arg));
       all['close-co'] = arg => View.askClose(Number(arg));
       all['pay-tax-here'] = arg => View.payTaxHere(Number(arg));
       all.manager = arg => ManagerView.open(Number(arg));
@@ -426,7 +436,7 @@
       const rows = owing.map(c => {
         const frozen = E.isFrozen(c, t);
         return `<div class="card tight">
-          <div class="item" style="padding:0 0 8px">${View.typeIcon(c.type)}<div class="grow"><div class="name">${c.name}</div>
+          <div class="item" style="padding:0 0 8px">${View.logo(c)}<div class="grow"><div class="name">${c.name}</div>
             <div class="sub">${frozen ? '<span class="pill red">Not earning</span>' : `Rate ${Fmt.pct(E.taxRate(E.incomePerHr(c, t)) * E.taxPerk(s), E.taxPerk(s) < 1 ? 1 : 0)}`}</div></div></div>
           ${View.kv('To pay', Fmt.money(c.taxDebt), 'tx:' + c.uid)}
           ${View.kv('Payment term', frozen ? '<span class="red">Overdue</span>' : Fmt.time((E.taxDueAt(c) - t) / 1000), frozen ? null : 'td:' + c.uid)}

@@ -63,6 +63,8 @@ const Icon = (() => {
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3.5 3.5 0 0 0 4 4.5M16 6h4a3.5 3.5 0 0 1-4 4.5M12 13v4M9 21h6M10 17h4v4"/>',
     activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     award: '<circle cx="12" cy="9" r="6"/><path d="M9 14.2L7.5 21l4.5-2.5 4.5 2.5-1.5-6.8"/>',
+    pencil: '<path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/>',
+    news: '<path d="M4 4h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>',
     refresh: '<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>',
     hash: '<path d="M5 9h14M5 15h14M10 3L8 21M16 3l-2 18"/>',
     parking: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9.5 17V7h3.5a3 3 0 0 1 0 6H9.5"/>',

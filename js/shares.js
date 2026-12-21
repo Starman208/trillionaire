@@ -93,6 +93,7 @@ const Shares = (() => {
     x.n += n;
     x.paid += cost;
     E.did(s, 'share', 1, t);                // for the daily goals
+    E.deal(s, `Bought shares in ${byId(id).name}`, cost);
     return n;
   }
 
@@ -107,6 +108,7 @@ const Shares = (() => {
     const got = sellGets(s, id, n, t), won = profit(s, id, n, t);
     s.cash += got;
     s.sharesGain = (s.sharesGain || 0) + won;
+    E.deal(s, `Sold shares in ${byId(id).name}`, got);
     x.gain += won;
     x.paid -= x.paid * n / x.n;
     x.n -= n;
