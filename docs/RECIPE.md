@@ -8,13 +8,17 @@ you need (`grep -n`). For a merger, the closest example is `js/biz/foodgiant.js`
 Replace `xx` with the business id (e.g. `farm`) and `X` with a 2-letter prefix for its
 `data-act` / `data-live` names (the farm uses `fa`). Prefixes must be unique: `grep -n "data-act=\"X"` first.
 
-## 1. `js/data.js`: two places
+**New features get their own files** (agreed 21 Dec 2026, saves tokens): numbers in `js/data/xx.js`,
+tests in `tools/tests/xx.js`. Don't add sections to `js/data.js` or blocks to `tools/test.js`, and
+don't move the old ones out. (Small changes to an existing feature stay where that feature is.)
+
+## 1. Numbers: one line in `js/data.js`, the rest in `js/data/xx.js`
 ```js
-// in businessTypes (keep the list in price order):
+// js/data.js, in businessTypes (keep the list in price order):
 { id: 'xx', name: 'Name', icon: 'iconName', accent: '#rrggbb', mechanic: 'xx', from: 350_000 },
 // merger: add  merger: true
-// its numbers, in their own section (search "^  farm: {" for an example):
-xx: { price: 350_000, lumpTaxRate: 0.08, /* … */ },
+// js/data/xx.js (new file, loaded right after data.js). Start with a short comment, then:
+GameData.xx = { price: 350_000, lumpTaxRate: 0.08, /* … */ };
 ```
 
 ## 2. `js/biz/xx.js`: the rules (no screen code)
@@ -82,9 +86,10 @@ Shared pieces: `View.numPicker`, `View.qtySheet`, `View.openBoost` (see screens/
 ## 4. Hook-ups in shared files (one small edit each)
 | File | Add |
 |---|---|
-| `index.html` | `<script src="js/biz/xx.js">` before `biz/mergers.js`; `<script src="js/screens/xx.js">` before `screens/items.js` |
-| `sw.js` | both paths in `FILES` (same places), and bump `CACHE` |
-| `tools/test.js` | the path in the file list near the top **and** a `require('../js/biz/xx.js')` |
+| `index.html` | `<script src="js/data/xx.js">` right after `js/data.js`; `<script src="js/biz/xx.js">` before `biz/mergers.js`; `<script src="js/screens/xx.js">` before `screens/items.js` |
+| `sw.js` | all three paths in `FILES` (same places), and bump `CACHE` |
+| `tools/test.js` | `js/data/xx.js` (right after data.js) and `js/biz/xx.js` in the file list near the top **and** as `require`s; `'xx'` in `TEST_FILES` at the bottom |
+| `tools/balance.js` | the same two paths in its file list (line 4) |
 | `js/icons.js` | new icons: `name: '<path d="…"/>'` (24×24, stroke) |
 | `js/screens/business.js` → about text | `if (typeId === 'xx') return { text: '…', rows: View.kv('Comes with', '…') };` |
 | `js/todo.js` | `for (const c of ofKind('xx')) if (…) out.push({ kind: 'xx', uid: c.uid, … });` plus a line in its header comment. Skip what a manager does (`E.managed(c)`) |
@@ -99,7 +104,7 @@ Shared pieces: `View.numPicker`, `View.qtySheet`, `View.openBoost` (see screens/
 | merger | a perk in data.js → `perks` (agreed with Tushar); a new requirement kind needs code in `biz/mergers.js`; a perk that changes income goes in `perkIncome` in economy.js |
 
 ## 5. Tests and balance
-- In `tools/test.js`, add a block at the end, before the robot:
+- New file `tools/tests/xx.js` (runs last, after the pacing robot; keep the wrapper so names don't clash):
 ```js
 /* ---- Batch N: Xx ---- */
 (() => {

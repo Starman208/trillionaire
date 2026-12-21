@@ -8,7 +8,7 @@
    new files instead of using their old copies.
    ===================================================================== */
 
-const CACHE = 'trillionaire-v2-33';
+const CACHE = 'trillionaire-v2-34';
 const PHOTOS = 'trillionaire-photos';   // real photos; kept across versions
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',

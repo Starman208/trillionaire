@@ -20,11 +20,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v2.1, cache `trillionaire-v2-33` (batch 18: Safer backups) |
+| Live version | v2.2, cache `trillionaire-v2-34` (tidy-up: new features get their own files; no game changes since batch 18) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | Nothing agreed. Batches 12 to 15 stay on hold until Tushar has reviewed them |
+| Next | Nothing ready to build. Batches 12 to 14 and 19 to 23 are liked but need a planning session (SPEC.md → "Ideas chosen"). 15 (Mars colony) is parked |
 
 Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
@@ -65,6 +65,8 @@ read stays in the conversation and is paid for again on every later step, so:
   files and read only that part.
 - Never read `js/data.js`, `tools/test.js`, `js/economy.js` or `docs/spec-done.md` whole:
   `grep -n` for the spot, then `sed -n 'a,bp'` just those lines. Same for any file >10KB.
+- New features get their own files: numbers in `js/data/<id>.js`, tests in `tools/tests/<id>.js`
+  (shapes in RECIPE.md). Don't grow `js/data.js` or `tools/test.js`; leave the old parts there.
 - Make edits from what you already know. Don't read a file back after editing it.
 - Tests are quiet (only failures print). Don't add `-v` unless a check fails and you need it.
 - Browser (only for visible changes): one `get_page_text` per new screen and
@@ -110,7 +112,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 repo github.com/Starman208/trillionaire (GitHub Pages, branch main; live at
 https://starman208.github.io/trillionaire/), so look at `git status` first. Only publish when
 all tests pass. Wait a minute or two, then check the live `sw.js` shows the new `CACHE`
-number. gh CLI: `~/.local/bin/gh`. `.gitignore` keeps `Reference Images/` and the PDF off
+number. gh CLI: `~/.local/bin/gh`. `.gitignore` keeps `Reference Images/`, `Backups (iPhone)/` (private saves) and the PDF off
 GitHub. Commits use the GitHub no-reply email.
 
 ## Developer mode (Profile → Settings → Developer mode)

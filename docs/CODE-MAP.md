@@ -5,9 +5,11 @@ A new business type touches more than its own files. Go through every line. **Th
 code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern changes.
 - [ ] `js/biz/<mech>.js` (rules, `Economy.register`) and `js/screens/<mech>.js`
       (`CompanyScreens.<mech> = {render, live, actions}`); add both to `index.html` and `sw.js`.
-- [ ] `js/data.js`: the type in `businessTypes` with its `mechanic` (merger: `merger: true`),
-      and its numbers in their own section.
-- [ ] Every new time field goes in `Economy.shiftTime` and its test in `tools/test.js`.
+- [ ] `js/data.js`: only the type's line in `businessTypes` with its `mechanic` (merger:
+      `merger: true`). Its numbers go in a new file `js/data/<id>.js` (`GameData.<id> = {…}`),
+      also added to `index.html` and `sw.js`.
+- [ ] Its tests go in a new file `tools/tests/<id>.js`, named in `TEST_FILES` (tools/test.js).
+- [ ] Every new time field goes in `Economy.shiftTime` and be tested.
 - [ ] Timers that can be finished with Stars: `timers(c,t)` → `{key,label,endsAt,set}`.
 - [ ] If it can sit idle: an entry in `js/todo.js`, worded in business.js → `todoText`.
 - [ ] Daily goals: call `Economy.did(s, what, n, at)` (pass the company as 5th arg for money); add to `KINDS` (goals.js) and `WORDS`
@@ -26,7 +28,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - **Rules (no screen code):** `js/economy.js` is the core (state, slots, time passing, tax,
   net worth, badges). Each mechanic is a file in `js/biz/` and plugs in with
   `Economy.register(name, {create, incomePerHr, nextEvent, applyEvents, value, ...})`.
-  Numbers live in `js/data.js` (`businessTypes[].mechanic`; `'soon'` = greyed out).
+  Numbers live in `js/data.js`, newer businesses in `js/data/<id>.js` (`businessTypes[].mechanic`; `'soon'` = greyed out).
 - `Economy.advance(state, now)` walks from event to event (upgrade done, vehicle worn out,
   tax deadline), so long offline gaps are exact. Optional mechanic hooks:
   `incomeBetween(c,t0,t1)` for income that grows (stop at each bend in `nextEvent`);

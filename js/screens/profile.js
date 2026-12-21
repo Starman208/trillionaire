@@ -159,7 +159,7 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Version 2.1 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 2.2 · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);

@@ -1781,4 +1781,13 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
   check('reminder: a backup resets it for a week', !Save.remind(g, at(11) + 167 * H) && Save.remind(g, at(11) + 168 * H));
 }
 
+/* ---- Newer features: each has its own file in tools/tests/ ----
+   They can use everything above (check, near, E, D, H). Add the name here. */
+const TEST_FILES = [];   // e.g. 'football' = tools/tests/football.js
+for (const name of TEST_FILES) {
+  const file = `tools/tests/${name}.js`;
+  if (typeof require === 'undefined') load(file);
+  else eval(require('fs').readFileSync(file, 'utf8'));
+}
+
 say(fails ? `\n${fails} FAILED (${passes} passed)` : `\nAll checks passed (${passes})`);

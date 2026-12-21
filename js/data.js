@@ -1,6 +1,9 @@
 /* =====================================================================
    data.js — ALL THE GAME'S NUMBERS AND NAMES (v2)
    ---------------------------------------------------------------------
+   Businesses added from Dec 2026 on keep their numbers in their own
+   file, js/data/<id>.js, so this one stops growing.
+
    No logic here, only lists. To change a price, rename a car or add a
    truck, this is the file to edit. After changing numbers, run the
    balance test (see CLAUDE.md → "Testing").

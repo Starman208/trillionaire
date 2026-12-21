@@ -82,12 +82,49 @@ Farm and Food giant; batch 11 (19 Dec 2026): World events; batch 16 (20 Dec 2026
 - [x] 17. Food giant fixes: equal categories, discontinue a brand (built 20 Dec 2026; details in spec-done.md)
 - [x] 18. Safer backups, v2.1 (built 21 Dec 2026; details in spec-done.md)
 
-**On hold from here:** Tushar hasn't reviewed batches 12 to 15 yet. Don't start or plan them until he has.
+**Reviewed by Tushar (21 Dec 2026):** he likes batches 12 to 14 ("mostly good"), so they can be
+planned. Mars colony is parked: it feels like the end of the game, and the game is mid-game now.
+Nothing below is ready to build: each batch still needs a planning session for its details.
 
 - [ ] 12. Football club, Telecom
 - [ ] 13. Film studio, Media group
 - [ ] 14. Pharma company, Resort group
-- [ ] 15. Mars colony
+- [ ] 15. Mars colony (**parked** until the game reaches its endgame; don't suggest it before then)
+
+New, chosen by Tushar on 21 Dec 2026 (see "Ideas chosen" below). The numbering and order are
+Claude's suggestion, not agreed yet:
+- [ ] 19. Small changes: more cars to buy, shorter "Earned by" on Profile
+- [ ] 20. Phone calls, weekly report, company names and logos
+- [ ] 21. Takeovers
+- [ ] 22. Headquarters
+- [ ] 23. Charitable foundation
+
+### Ideas chosen (Tushar, 21 Dec 2026): noted only, details not agreed
+Tushar picked these from a list of suggestions. The numbers are examples, not decisions.
+
+**Requested by Tushar**
+- **More cars to buy.** To settle when planning: which cars, and where. Assumed: the Car showroom
+  (Items; data.js → `items.cats` → `car`, 29 cars today). Could also mean taxi or dealership cars.
+- **Profile → "Earned by": show only the top 3 earners**, with a button that opens the full list.
+  Code note (screens/profile.js, `earned`): Rent and Dividends are added after the sorted
+  companies today, so sort them in with the rest before taking the top 3.
+
+**Picked from Claude's suggestions**
+- **Phone calls:** once or twice a day someone brings a small choice (a film crew wants to rent
+  your factory: $2M now, or +10% income for 24 hours?). Every option is good, never a penalty.
+- **Weekly report:** a Sunday newspaper page: best company, biggest deal, rich-list move, and a
+  headline about you.
+- **Company names and logos:** rename "Shipping Company A", pick an icon and colour.
+- **Takeovers:** people on the World rich list own companies you can buy. You offer, they counter,
+  you raise or walk away. A bought company can have an odd strength (a taxi firm whose cars last
+  20% longer).
+- **Headquarters:** one building of your own in a real city. Add floors: legal (slightly lower
+  tax), research (shorter timers), trophy lobby. Somewhere to spend spare cash.
+- **Charitable foundation:** give money to hospitals, schools or a vaccine. Earns nothing; adds a
+  "lives changed" score and entries in Company history.
+
+Suggested but not picked: research tree, taking a company public, mega projects, auction house,
+your own museum. Don't build these.
 
 Changed by Tushar (19 Dec 2026): 8 free business slots (`freeSlots: 8`), because slots got too
 expensive for expanding. The old paid prices now start at slot 9 ($25K) and run to slot 30,

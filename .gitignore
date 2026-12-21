@@ -5,6 +5,9 @@ Reference Images/
 # The original PDF game breakdown: stays on this Mac.
 docs/Full_Game_Breakdown.pdf
 
+# Tushar's own save files from the iPhone: private.
+Backups (iPhone)/
+
 # Mac and editor clutter
 .DS_Store
 .claude/settings.local.json
