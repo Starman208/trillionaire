@@ -1,71 +1,26 @@
 /* =====================================================================
-   main.js — START-UP, SAVING AND THE GAME CLOCK
+   main.js — START-UP AND THE GAME CLOCK
    ---------------------------------------------------------------------
-   - Loads your save from the phone's storage (localStorage).
+   - Loads your save (how it is stored: save.js).
    - Works out what happened while the app was closed.
    - Runs the "clock": 5 times a second it moves the game forward and
      updates the numbers on screen.
    - Saves every few seconds and whenever you leave the app.
    ===================================================================== */
 
-const Save = (() => {
-  const KEY = 'trillionaire-save-v2';
-  const DEV_KEY = 'trillionaire-save-dev';  // developer mode's own game
-  const MODE_KEY = 'trillionaire-dev-on';   // '1' while developer mode is on
-  const V1_KEY = 'trillionaire-save-v1';    // old v1 save: left untouched
-
-  // Fill in anything an older v2 save might be missing.
-  function migrate(s) {
-    const fresh = Economy.newGame(Date.now()), old = !s.story, noPerks = !s.perks;
-    for (const k in fresh) if (s[k] === undefined) s[k] = fresh[k];
-    s.settings = { ...fresh.settings, ...s.settings };
-    // A save from before the net worth chart: fill in what it remembers.
-    // Happens once, because from then on the save has a story.
-    if (old) s.story = Story.begin(s);
-    // A save from before merger perks: you get the ones you've earned.
-    if (noPerks) s.perks = Economy.perksFromHistory(s);
-    // A daily goal this version doesn't know (from another version)? Pick new ones.
-    if (s.goals.list.some(g => !Goals.KINDS[g.id])) s.goals = fresh.goals;
-    return s;
-  }
-  const valid = s => s && s.version === 2 && typeof s.cash === 'number' && Array.isArray(s.companies);
-
-  // Developer mode on/off is remembered separately from either game.
-  const devOn = () => { try { return localStorage.getItem(MODE_KEY) === '1'; } catch (e) { return false; } };
-  function setDevOn(on) {
-    try { on ? localStorage.setItem(MODE_KEY, '1') : localStorage.removeItem(MODE_KEY); } catch (e) { /* blocked */ }
-  }
-
-  // load(true) = the developer game, load(false) = your real game.
-  function load(dev) {
-    try {
-      const s = JSON.parse(localStorage.getItem(dev ? DEV_KEY : KEY));
-      return valid(s) ? migrate(s) : null;
-    } catch (e) { return null; }
-  }
-  // A developer game (state.dev = true) can only ever be written to the
-  // developer slot, so it can never overwrite your real game.
-  function write(state) {
-    try { localStorage.setItem(state.dev ? DEV_KEY : KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
-  }
-  const hasV1 = () => { try { return !!localStorage.getItem(V1_KEY); } catch (e) { return false; } };
-
-  // Backup codes are just the save turned into text (base64).
-  function exportCode(state) {
-    return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
-  }
-  function importCode(code) {
-    try {
-      const s = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-      return valid(s) ? migrate(s) : null;
-    } catch (e) { return null; }
-  }
-  return { load, write, devOn, setDevOn, hasV1, exportCode, importCode };
-})();
-
 const Main = (() => {
   let state;
-  const save = () => Save.write(state);
+  let held = false;     // the save can't be read: touch nothing until you've chosen
+  let warned = false;   // you've been told that saving fails (say it once)
+
+  function save() {
+    if (held) return;
+    if (Save.write(state)) { warned = false; return; }
+    // Don't push away a pop-up you're reading; the next try is in 5 seconds.
+    if (state.dev || warned || document.hidden || UI.busy()) return;
+    warned = true;
+    BackupView.full();
+  }
 
   // Little banners for things that happened (upgrades done, cars worn out).
   function announce(report) {
@@ -97,6 +52,7 @@ const Main = (() => {
 
   // Called when you come back to the app (or open it fresh).
   function catchUp() {
+    if (held) return;
     const now = Date.now();
     const away = (now - state.lastTick) / 1000;
     const report = Economy.advance(state, now);
@@ -131,6 +87,7 @@ const Main = (() => {
 
   // The clock: runs ~5x per second while the app is open.
   function tick() {
+    if (held) return;
     const report = Economy.advance(state, Date.now());
     if (report.events.length || report.frozen.length || report.acted) {
       announce(report);
@@ -144,6 +101,7 @@ const Main = (() => {
   // Daily goals, badges and Star milestones are checked once a second.
   // Badges and milestones aren't awarded in the developer test game.
   function slowTick() {
+    if (held) return;
     if (dailyGoals(Date.now())) { UI.render(); save(); }
     if (state.dev) return;
     const fresh = Economy.checkBadges(state, Date.now());
@@ -177,9 +135,11 @@ const Main = (() => {
     if (on === !!state.dev) return;
     save();                                   // store the game we're leaving
     Save.setDevOn(on);
+    held = !on && Save.broken();              // real save damaged? don't write over it
     const next = on ? (Save.load(true) || devGame(state)) : (Save.load(false) || Economy.newGame(Date.now()));
     next.settings = { ...state.settings };    // theme follows you across
     replaceState(next);
+    if (held) return rescue();
     if (!on) catchUp();                       // real game: pay out time spent in dev mode
   }
 
@@ -227,14 +187,27 @@ const Main = (() => {
     UI.goTab('business');
   }
 
+  // Your save can't be read: offer the newest good daily copy. Until you
+  // choose, `held` stops the clock and all saving, so nothing is lost.
+  function rescue() {
+    BackupView.offer(game => {
+      held = false;
+      replaceState(game || Economy.newGame(Date.now()));
+      catchUp();
+    });
+  }
+
   function start() {
     const dev = Save.devOn();
     const loaded = Save.load(dev);
+    held = !dev && Save.broken();
     state = loaded || (dev ? devGame(null) : Economy.newGame(Date.now()));
     applySettings(state);
     UI.init(state, save);
 
-    if (!loaded && !dev && Save.hasV1()) {
+    if (held) {
+      rescue();
+    } else if (!loaded && !dev && Save.hasV1()) {
       UI.notice({
         icon: 'rocket', title: 'Welcome to v2',
         body: `<p>Every business now works its own way: taxi fleets that wear out, factories that open new workshops, and taxes due every 72 hours. v2 starts a fresh game; your v1 save is still stored on this phone.</p>`,

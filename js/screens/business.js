@@ -146,7 +146,8 @@
         : `<div class="card empty">${Icon('briefcase', 36)}<div>No companies yet.<br>Start with a shop: you have ${Fmt.money(s.cash)}.</div></div>`;
       soonShown = Todo.dueSoon(s, t).length;
       eventShown = eventKey(s, t);
-      const above = eventBanner(s, t) + todoCard(p, s, t) + GoalsView.card(s, t, true);
+      remindShown = Save.remind(s, t);
+      const above = eventBanner(s, t) + todoCard(p, s, t) + BackupView.card(s, t) + GoalsView.card(s, t, true);
       return `${above}
         <div class="card"${above ? ' style="margin-top:14px"' : ''}>
           <div style="display:flex;align-items:center;gap:10px">
@@ -172,6 +173,8 @@
       if (soon.length !== soonShown) { soonShown = soon.length; setTimeout(() => UI.render()); }
       // A world event has been announced, started or ended: redraw once.
       if (eventKey(s, t) !== eventShown) { eventShown = eventKey(s, t); setTimeout(() => UI.render()); }
+      // The weekly backup reminder is due: redraw once.
+      if (Save.remind(s, t) !== remindShown) { remindShown = !remindShown; setTimeout(() => UI.render()); }
       const ev = Events.running(s, t)[0];
       const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'h:fees': '−' + Fmt.perHr(ManagerView.feesPerHr(s, t)), 'b:due': Fmt.time((Math.min(...soon.map(E.taxDueAt)) - t) / 1000) };
       if (ev) out['ev:left'] = Fmt.time((ev.to - t) / 1000);
@@ -184,6 +187,8 @@
       boostall: () => View.openBoost(0),       // +10% / +25% for every company
       wornall: () => openReplaceAll(),
       alltodo(a, el, p) { p.allTodo = !p.allTodo; },
+      savefile() { BackupView.saveFile(); },   // the weekly backup reminder
+      backuplater() { Save.later(); },
     },
   });
 

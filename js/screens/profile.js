@@ -6,8 +6,8 @@
                settings list
    theme       pick a colour theme
    numfmt      pick how money is written ($4.1M / 4,100,199 / 41,00,199)
-   backup      copy your save as a code, or paste one to restore
    credits     where each real photo comes from
+   (Backup & restore has its own file: backup.js)
    ===================================================================== */
 
 (() => {
@@ -159,7 +159,7 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Trillionaire v2 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 2.1 · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);
@@ -178,7 +178,7 @@
       reset() {
         UI.confirm({
           icon: 'trash', color: 'var(--red)', title: 'Start over?',
-          body: 'This deletes your companies and money and starts a new game with $10K. Make a backup first if you might want it back.',
+          body: 'This deletes your companies and money and starts a new game with $10K. Make a backup first if you might want it back.' + (UI.state().dev ? '' : ' Your daily copies are kept.'),
           ok: 'Delete everything', danger: true,
           onOk: () => (UI.state().dev ? Main.resetDev() : Main.replaceState(E.newGame(Date.now()))),
         });
@@ -208,44 +208,6 @@
         <p class="hint">Amounts over a quadrillion always use the short form.</p>`;
     },
     actions: { set(id) { const s = UI.state(); s.settings.numFmt = id; applySettings(s); } },
-  });
-
-  /* ---------- Backup & restore ---------- */
-  UI.screen('backup', {
-    title: 'Backup & restore',
-    render(p, s) {
-      return `<div class="card">
-          <div class="name" style="font-weight:600;margin-bottom:6px">Your backup code</div>
-          <p class="hint" style="margin:0 0 10px">Copy this and keep it somewhere safe (e.g. Notes). It holds your whole game.</p>
-          <textarea id="bk-out" readonly>${Save.exportCode(s)}</textarea>
-          <button class="btn" style="margin-top:8px" data-act="copy">${Icon('copy', 18)} Copy code</button>
-        </div>
-        <div class="card">
-          <div class="name" style="font-weight:600;margin-bottom:6px">Restore from a code</div>
-          <textarea id="bk-in" placeholder="Paste a backup code here"></textarea>
-          <button class="btn primary" style="margin-top:8px" data-act="restore">${Icon('upload', 18)} Restore</button>
-        </div>`;
-    },
-    actions: {
-      copy() {
-        const box = document.getElementById('bk-out');
-        const done = () => UI.toast('copy', 'Copied', 'Paste it somewhere safe');
-        if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, () => { box.select(); });
-        else { box.select(); document.execCommand('copy'); done(); }
-        return false;
-      },
-      restore() {
-        const code = document.getElementById('bk-in').value;
-        const st = Save.importCode(code);
-        if (!st) return UI.toast('alert', "That code didn't work", 'Check you copied all of it', true);
-        UI.confirm({
-          icon: 'upload', title: 'Replace your game?',
-          body: 'Your current game will be replaced by the one in this code.',
-          ok: 'Restore', danger: true,
-          onOk: () => { Main.replaceState(st); UI.toast('check', 'Game restored'); },
-        });
-      },
-    },
   });
 
   /* ---------- Developer mode ----------

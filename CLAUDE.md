@@ -20,7 +20,7 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | Cache `trillionaire-v2-32` (batch 17: Food giant fixes) |
+| Live version | v2.1, cache `trillionaire-v2-33` (batch 18: Safer backups) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
@@ -97,7 +97,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8660) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8661) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.
@@ -122,5 +122,6 @@ badges, milestones or goal Stars in dev mode. Fast-forward uses `Economy.shiftTi
 ## Save format
 localStorage key `trillionaire-save-v2` (v1's `-v1` left untouched). `Save.migrate` fills in
 missing fields from `Economy.newGame`, so a new field with a default needs no extra code.
-Changing the meaning of an existing field needs a real migration in main.js. Backup codes =
-base64 of the JSON state. Photo look-ups are cached under `trillionaire-media-v2`.
+Changing the meaning of an existing field needs a real migration in save.js. Backup codes =
+base64 of the JSON state; backup files = the JSON itself. Daily copies and the last-backup time
+have their own keys (top of save.js): never put them in the save. Photo look-ups are cached under `trillionaire-media-v2`.

@@ -147,7 +147,8 @@ const UI = (() => {
   /* ---------- Bottom sheets (pop-ups) ----------
      UI.sheet({ render(p,s,t), live?, actions? }, p) opens one.
      Inside, data-act buttons run the sheet's actions; return 'keep'
-     from an action to leave the sheet open (e.g. a +/- stepper). */
+     from an action to leave the sheet open (e.g. a +/- stepper).
+     stay: true = it can't be tapped away, only answered. */
   function openSheet(def, p = {}) {
     sheet = { def, p };
     // The frame slides up once; later updates only replace what's inside.
@@ -207,6 +208,9 @@ const UI = (() => {
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
     const act = el.dataset.act, arg = el.dataset.arg;
+
+    // A sheet that must be answered (stay: true): nothing else reacts.
+    if (sheet && sheet.def.stay && (act === 'close-sheet' || !el.closest('#sheet-root'))) return;
 
     // Built-in actions
     if (act === 'tab') { closeSheet(); return goTab(arg); }
@@ -405,7 +409,8 @@ const UI = (() => {
   }
   const setState = state => { S = state; };
   const state = () => S;
+  const busy = () => !!sheet;       // is a pop-up open?
 
   return { screen, init, setState, state, render, refresh, open, back, goTab, openIn, logPos,
-           sheet: openSheet, closeSheet, confirm, notice, toast, now };
+           sheet: openSheet, closeSheet, confirm, notice, toast, now, busy };
 })();

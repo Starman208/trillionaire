@@ -89,6 +89,51 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 18 details: Safer backups (built 21 Dec 2026 as v2.1, agreed with Tushar)
+No accounts, no server. Code: `js/save.js` and `js/screens/backup.js`.
+
+**1. Automatic daily copies**
+- The first save of each day (phone's local date) also stores a copy of the game. Keep the
+  newest 7 copies and drop the oldest.
+- Each copy has its own localStorage key, separate from the save, with its date, net worth and
+  company count. Copies must never end up inside the save or a backup file.
+- Real game only: developer mode never makes, lists or restores copies.
+- Settings → Backup lists them ("Tue 22 Dec, $4.2M, 9 companies"), each with Restore. Restore asks
+  first, and first stores the current game as one extra "Before restore" copy (only the latest
+  is kept, not counted in the 7), so a restore can be undone.
+- A restored game catches up on the time since the copy, as if the app had been closed
+  (income and tax both), the same as backup codes do now.
+- "Start over" keeps the copies.
+- If the save exists but can't be read when the game opens, offer the newest good copy.
+  Don't overwrite the unreadable save until the player has chosen.
+
+**2. "Save backup" button**
+- Makes a file `trillionaire-YYYY-MM-DD.json` and opens the iPhone share sheet
+  (`navigator.canShare({ files })`, then `navigator.share`), where Tushar picks Save to Files.
+  If file sharing isn't supported, fall back to a normal download.
+- "Restore from file" uses a file picker, the same checks as `Save.importCode`, and shows
+  net worth and date before asking to replace the game.
+- Backup codes (copy and paste) stay as they are, and old codes must keep working.
+
+**3. Weekly reminder**
+- Settings → Backup shows "Last backup: 8 days ago" (or "never"). It resets when the share
+  sheet finishes, not when it is cancelled. Copying a backup code doesn't count.
+- Once 7 days have passed since the last backup (or since the game began), show a small
+  card with a Save backup button and "Later" (hides it for 24 hours). No pop-up. Never in dev mode.
+- The last-backup time is kept outside the save, so restoring doesn't change it.
+
+**4. Warn when saving fails**
+- `Save.write` currently ignores errors. If the real save fails, drop the oldest daily copy and
+  try again; if it still fails, show one clear warning (not every 5 seconds).
+  A copy that doesn't fit is skipped: copies must never stop the real save.
+
+**Existing save:** no change to its format, no migration.
+**Tests:** 7-copy limit, one copy a day, dev mode excluded, damaged file refused, failed save handled.
+Share sheet and Files can only be checked on the iPhone, so list them in the final report.
+**Version:** show "Version 2.1" at the bottom of Settings. After publishing, tag `v2.1` and push the tag
+(`v2.0` = batch 17, cache `trillionaire-v2-32`).
+**Not in this batch:** Google sign-in, compressed codes, checksums.
+
 ### Batch 17 details: Food giant fixes (built 20 Dec 2026, agreed with Tushar)
 Why: Baby food at Finest/High beat every other choice (Cereal, Snacks, Frozen meals were
 never worth it), and a brand could never be removed.
@@ -688,3 +733,16 @@ Dec 2026 change batch (Tushar), done:
     `discontinue(s, c, id, now)` empties its spots in every region, removes it, adds cash,
     lowers `invested` and `brandSpent`, notes `{k:'dropbrand', name, got}` (story.js row).
   - Screen action `fgdrop` uses `UI.confirm`. Tests in test.js "Batch 17".
+
+### Batch 18: Safer backups (v2.1)
+  - `js/save.js` (moved out of main.js) = all storage rules, no screen, so test.js can run it
+    with a pretend localStorage. `js/screens/backup.js` = screen, reminder card, share sheet,
+    file picker, "can't be read" and "isn't being saved" sheets.
+  - Keys: `trillionaire-copy-YYYY-MM-DD` (7), `-copy-before`, `-last-backup`, `-backup-later`.
+    A copy = one line of JSON summary + newline + the save, so lists don't parse whole games.
+  - `putMakingRoom`: drops the oldest daily copy, retries, puts it back if that didn't help.
+    It first rewrites that copy in place: if even that fails, storage is blocked, not full.
+  - main.js `held` = the real save is unreadable: clock and saving stop until the player
+    chooses (`rescue`). Also when leaving dev mode. `UI.sheet({ stay: true })` can't be tapped away.
+  - Restoring a file also makes the "Before restore" copy; a backup code doesn't.
+  - Testing a reload: pagehide/visibilitychange save again, so block `setItem` first.

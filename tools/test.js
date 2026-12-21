@@ -13,7 +13,7 @@ if (typeof require === 'undefined') {
   ['js/data.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
    'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js', 'js/biz/ailab.js', 'js/biz/farm.js', 'js/biz/foodgiant.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js', 'js/save.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
   global.Economy = require('../js/economy.js');
@@ -24,7 +24,7 @@ if (typeof require === 'undefined') {
   require('../js/biz/farm.js'); require('../js/biz/foodgiant.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
-  global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js'); global.Managers = require('../js/managers.js');
+  global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js'); global.Managers = require('../js/managers.js'); global.Save = require('../js/save.js');
 }
 const say = typeof print !== 'undefined' ? print : console.log;
 const E = Economy, H = E.HOUR, D = E.D;
@@ -1708,6 +1708,77 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
   s.mergersDone = 10;
   E.checkMilestones(s, T);
   check('endless: ladders with an end stay finished', E.milestoneProgress(s, D.stars.milestones.find(m => m.id === 'mergers'), T).next === null);
+}
+
+{ // Batch 18: daily copies, damaged saves, a full phone (js/save.js).
+  // A pretend localStorage: `room` = how many characters fit in it.
+  const m = new Map(), KEY = 'trillionaire-save-v2';
+  let room = Infinity;
+  const size = () => [...m].reduce((a, [k, v]) => a + k.length + v.length, 0);
+  globalThis.localStorage = {
+    get length() { return m.size; }, key: i => [...m.keys()][i],
+    getItem: k => (m.has(k) ? m.get(k) : null), removeItem: k => { m.delete(k); },
+    setItem(k, v) {
+      const was = m.has(k) ? k.length + m.get(k).length : 0;
+      if (size() - was + k.length + v.length > room) throw new Error('QuotaExceededError');
+      m.set(k, v);
+    },
+  };
+  // Noon on the d-th of March 2027, in this computer's own time zone.
+  const at = (d, h = 12) => new Date(2027, 2, d, h).getTime();
+  const s = E.newGame(at(1)); s.lastTick = at(1);
+
+  Save.write({ ...s, dev: true }, at(1));
+  check('copies: developer mode never makes one', Save.copies().length === 0 && !Save.keepBefore({ ...s, dev: true }) && !Save.before());
+  s.cash = 111; Save.write(s, at(1));
+  s.cash = 222; Save.write(s, at(1, 20));
+  check('copies: one a day, from the first save', Save.copies().length === 1 && Save.openCopy('2027-03-01').cash === 111);
+  check('copies: the save itself is the latest', Save.load(false).cash === 222);
+  for (let d = 2; d <= 9; d++) { s.cash = d * 1000; Save.write(s, at(d)); }
+  const list = Save.copies();
+  check('copies: newest 7 kept, newest first', list.length === 7 && list[0].id === '2027-03-09' && list[6].id === '2027-03-03');
+  check('copies: summary has date, net worth, companies', list[0].at === at(9) && near(list[0].worth, 9000) && list[0].companies === 0);
+  check('copies: not inside the save', !m.get(KEY).includes('trillionaire-copy'));
+  s.cash = 5; Save.keepBefore(s, at(9)); s.cash = 6; Save.keepBefore(s, at(9));
+  check('before restore: only the latest, not one of the 7', Save.before() && Save.openCopy('before').cash === 6 && Save.copies().length === 7);
+
+  // Damaged saves, copies and files.
+  check('a good save is not called broken', !Save.broken());
+  m.set(KEY, m.get(KEY).slice(0, 200));
+  check('damaged save: noticed, not loaded', Save.broken() && Save.load(false) === null);
+  m.set('trillionaire-copy-2027-03-09', m.get('trillionaire-copy-2027-03-09').slice(0, 200));
+  check('damaged copy: skipped for the newest good one', Save.openCopy('2027-03-09') === null && Save.newestGood().copy.id === '2027-03-08' && Save.newestGood().game.cash === 8000);
+  m.delete(KEY);
+  check('no save at all is not a broken save', !Save.broken());
+  const file = JSON.stringify(s), f = Save.readFile(file);
+  check('backup file: reads back with net worth and date', f && f.game.cash === 6 && near(f.worth, 6) && f.at === at(1));
+  check('backup file: damaged or wrong ones refused', [file.slice(0, -40), '', 'hello', '[]', '{}', 'null', JSON.stringify({ ...s, version: 1 }), JSON.stringify({ ...s, cash: null }), JSON.stringify({ ...s, companies: [null] })].every(x => Save.readFile(x) === null));
+  check('backup file: named after the day', Save.fileName(at(9)) === 'trillionaire-2027-03-09.json');
+
+  // A full phone.
+  s.cash = 7; Save.write(s, at(9, 13));
+  const n = Save.copies().length, old = Save.copies()[n - 1].id;
+  room = size(); s.pad = 'x'.repeat(50);
+  check('full: oldest copy makes room for the save', Save.write(s, at(9, 14)) && Save.load(false).cash === 7 && Save.load(false).pad && Save.copies().length === n - 1 && Save.copies().every(c => c.id !== old));
+  s.pad = 'x'.repeat(1e6);
+  const kept = Save.copies().length;
+  check('full: still no room = reported, old save and copies stay', Save.write(s, at(9, 15)) === false && Save.load(false).pad.length === 50 && Save.copies().length === kept);
+  s.pad = 'x'.repeat(50); room = size() + 100;
+  check('full: a daily copy that does not fit is skipped, the save works', Save.write(s, at(10)) && Save.copies().every(c => c.id !== '2027-03-10') && Save.copies().length === kept);
+  room = Infinity;
+  const real = localStorage.setItem, had = Save.copies().length;
+  localStorage.setItem = () => { throw new Error('blocked'); };
+  check('blocked storage: reported, and no copies are lost', [1, 2, 3].every(() => Save.write(s, at(10)) === false) && Save.copies().length === had);
+  localStorage.setItem = real;
+
+  // The weekly reminder.
+  const g = E.newGame(at(1));
+  check('reminder: a week after the game began', !Save.remind(g, at(8) - 2 * H) && Save.remind(g, at(8) + 2 * H));
+  check('reminder: never in developer mode', !Save.remind({ ...g, dev: true }, at(20)));
+  Save.later(at(9));
+  check('reminder: Later hides it for 24 hours', !Save.remind(g, at(9) + 23 * H) && Save.remind(g, at(9) + 24 * H));
+  Save.backedUp(at(11));
+  check('reminder: a backup resets it for a week', !Save.remind(g, at(11) + 167 * H) && Save.remind(g, at(11) + 168 * H));
 }
 
 say(fails ? `\n${fails} FAILED (${passes} passed)` : `\nAll checks passed (${passes})`);

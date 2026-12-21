@@ -72,7 +72,7 @@ to publish.
 Done: Level skip, Ride-hailing app, Car maker (16 Dec 2026); batches 1–8 (17 Dec 2026):
 quicker check-ins, your story, Shares, daily goals, Mining + Power, merger perks,
 Chip maker + AI lab, Managers; batch 9 (18 Dec 2026): Stars & polish; batch 10 (18 Dec 2026):
-Farm and Food giant; batch 11 (19 Dec 2026): World events; batch 16 (20 Dec 2026): More Stars a day; batch 17 (20 Dec 2026): Food giant fixes.
+Farm and Food giant; batch 11 (19 Dec 2026): World events; batch 16 (20 Dec 2026): More Stars a day; batch 17 (20 Dec 2026): Food giant fixes; batch 18 (21 Dec 2026): Safer backups (v2.1).
 
 - [x] 9. Stars & polish (built 18 Dec 2026; details in spec-done.md)
 - [x] 10. Farm, Food giant (built 18 Dec 2026; details in spec-done.md)
@@ -80,6 +80,7 @@ Farm and Food giant; batch 11 (19 Dec 2026): World events; batch 16 (20 Dec 2026
 
 - [x] 16. More Stars a day (built 20 Dec 2026; details in spec-done.md)
 - [x] 17. Food giant fixes: equal categories, discontinue a brand (built 20 Dec 2026; details in spec-done.md)
+- [x] 18. Safer backups, v2.1 (built 21 Dec 2026; details in spec-done.md)
 
 **On hold from here:** Tushar hasn't reviewed batches 12 to 15 yet. Don't start or plan them until he has.
 

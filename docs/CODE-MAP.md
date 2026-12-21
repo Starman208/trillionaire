@@ -57,6 +57,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
   `numPicker(key, {…})` (type-in + slider + chips, value in `p[key]`), `openBoost`.
   Text boxes in sheets: `data-text="name"` stores what's typed in `p.name`; clean it before
   showing it. Screen files may add `status`, `rowRight`, `rowLive` for list rows.
-- `js/main.js` = save/load, welcome-back sheet, game clock, service worker.
+- `js/save.js` = everything stored on the phone: save/load, daily copies, backups (no screen);
+  its screen is `js/screens/backup.js`.
+- `js/main.js` = start-up, welcome-back sheet, game clock, service worker.
 - `sw.js` = offline cache. **Bump `CACHE` (trillionaire-v2-N) whenever files change.**
   Wikimedia photos use a separate cache kept across versions.
