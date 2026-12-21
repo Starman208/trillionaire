@@ -10,13 +10,13 @@
 
 // Load the game files the same way in jsc (load) or Node (require).
 if (typeof require === 'undefined') {
-  ['js/data.js', 'js/data/cars.js', 'js/data/office.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
+  ['js/data.js', 'js/data/cars.js', 'js/data/office.js', 'js/data/managers.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
    'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js', 'js/biz/ailab.js', 'js/biz/farm.js', 'js/biz/foodgiant.js',
    'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js', 'js/names.js', 'js/calls.js', 'js/weekly.js', 'js/save.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
-  require('../js/data/cars.js'); require('../js/data/office.js');
+  require('../js/data/cars.js'); require('../js/data/office.js'); require('../js/data/managers.js');
   global.Economy = require('../js/economy.js');
   require('../js/biz/leveled.js'); require('../js/biz/fleet.js');
   require('../js/biz/construction.js'); require('../js/biz/dealership.js');
@@ -1784,7 +1784,7 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
 
 /* ---- Newer features: each has its own file in tools/tests/ ----
    They can use everything above (check, near, E, D, H). Add the name here. */
-const TEST_FILES = ['cars', 'office'];   // e.g. 'football' = tools/tests/football.js
+const TEST_FILES = ['cars', 'office', 'managers'];   // e.g. 'football' = tools/tests/football.js
 for (const name of TEST_FILES) {
   const file = `tools/tests/${name}.js`;
   if (typeof require === 'undefined') load(file);

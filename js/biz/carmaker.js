@@ -21,6 +21,7 @@
                car  { name, group, body, engine, price, color, match, at }
                     the car on sale (at = launch time), or null
                dev  the same without `at`, plus `until`, or null
+               last the car that stopped selling (a manager refreshes it)
      made, devSpent   totals for the Numbers card
    ===================================================================== */
 
@@ -124,7 +125,16 @@
     const l = c.lines[lineNo];
     if (!l || !l.car) return false;
     l.car = null;
+    l.last = null;
     return true;
+  }
+
+  /* A refreshed version of a car: the same model for the same buyers, price
+     and colour, updated to the body and engine they want now. "Nova" → "Nova Mk 2" → "Nova Mk 3". */
+  function refreshed(c, car, t) {
+    const [, base, n] = /^(.*?)(?: Mk (\d+))?$/.exec(car.name), mark = ' Mk ' + (Number(n || 1) + 1);
+    return { group: car.group, price: car.price, color: car.color, ...wants(c, car.group, t),
+      name: base.slice(0, K.nameMax - mark.length).trim() + mark };
   }
 
   /* ---------- Production lines ---------- */
@@ -180,14 +190,16 @@
           const { until, ...car } = l.dev;
           l.car = { ...car, at: t };
           l.dev = null;
-          report.events.push({ uid: c.uid, icon: 'car', text: `${car.name} is on sale`, sub: `For ${group(car.group).name.toLowerCase()}` });
+          l.last = null;
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'car', text: `${car.name} is on sale`, sub: `For ${group(car.group).name.toLowerCase()}` });
         }
         // Only warn about a fading car if nothing is coming to replace it.
         if (l.car && fadesAt(l.car) === t && !l.dev) {
-          report.events.push({ uid: c.uid, icon: 'car', warn: true, text: `${l.car.name}: sales are starting to fade` });
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'car', warn: true, text: `${l.car.name}: sales are starting to fade` });
         }
         if (l.car && endsAt(l.car) <= t) {
-          report.events.push({ uid: c.uid, icon: 'car', warn: !l.dev, text: `${l.car.name} has stopped selling` });
+          report.events.push({ job: 'routine', uid: c.uid, icon: 'car', warn: !l.dev, text: `${l.car.name} has stopped selling` });
+          l.last = l.car;
           l.car = null;
         }
       }
@@ -203,6 +215,6 @@
 
     // Extra helpers the screens use:
     group, body, engine, price, wants, matchOf, nextTastesAt, fadesAt, endsAt, level, peak, lifetime,
-    onSale, sharing, carIncome, devCost, devTime, cleanName, suggestName, blocker, develop, retire, nextLinePrice, buyLine,
+    onSale, sharing, carIncome, devCost, devTime, cleanName, suggestName, refreshed, blocker, develop, retire, nextLinePrice, buyLine,
   });
 })();

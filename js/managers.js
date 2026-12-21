@@ -21,6 +21,8 @@
      models     fleets: which models to buy (ids)
      invest     may start big, expensive steps (upgrades, AI training)
      mineral    Mining: what to look for
+     job        batch 21 jobs (NEW_JOB): true = does the real job. Managers
+                hired before that don't have it: tax only, until switched
      queue      Construction: buildings to start again
      nextAt     Car dealership: the next round
      need       cash it is waiting for (0 = nothing), short = true if a
@@ -28,7 +30,7 @@
 
    TO ADD A BUSINESS: write its job in JOBS, mark the messages it makes
    pointless with `job: 'routine'` or `'big'` in its applyEvents, and add
-   its words to screens/managers.js. Without a job: tax only.
+   its words to screens/managers.js.
    ===================================================================== */
 
 const Managers = (() => {
@@ -37,8 +39,18 @@ const Managers = (() => {
 
   const mech = c => E.type(c.type).mechanic;
   const has = c => !!(c.manager && c.manager.on);
-  // A business with no jobs of its own (tax only) has a cheaper manager.
-  const taxOnly = c => !JOBS[mech(c)];
+
+  /* Some managers only pay the tax, and are cheaper:
+       SWITCH   nothing to do every day: tax only until their switch is on
+       NEW_JOB  hired before these had a job: tax only until you give it */
+  const SWITCH = { power: 'expand', programme: 'invest' };
+  const NEW_JOB = { clothing: 1, ridehail: 1, carmaker: 1 };
+  function taxOnly(c) {
+    const m = settings(c), k = mech(c);
+    if (SWITCH[k]) return !m[SWITCH[k]];
+    return !!NEW_JOB[k] && m.on && !m.job;
+  }
+  const works = c => has(c) && !taxOnly(c);
   const share = c => (taxOnly(c) ? K.taxOnlyShare : K.share);
   const cut = c => (has(c) ? share(c) : 0);
 
@@ -52,7 +64,7 @@ const Managers = (() => {
   // The settings to show (nothing is saved until you change or hire).
   const settings = c => c.manager || fresh(c);
   function set(c, changes) { c.manager = { ...settings(c), ...changes }; }
-  const hire = (c, now) => set(c, { on: true, since: now, nextAt: 0 });
+  const hire = (c, now) => set(c, { on: true, job: true, since: now, nextAt: 0 });
   const letGo = c => set(c, { on: false, queue: [], need: 0, short: false });
 
   /* ---------- Doing the work ----------
@@ -280,6 +292,52 @@ const Managers = (() => {
       });
     },
 
+    /* A new collection as soon as one is allowed, for the trend that takes
+       the most money. The analyst's 2 answers are right; the other two are
+       guesses. (E.mix: the same trend always gets the same guess.) */
+    clothing(w) {
+      const { s, c, t } = w, B = M.clothing;
+      if (c.nextLaunch > t) return;
+      const list = B.trends(c, t).filter(x => !B.launched(c, x.id)).sort((a, b) => b.max - a.max);
+      if (!list.length) return;
+      const x = list.find(y => y.max <= w.money()) || list[0];
+      const invest = Math.max(x.min, Math.min(x.max, Math.floor(w.money())));
+      const picks = {};
+      B.KEYS.forEach((key, i) => {
+        const sure = x.hints.includes(key) || E.mix(c.seed, Math.floor(t / HOUR), i + 1) < D.managerJobs.clothingGuess;
+        picks[key] = sure ? x.a[i] : (x.a[i] + 1) % 4;
+      });
+      w.pay(invest, 'collection', 1, () => !!B.launch(s, c, x.id, picks, invest, t));
+    },
+
+    // A promo in every city that has started to slip, or can't slip any
+    // lower. Reads the news, so it's the right kind.
+    ridehail(w) {
+      const { s, c, t } = w, R = M.ridehail;
+      for (const x of c.cities) {
+        if (x.promo || (R.phase(x, t) !== 'floor' && R.slipped(x, t) < D.managerJobs.promoAt)) continue;
+        w.pay(R.promoCost(x.id), 'promo', 1, () => !!R.promote(s, c, x.id, R.clue(c, x.id, t).kind, t));
+      }
+    },
+
+    // A car whose sales fade (or have ended) gets a refreshed version.
+    // Lines that never had a car, or whose car you retired, are yours.
+    carmaker(w) {
+      const { s, c, t } = w, C = M.carmaker;
+      c.lines.forEach((l, i) => {
+        const old = l.car || l.last;
+        if (l.dev || !old || C.fadesAt(old) > t) return;
+        w.pay(C.devCost(old.group), 'refresh', 1, () => !!C.develop(s, c, i, C.refreshed(c, old, t), t));
+      });
+    },
+
+    // The next stage. All done? Then the switch goes off: back to 3%.
+    programme(w) {
+      const { s, c, m, t } = w, P = M.programme;
+      if (P.isDone(c)) { m.invest = false; w.note('done', 1); return; }
+      if (!c.busyUntil) w.pay(P.next(c).cost, 'stage', 1, () => P.startStage(s, c, t), true);
+    },
+
     // Put the brands that sell best right now at eye level, everywhere.
     foodgiant(w) {
       const { c, t } = w, G = M.foodgiant;
@@ -336,6 +394,46 @@ const Managers = (() => {
       if (r && !c.entering) w.pay(r.fee, 'region', 1, () => G.enter(s, c, r.id, t), true);
     },
 
+    // The next city, cheapest first, one at a time.
+    ridehail(w) {
+      const { s, c, t } = w, R = M.ridehail;
+      const x = D.ridehail.cities.find(y => !R.find(c, y.id));
+      if (x && !c.launch) w.pay(R.launchCost(x.id), 'city', 1, () => R.launch(s, c, x.id, t), true);
+    },
+
+    // The next line plus its first car, together: for the biggest group
+    // you don't sell to yet, built the way they want it right now.
+    carmaker(w) {
+      const { s, c, t } = w, C = M.carmaker, price = C.nextLinePrice(c);
+      if (price === null || c.lines.some(l => !l.car && !l.dev)) return;
+      const taken = c.lines.flatMap(l => [l.car, l.dev]).filter(Boolean).map(x => x.group);
+      const groups = D.carmaker.groups.slice().sort((a, b) => b.market - a.market);
+      const g = groups.find(x => !taken.includes(x.id)) || groups[0];
+      const done = w.pay(price + C.devCost(g.id), 'carline', 1, () => {
+        C.buyLine(s, c);
+        const i = c.lines.length - 1;
+        return !!C.develop(s, c, i, { ...C.wants(c, g.id, t), group: g.id, price: D.managerJobs.carPrice,
+          color: D.carmaker.colors[c.made % D.carmaker.colors.length] }, t);
+      }, true);
+      if (done) GROW.carmaker(w);              // enough for another one?
+    },
+
+    // The plants that pay back fastest, one order of a kind at a time.
+    // Nothing worth building: grow the grid. Neither left: switch off.
+    power(w) {
+      const { s, c, m, t } = w, P = M.power;
+      for (;;) {
+        const x = P.bestPlant(c);
+        if (!x) break;
+        if (c.builds[x.id]) return;             // wait for that order first
+        if (!w.pay(P.buildCost(x.id, x.mw), 'plants', x.mw, () => P.build(s, c, x.id, x.mw, t), true)) return;
+      }
+      if (c.gridUntil) return;
+      if (P.nextGrid(c) === null) { m.expand = false; w.note('done', 1); }
+      // A bigger grid is coming: order the plants for it right away.
+      else if (w.pay(P.gridCost(c), 'grid', 1, () => P.grow(s, c, t), true)) GROW.power(w);
+    },
+
     // The next data centre, one at a time.
     ailab(w) {
       const { s, c, t } = w, A = M.ailab;
@@ -345,7 +443,7 @@ const Managers = (() => {
 
   /* Everyone's work at time t. Tax comes first in every company, then
      the routine jobs, then upgrades and expansions with what's left. */
-  const BIG = { leveled: 1, bank: 1, ailab: 1 };
+  const BIG = { leveled: 1, bank: 1, ailab: 1, programme: 1 };
   function work(s, t, report) {
     report.managers = report.managers || {};
     const list = s.companies.filter(has);
@@ -361,15 +459,15 @@ const Managers = (() => {
       } else { c.manager.need = debt; c.manager.short = true; }
     }
     for (const big of [false, true]) {
-      for (const c of list) if (JOBS[mech(c)] && !!BIG[mech(c)] === big && !E.isFrozen(c, t)) JOBS[mech(c)](worker(s, c, t, report));
+      for (const c of list) if (works(c) && JOBS[mech(c)] && !!BIG[mech(c)] === big && !E.isFrozen(c, t)) JOBS[mech(c)](worker(s, c, t, report));
     }
-    for (const c of list) if (c.manager.expand && GROW[mech(c)] && !E.isFrozen(c, t)) GROW[mech(c)](worker(s, c, t, report));
+    for (const c of list) if (works(c) && c.manager.expand && GROW[mech(c)] && !E.isFrozen(c, t)) GROW[mech(c)](worker(s, c, t, report));
     // "A car wore out" needn't be said when it has just been replaced.
     const on = new Map(list.map(c => [c.uid, c]));
     const from = report.checked || 0;
     report.events = report.events.filter((e, i) => {
       const c = i >= from && e.job && on.get(e.uid);
-      return !c || c.manager.short || (e.job === 'big' && !c.manager.invest && !c.manager.expand);
+      return !c || !works(c) || c.manager.short || (e.job === 'big' && !c.manager.invest && !c.manager.expand);
     });
     report.checked = report.events.length;
   }
@@ -388,6 +486,7 @@ const Managers = (() => {
       // No debt yet? The 72 hours start with the first dollar, so now.
       at(c.taxDebt > 0 ? payAt(c) : t + (D.taxDeadlineHours - K.taxHoursEarly) * HOUR);
       if (mech(c) === 'dealership') at(c.manager.nextAt);
+      if (mech(c) === 'clothing' && works(c)) { at(c.nextLaunch); at(M.clothing.nextTrendsAt(t)); }
       if (c.manager.need > 0) need = Math.min(need, c.manager.need);
     }
     if (need < Infinity) {
@@ -403,8 +502,11 @@ const Managers = (() => {
     c.manager.nextAt = back(c.manager.nextAt);
   }
 
+  // Is there nothing left for this switch to do?
+  const finished = c => (mech(c) === 'programme' ? M.programme.isDone(c)
+    : mech(c) === 'power' && !c.gridUntil && M.power.nextGrid(c) === null && !M.power.bestPlant(c));
   const canGrow = c => mech(c) === 'fleet' || !!GROW[mech(c)];
-  const shared = { canGrow, has, share, cut, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
+  const shared = { canGrow, finished, works, has, share, cut, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
   E.registerManagers(shared);
   return shared;
 })();

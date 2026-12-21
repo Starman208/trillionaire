@@ -46,9 +46,10 @@ const Todo = (() => {
 
     const CM = E.mechanics.carmaker;
     for (const c of ofKind('carmaker')) {
+      const helped = E.working(c);                       // a manager refreshes old cars
       const idle = c.lines.filter(l => !l.dev);          // nothing coming on these
-      const fading = idle.filter(l => l.car && CM.fadesAt(l.car) <= t).length;
-      const empty = idle.filter(l => !l.car).length;
+      const fading = idle.filter(l => !helped && l.car && CM.fadesAt(l.car) <= t).length;
+      const empty = idle.filter(l => !l.car && !(helped && l.last)).length;
       if (fading || empty) out.push({ kind: 'cars', uid: c.uid, fading, empty });
     }
 
@@ -59,6 +60,7 @@ const Todo = (() => {
       if (n && (c.sites.length || !c.survey)) out.push({ kind: 'mines', uid: c.uid, n, sites: c.sites.length });
     }
     for (const c of ofKind('power')) {
+      if (E.working(c)) continue;                        // a manager builds plants
       const mw = K.power.missing(c, t);
       if (mw && s.cash >= K.power.buildCost('gas', mw)) out.push({ kind: 'power', uid: c.uid, mw });
     }

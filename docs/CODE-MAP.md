@@ -16,6 +16,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
       (screens/goals.js). One-off sales are counted as `'sale:' + type` already.
 - [ ] Managers: a job in `JOBS` (and `GROW` if it can expand) in managers.js, words in
       `WORDS`/`DID` in screens/managers.js. Mark pointless messages `job: 'routine'`/`'big'`.
+      "Does a manager do this?" = `E.working(c)` (`E.managed(c)` = hired, maybe only for tax).
 - [ ] Company history: a new kind of entry needs a line in `ROWS` and `FILTERS`
       (screens/story.js); log with `Economy.note(s, at, {k, …})`.
 - [ ] Merger: a perk in data.js → `perks` (agree it with Tushar); a new requirement kind

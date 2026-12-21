@@ -132,7 +132,7 @@ const Goals = (() => {
     (!x.work || x.work.endsAt <= t + left * HOUR / 2) &&
     RealEstate.todo(x).some(u => (!x.work || x.work.id !== u.id) && RealEstate.upCost(x.id, u.id) <= budget(s, t)));
 
-  const designable = (s, t, left) => ofKind(s, 'carmaker').some(c =>
+  const designable = (s, t, left) => ofKind(s, 'carmaker').some(c => !E.working(c) &&
     c.lines.some(l => !l.dev || l.dev.until <= t + left * HOUR / 2) &&
     D.carmaker.groups.some(g => M.carmaker.devCost(g.id) <= budget(s, t)));
 
@@ -143,7 +143,7 @@ const Goals = (() => {
     Math.min(...D.mining.minerals.map(m => M.mining.digCost(m.id) + M.mining.surveyCost(m.id))) <= budget(s, t));
   // Room for another plant, and it would really be used: some demand goes
   // unserved, or a lot of it is served with fuel-burning gas.
-  const plantable = (s, t) => ofKind(s, 'power').some(c =>
+  const plantable = (s, t) => ofKind(s, 'power').some(c => !E.working(c) &&
     D.power.plants.some(p => !c.builds[p.id] && M.power.buildCost(p.id, D.power.unit) <= budget(s, t)) &&
     M.power.today(c, t).some(x => x.short + x.out.gas > x.demand * 0.2));
   const researchable = (s, t, left) => ofKind(s, 'chips').some(c => {

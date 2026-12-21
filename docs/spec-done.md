@@ -89,6 +89,26 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 21 details: Better managers (agreed and built 22 Dec 2026)
+Six companies had a manager that only paid tax (3%). Now:
+- **Clothing brand (10%)**: launches a collection every 8 hours, for the trend that takes the
+  most money. The 2 analyst answers are right, the other two are right 85% of the time.
+- **Ride-hailing app (10%)**: the right promo in every city that slipped 1 point or is at its
+  lowest share. Switch: launches new cities, cheapest first.
+- **Car maker (10%)**: a fading car gets a refreshed version: same buyers, price and colour,
+  updated to the body and engine they want now ("Nova" → "Nova Mk 2"). Never fills a line that
+  had no car or whose car was retired. Switch: new lines, each with a first car for the biggest
+  group not sold to yet.
+- **Power company, Space agency, Holding: 3%, or 10% while the switch is on.** Switch: builds
+  plants and grows the grid / starts the next stage. It goes off by itself when all is built.
+  (Power was first agreed as "runs the best mix" for 10%, but the game already does that for
+  free, so Tushar chose this on 22 Dec 2026.)
+- All switches are off at first.
+- Existing save: managers of the first three hired before this stay tax only at 3% until
+  "Give them this job" is tapped in their sheet.
+- Balance, 30 days: by hand 4 times a day earns 12% more (ride-hailing), 19% (car maker), 25%
+  (clothing). Power reaches $2.24B/hr with a manager, $2.28B by hand.
+
 ## Batch 20: Names, phone calls, weekly report (agreed and built 22 Dec 2026, v2.3)
 **Company names and logos**
 - Edit button on every company, merged ones included: name (up to 20 characters), 24 icons,
@@ -452,6 +472,7 @@ closed. No hiring fee; let go any time (their settings are kept).
   (sign contracts) · Mining (survey for the chosen mineral, dig the best-looking site) · Chip
   maker (switch lines when 15% better) · AI lab (training runs) · Airline (48h service).
 - **3%**: Power company and every merger except Chip maker and AI lab. They only pay tax.
+  (Changed in batch 21.)
 - Every manager pays the company's tax 24 hours before the deadline.
 - Taxi and Shipping (Tushar's addition): tick one or more models once. The manager fills free
   places with them in equal numbers, and replaces other models with them as they wear out.
@@ -815,3 +836,15 @@ Dec 2026 change batch (Tushar), done:
     on the screen (`WeeklyView.headline`) from saved facts.
   - `Weekly.richRank` moved here from profile.js.
   - `shift(s, back, keep)`: with keep (a Stars skip) calls and Sundays stay on the real clock.
+- [x] Batch 21 (22 Dec 2026): Better managers, v2.4.
+      - managers.js: `taxOnly(c)` decides 3% or 10%; `SWITCH` = tax only until that switch is on;
+        `NEW_JOB` = tax only when hired before the job existed (`manager.job` missing; `hire` sets
+        it). `works(c)` / `Economy.working(c)` = the manager does the real job (todo.js, goals.js);
+        `finished(c)` = nothing left for a SWITCH to do.
+      - Numbers: js/data/managers.js (`GameData.managerJobs`). Tests: tools/tests/managers.js.
+      - power.js: `typical(c)` = average income over all winds, `bestPlant(c)` = fastest payback
+        (max 130h), counting orders and a growing grid as done.
+      - carmaker.js: `refreshed(c, car, t)`; a line keeps `last` (the car that ended) so it can be
+        refreshed later when cash was short. Retiring clears it.
+      - A GROW job must go on until it can't do more (it calls itself after a purchase), or one
+        long absence gives less than many short ones.

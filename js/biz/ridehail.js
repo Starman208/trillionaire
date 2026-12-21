@@ -123,7 +123,7 @@
         const id = c.launch.id;
         c.cities.push({ id, share: R.startShare, holdUntil: t + R.holdHours * HOUR, promo: null, won: false });
         c.launch = null;
-        report.events.push({ uid: c.uid, icon: 'phone', text: `${c.name} is live in ${city(id).name}`, sub: `${R.startShare}% of the market to start` });
+        report.events.push({ job: 'big', uid: c.uid, icon: 'phone', text: `${c.name} is live in ${city(id).name}`, sub: `${R.startShare}% of the market to start` });
       }
       for (const x of c.cities) {
         if (!x.promo || x.promo.endsAt > t) continue;
@@ -131,7 +131,7 @@
         x.promo = null;
         x.holdUntil = t + R.holdHours * HOUR;
         if (x.share >= R.maxShare) x.won = true;
-        report.events.push({ uid: c.uid, icon: 'phone', text: `${city(x.id).name}: promo over, you have ${x.share}%` });
+        report.events.push({ job: 'routine', uid: c.uid, icon: 'phone', text: `${city(x.id).name}: promo over, you have ${x.share}%` });
       }
     },
     value: c => c.invested,
@@ -152,7 +152,7 @@
     },
 
     // Extra helpers the screens use:
-    city, find, shareOf, cityIncome, phase, clue, nextClueAt,
+    city, find, shareOf, slipped, cityIncome, phase, clue, nextClueAt,
     launchCost, launchBlocker, launch, promoCost, promoBlocker, promote,
   });
 })();

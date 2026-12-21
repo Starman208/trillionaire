@@ -96,7 +96,7 @@
     },
     applyEvents(c, t, report) {
       for (const x of c.collections.filter(y => y.endsAt <= t)) {
-        report.events.push({ uid: c.uid, icon: 'shirt', text: `${c.name}: "${x.name}" collection sold out`, sub: `${x.right}/4 right` });
+        report.events.push({ job: 'routine', uid: c.uid, icon: 'shirt', text: `${c.name}: "${x.name}" collection sold out`, sub: `${x.right}/4 right` });
       }
       c.collections = c.collections.filter(y => y.endsAt > t);
     },

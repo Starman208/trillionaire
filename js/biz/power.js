@@ -47,12 +47,12 @@
   /* What happens in one hour of one day:
        { demand, out: { nuclear, solar, wind, gas }, served, short, wasted, income }
      `out` is the power really sold by each kind of plant. */
-  function hourOf(c, day, hour) {
+  function hourOf(c, day, hour, wind = windAt(c, day, hour)) {
     const demand = K.demand[hour] * gridOf(c);
     const could = {
       nuclear: c.plants.nuclear,
       solar: c.plants.solar * sunAt(hour),
-      wind: c.plants.wind * windAt(c, day, hour),
+      wind: c.plants.wind * wind,
       gas: c.plants.gas,
     };
     let left = demand, income = 0, wasted = 0;
@@ -69,6 +69,9 @@
   // All 24 hours of the day t is in, with the plants you have now.
   const today = (c, t) => K.demand.map((x, hour) => hourOf(c, clock(t).day, hour));
   const average = (c, t) => today(c, t).reduce((a, x) => a + x.income, 0) / 24;
+
+  // The same average over many days: every hour with every kind of wind.
+  const typical = c => K.wind.reduce((sum, wind) => K.demand.reduce((a, x, hour) => a + hourOf(c, 0, hour, wind).income, sum), 0) / (24 * K.wind.length);
 
   /* ---------- Building plants ---------- */
 
@@ -117,6 +120,23 @@
     return Math.ceil(Math.max(...all.map(x => x.short)) / K.unit) * K.unit;
   }
 
+  /* What a manager would build next: { id, mw } for the plants that earn
+     themselves back fastest, or null if nothing does so in time. What's
+     already being built counts as built, the bigger grid too. */
+  function bestPlant(c) {
+    const J = E.D.managerJobs.power, plants = { ...c.plants };
+    for (const id in c.builds) plants[id] += c.builds[id].mw;
+    const x = { ...c, plants, step: c.step + (c.gridUntil ? 1 : 0) }, now = typical(x);
+    const mw = Math.max(1, Math.round(gridOf(x) * J.step / K.unit)) * K.unit;
+    let best = null;
+    for (const p of K.plants) {
+      const gain = typical({ ...x, plants: { ...plants, [p.id]: plants[p.id] + mw } }) - now;
+      const payback = gain > 0 ? buildCost(p.id, mw) / gain : Infinity;
+      if (payback <= J.payback && (!best || payback < best.payback)) best = { id: p.id, mw, payback };
+    }
+    return best;
+  }
+
   E.register('power', {
     create: () => ({
       price: K.price,
@@ -136,12 +156,12 @@
         if (b.until > t) continue;
         c.plants[id] += b.mw;
         delete c.builds[id];
-        report.events.push({ uid: c.uid, icon: plant(id).icon, text: `${c.name}: ${b.mw.toLocaleString('en-US')} MW of ${plant(id).name.toLowerCase()} ready` });
+        report.events.push({ job: 'big', uid: c.uid, icon: plant(id).icon, text: `${c.name}: ${b.mw.toLocaleString('en-US')} MW of ${plant(id).name.toLowerCase()} ready` });
       }
       if (c.gridUntil && c.gridUntil <= t) {
         c.step++;
         c.gridUntil = 0;
-        report.events.push({ uid: c.uid, icon: 'zap', text: `${c.name}: the grid is now ${gridOf(c).toLocaleString('en-US')} MW`, sub: 'More customers to serve' });
+        report.events.push({ job: 'big', uid: c.uid, icon: 'zap', text: `${c.name}: the grid is now ${gridOf(c).toLocaleString('en-US')} MW`, sub: 'More customers to serve' });
       }
     },
     value: c => c.invested,
@@ -156,7 +176,7 @@
     },
 
     // Extra helpers the screens use:
-    plant, gridOf, clock, nextHour, sunAt, windAt, hourOf, nowOf, today, average,
+    plant, gridOf, clock, nextHour, sunAt, windAt, hourOf, nowOf, today, average, typical, bestPlant,
     buildCost, buildMinutes, buildBlocker, build, nextGrid, gridCost, gridHours, growBlocker, grow, missing,
   });
 })();

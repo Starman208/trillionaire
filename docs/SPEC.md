@@ -91,7 +91,7 @@ always build the lowest unticked one that is ready. "Build the next batch" means
 Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 
 - [x] 20. Names, phone calls, weekly report (built 22 Dec 2026; details in spec-done.md)
-- [ ] 21. Better managers (**ready**, details below)
+- [x] 21. Better managers (built 22 Dec 2026; details in spec-done.md)
 - [ ] 22. Theme park, Hospital group (**ready**, details below)
 - [ ] 23. TV network, Telecom (needs planning)
 - [ ] 24. Pharma company, Media group (needs planning)
@@ -105,17 +105,6 @@ A manager should usually do more than pay tax. Every new business or merger gets
 manager job (its repeat check-in, also while the game is closed) for the usual 10%, plus
 "off until switched on" switches for expensive steps. Doing it by hand 4 times a day should
 still earn a little more. Agree the job in the batch's planning session.
-
-### Batch 21 details: Better managers (agreed 22 Dec 2026)
-Six companies have a manager that only pays tax (3%). Real jobs for them:
-- Power company: runs the best mix of the plants you own. Switch: builds plants, grows the grid.
-- Clothing brand: launches a collection every 8 hours, decent but not perfect guesses.
-- Ride-hailing app: promos where your share is slipping. Switch: launches new cities.
-- Car maker: replaces a fading model with a refreshed version of the same car. Switch: new lines.
-- Space agency, Holding: tax only. Switch: starts the next stage when affordable.
-- All switches are off at first. Doing it by hand 4 times a day should still earn a little more.
-- Fee 10% for the first four; Space agency and Holding 3%, or 10% while the switch is on.
-- Existing save: managers already hired stay tax only at 3% until switched to the new job.
 
 ### Batch 22 details: Theme park and Hospital group (agreed 22 Dec 2026)
 Small number changes are fine if tools/balance.js shows one is off. Both get tax, to-do

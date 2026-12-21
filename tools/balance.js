@@ -1,7 +1,7 @@
 /* tools/balance.js — prints each business's price, income and payback time
    (how many hours of income it takes to earn back what you put in).
    Run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/balance.js */
-['js/data.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/biz/farm.js','js/biz/foodgiant.js','js/shares.js','js/managers.js'].forEach(f=>load(f));
+['js/data.js','js/data/managers.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/biz/farm.js','js/biz/foodgiant.js','js/shares.js','js/managers.js'].forEach(f=>load(f));
 const E=Economy,D=E.D,M=E.mechanics; const f=x=>x>=1e12?(x/1e12).toFixed(2)+'T':x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K';
 // leveled
 for (const ty of ['shop','factory']) for (const v of D.leveled[ty].variants){let inv=v.price,hrs=0;for(let l=1;l<v.maxLevel;l++){inv+=M.leveled.upgradeCost(v,l);hrs+=M.leveled.upgradeSeconds(v,l)/3600;} print(ty,v.id,'price',f(v.price),'inc1',f(v.income1),'payback',(v.price/v.income1).toFixed(1)+'h','| maxed: invest',f(inv),'income',f(v.incomeMax),'timers',hrs.toFixed(1)+'h','ROI',(inv/v.incomeMax).toFixed(1)+'h');}
@@ -85,7 +85,9 @@ for(const tr of [5,10,20,35,50,70,90]){const A=M.ailab,s=E.newGame(0);s.cash=60e
   dealership(s,c){c.bayLevel=2;c.showLevel=2;c.spec='premium';},
   it(s,c){c.seats=60;for(let i=0;i<60;i++)M.it.interview(s,c,['junior','middle','designer','lead','tester'][i%5],1,0);},
   oil(s,c){}, airline(s,c){c.licences=['me'];c.planes.S=50;for(const f of M.airline.FLIGHTS)if(f.region==='me')M.airline.launch(s,c,f.id,0);},
-  mining(s,c){while(M.mining.buyCrew(s,c));}, chips(s,c){while(M.chips.buyLine(s,c));}, shop(){}, power(){} };
+  mining(s,c){while(M.mining.buyCrew(s,c));}, chips(s,c){while(M.chips.buyLine(s,c));}, shop(){}, power(){},
+  clothing(){}, ridehail(s,c){for(const x of D.ridehail.cities)c.cities.push({id:x.id,share:80,holdUntil:8*E.HOUR,promo:null,won:true});},
+  carmaker(s,c){while(M.carmaker.buyLine(s,c));c.lines.forEach((l,i)=>{const g=D.carmaker.groups[i];M.carmaker.develop(s,c,i,{...M.carmaker.wants(c,g.id,0),group:g.id,price:'fair',color:'x'},0);});} };
  const hand={
   taxi:(s,c,t)=>M.fleet.replaceAll(s,c,t), shipping:(s,c,t)=>M.fleet.replaceAll(s,c,t),
   construction(s,c,t){const n=M.construction.readyCount(c);M.construction.sellAll(s,c,t);M.construction.buildMany(s,c,D.construction.buildings[3].id,n,t);},
@@ -93,7 +95,10 @@ for(const tr of [5,10,20,35,50,70,90]){const A=M.ailab,s=E.newGame(0);s.cash=60e
   dealership(s,c,t){const X=M.dealership;const tend=()=>{for(const x of c.cars.filter(y=>y.state==='bay')){X.diagnoseAll(s,c,x.id);const p=D.dealership.parts.map((_,i)=>i).filter(i=>X.worthRepairing(x,i));if(p.length)X.repair(s,c,x.id,p,t);else X.list(s,c,x.id,t);}};tend();X.market(c,t);while(X.buy(s,c,0,t));tend();},
   it(s,c,t){M.it.repeatAll(c,t);}, oil(s,c,t){M.oil.sign(c,t);}, airline(s,c,t){if(c.serviceDue-t<9*E.HOUR)M.airline.service(s,c,t);},
   mining(s,c,t){const I=M.mining;c.crews.forEach((w,i)=>{if(!w.mine&&!w.dig&&c.sites.length){const x=c.sites.slice().sort((a,b)=>(b.lo+b.hi)*(b.rlo+b.rhi)-(a.lo+a.hi)*(a.rlo+a.rhi))[0];I.dig(s,c,x.id,i,t);}});if(c.sites.length<=3)I.survey(s,c,'gold',t);},
-  chips(s,c,t){c.lines.forEach((l,i)=>{const b=D.chips.kinds.map(k=>[M.chips.until(c,i,k.id,t),k.id]).sort((x,y)=>y[0]-x[0])[0];if(!l.chip||b[0]>1.1*M.chips.until(c,i,l.chip,t))M.chips.switchTo(c,i,b[1],t);});}, shop(){}, power(){} };
+  chips(s,c,t){c.lines.forEach((l,i)=>{const b=D.chips.kinds.map(k=>[M.chips.until(c,i,k.id,t),k.id]).sort((x,y)=>y[0]-x[0])[0];if(!l.chip||b[0]>1.1*M.chips.until(c,i,l.chip,t))M.chips.switchTo(c,i,b[1],t);});}, shop(){}, power(){},
+  clothing(s,c,t){const B=M.clothing,x=B.trends(c,t).filter(x=>!B.launched(c,x.id)).sort((a,b)=>b.max-a.max)[0];if(x)B.launch(s,c,x.id,Object.fromEntries(B.KEYS.map((k,i)=>[k,x.a[i]])),x.max,t);},
+  ridehail(s,c,t){const R=M.ridehail;for(const x of c.cities)if(!x.promo&&t>=x.holdUntil)R.promote(s,c,x.id,R.clue(c,x.id,t).kind,t);},
+  carmaker(s,c,t){const C=M.carmaker;c.lines.forEach((l,i)=>{const o=l.car;if(!l.dev&&(!o||C.fadesAt(o)<=t+6*E.HOUR)){const g=D.carmaker.groups[i];C.develop(s,c,i,{...C.wants(c,g.id,t),group:g.id,price:'fair',color:'x'},t);}});} };
  const run=(ty,gap)=>{const s=E.newGame(0);s.cash=1e13;s.slotsBought=9;const c=E.startCompany(s,ty,ty==='shop'?'large':null,0);c.seed=5;setup[ty](s,c);
   if(ty==='it'){for(const p of D.it.projects.slice().reverse())M.it.startMany(s,c,p.id,9,0);}
   if(!gap){MG.hire(c,0);MG.set(c,{mineral:'gold'});}
@@ -103,6 +108,10 @@ for(const tr of [5,10,20,35,50,70,90]){const A=M.ailab,s=E.newGame(0);s.cash=60e
   return (s.cash-c.taxDebt-start)/(30*24);};
  for(const ty in setup){const m=run(ty,0);print('manager',ty.padEnd(12),'| manager',f(m)+'/h','| by hand 4x a day',f(run(ty,8))+'/h','| once a day',f(run(ty,24))+'/h','| every 3 days',f(run(ty,71))+'/h');}
 }
+// power, space, holding: a manager with the switch on, using only the company's own income
+for(const [ty,cash] of [['power',1e9],['space',2e9],['holding',100e9]]){const s=E.newGame(0);s.cash=cash;s.slotsBought=9;const c=E.startCompany(s,ty,null,0),marks=[];c.seed=3;Managers.hire(c,0);Managers.set(c,{invest:true,expand:true});
+ for(let h=24;h<=1920;h+=24){E.advance(s,h*E.HOUR);if(h%240===0)marks.push('day '+h/24+' '+f(ty==='power'?M.power.average(c,h*E.HOUR):E.incomePerHr(c,h*E.HOUR))+'/h'+(ty==='power'?' '+M.power.gridOf(c)+' MW '+JSON.stringify(c.plants):' stage '+c.stage)+' '+Managers.share(c)*100+'%');}
+ print('managed',ty,'|',marks.join(' | '));}
 // a growing taxi company started with $100K: a manager who expands and buys one model, against a player who puts all the
 // company's cash into +20 places and the same model at every check-in (awake 8:00-23:00, every 3 hours)
 for(const id of ['corolla',D.fleet.taxi.models[4].id]){const out=[];for(const who of ['manager','by hand']){const s=E.newGame(0);s.cash=120e3;const c=E.startCompany(s,'taxi',null,0),F=M.fleet,marks=[];

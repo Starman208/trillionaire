@@ -36,6 +36,13 @@ const ManagerView = (() => {
     farm:         { jobs: ['Harvests ripe fields and plants the same crop again', 'Sells a crop when its price is above usual'] },
     foodgiant:    { jobs: ['Puts the brands that fit what shoppers want at eye level'],
                     grow: ['Get listed in more regions', 'The next one, as soon as there is enough cash'] },
+    clothing:     { jobs: ['Launches a new collection every 8 hours', 'Uses the analyst\'s tips and guesses the rest, mostly right'] },
+    ridehail:     { jobs: ['Runs the right promo in every city where your share slips'],
+                    grow: ['Launch new cities', 'The next one, as soon as there is enough cash'] },
+    carmaker:     { jobs: ['Replaces a car whose sales fade with a refreshed version', 'Same buyers and price, updated to what they want now. The first car on a line is up to you'],
+                    grow: ['Buy more production lines', 'With a first car on each, as soon as there is enough cash'] },
+    power:        { grow: ['Build plants and grow the grid', 'Whatever pays back fastest, as soon as there is enough cash'] },
+    programme:    { invest: ['Start the next stage', 'One after the other, as soon as there is enough cash'] },
     ailab:        { invest: ['Start training runs', 'The next one, as soon as there is enough cash'],
                     grow: ['Build data centres', 'One after the other, as soon as there is enough cash'] },
   };
@@ -70,6 +77,15 @@ const ManagerView = (() => {
     plant:   n => `planted ${many(n, 'field', 'fields')}`,
     sellcrop: n => `sold ${many(n, 'crop', 'crops')}`,
     arrange: n => `rearranged the shelves in ${many(n, 'region', 'regions')}`,
+    collection: n => `launched ${many(n, 'collection', 'collections')}`,
+    promo:   n => `ran ${many(n, 'promo', 'promos')}`,
+    city:    n => `started launching in ${many(n, 'city', 'cities')}`,
+    refresh: n => `refreshed ${many(n, 'car', 'cars')}`,
+    carline: n => `bought ${many(n, 'production line', 'production lines')}`,
+    plants:  n => `ordered ${Fmt.count(n)} MW of plants`,
+    grid:    n => `started ${many(n, 'grid expansion', 'grid expansions')}`,
+    stage:   n => `started ${many(n, 'stage', 'stages')}`,
+    done:    () => 'finished everything there was to build',
     region:  n => `started ${many(n, 'region listing', 'region listings')}`,
   };
   const cap = x => x[0].toUpperCase() + x.slice(1);
@@ -77,13 +93,16 @@ const ManagerView = (() => {
   // "Waiting for $2M": only while a routine job can't be paid.
   const waiting = c => Managers.has(c) && c.manager.short;
 
+  // Hired before this business had a real job: tax only, until you say so.
+  const offerJob = c => Managers.has(c) && Managers.taxOnly(c) && !!(WORDS[mech(c)] || {}).jobs;
+
   /* ---------- On a company's screen ---------- */
   function button(c) {
     const on = Managers.has(c);
     return `<button class="item mgr" data-act="manager" data-arg="${c.uid}">
       <div class="badge-ic" style="--c:var(--${on ? (waiting(c) ? 'amber' : 'green') : 'accent'})">${Icon('user', 20)}</div>
       <div class="grow"><div class="name">${on ? 'Manager' : 'Hire a manager'}</div>
-        <div class="sub">${on ? (waiting(c) ? 'Short of cash' : `Working for ${pct(c)} of the income`) : `Does the routine jobs for ${pct(c)} of the income`}</div></div>
+        <div class="sub">${on ? (waiting(c) ? 'Short of cash' : offerJob(c) ? 'Only pays tax. Tap to give them a real job' : `Working for ${pct(c)} of the income`) : `${Managers.taxOnly(c) ? 'Pays the tax' : 'Does the routine jobs'} for ${pct(c)} of the income`}</div></div>
       ${Icon('chevron-right', 18)}</button>`;
   }
 
@@ -104,20 +123,32 @@ const ManagerView = (() => {
       <p class="hint">${m.models.length ? `Free places are filled with ${m.models.length > 1 ? 'these models, in equal numbers' : 'this model'}, and worn-out vehicles of other models are replaced with ${m.models.length > 1 ? 'them' : 'it'}.` : 'Nothing ticked: worn-out vehicles are replaced by the same model, and free places stay empty.'}</p>`;
   }
 
+  // Switching on when everything is built already would only cost money.
+  function nothingLeft(c, key) {
+    if (Managers.settings(c)[key] || !Managers.finished(c)) return false;
+    UI.toast('check', 'Everything is built already', 'There is nothing left for this switch to do');
+    return true;
+  }
+
   /* ---------- The manager sheet ---------- */
   function open(uid) {
     UI.sheet({
       render(p, s, t) {
         const c = E.byUid(s, uid), w = WORDS[mech(c)] || {}, m = Managers.settings(c), on = m.on;
-        const jobs = [...(w.jobs || []), `Pays its tax, ${K.taxHoursEarly} hours before the deadline`];
+        const old = offerJob(c), byswitch = !w.jobs && (mech(c) === 'power' || mech(c) === 'programme');
+        const jobs = [...(old ? [] : w.jobs || []), `Pays its tax, ${K.taxHoursEarly} hours before the deadline`];
         return `<div class="center">${View.logo(c, 28, 'lg')}
             <h2>${on ? 'Manager' : 'Hire a manager'}</h2><p>${c.name}. Also works while the game is closed.</p></div>
           <div class="card tight mgr-jobs">${jobs.map(x => `<div>${Icon('check', 16)}<span>${x}</span></div>`).join('')}</div>
           ${waiting(c) ? `<p style="color:var(--amber)">Short of cash: the next job needs ${Fmt.money(c.manager.need, true)}${s.keepCash ? `, including the ${Fmt.money(s.keepCash, true)} managers must leave alone` : ''}.</p>` : ''}
-          ${w.invest || Managers.canGrow(c) ? `<div class="list" style="background:var(--surface-2)">
+          ${old ? `<div class="card"><b>New: a real job</b><div class="mgr-jobs" style="margin-top:8px">${w.jobs.map(x => `<div>${Icon('plus', 16)}<span>${x}</span></div>`).join('')}</div>
+            <p class="hint">Until you switch, this manager only pays tax, for ${pct(c)}.</p>
+            <button class="btn primary" data-act="newjob">Give them this job for ${Math.round(K.share * 100)}%</button></div>` : ''}
+          ${!old && (w.invest || Managers.canGrow(c)) ? `<div class="list" style="background:var(--surface-2)">
             ${w.invest ? toggle('invest', m.invest, w.invest[0], w.invest[1]) : ''}
             ${mech(c) === 'fleet' ? toggle('expand', m.expand, 'Buy more places', m.models.length ? 'Whenever the fleet is full' : 'Choose a model first')
               : w.grow ? toggle('expand', m.expand, w.grow[0], w.grow[1]) : ''}</div>` : ''}
+          ${byswitch ? `<p class="hint">The manager takes ${Math.round(K.share * 100)}% while this is on, and ${Math.round(K.taxOnlyShare * 100)}% while it's off. It goes off by itself once everything is built.</p>` : ''}
           ${mech(c) === 'fleet' ? modelList(c, s, m, p) : ''}
           ${mech(c) === 'mining' ? `<p class="mgr-head">Mineral to look for</p><div class="seg">${E.D.mining.minerals.map(x =>
             `<button data-act="mineral" data-arg="${x.id}" class="${x.id === m.mineral ? 'on' : ''}">${x.name}</button>`).join('')}</div>
@@ -146,8 +177,14 @@ const ManagerView = (() => {
           Managers.letGo(c);
           UI.toast('user', 'The manager has left', 'Their settings are kept');
         },
-        invest() { const c = E.byUid(UI.state(), uid); Managers.set(c, { invest: !Managers.settings(c).invest }); return 'keep'; },
-        expand() { const c = E.byUid(UI.state(), uid); Managers.set(c, { expand: !Managers.settings(c).expand }); return 'keep'; },
+        newjob() {
+          const c = E.byUid(UI.state(), uid);
+          Managers.set(c, { job: true });
+          UI.toast('user', 'New job given', c.name);
+          return 'keep';
+        },
+        invest() { const c = E.byUid(UI.state(), uid); if (nothingLeft(c, 'invest')) return 'keep'; Managers.set(c, { invest: !Managers.settings(c).invest }); return 'keep'; },
+        expand() { const c = E.byUid(UI.state(), uid); if (nothingLeft(c, 'expand')) return 'keep'; Managers.set(c, { expand: !Managers.settings(c).expand }); return 'keep'; },
         mineral(id) { Managers.set(E.byUid(UI.state(), uid), { mineral: id }); return 'keep'; },
         cls(id, el, p) { p.cls = id; return 'keep'; },
         model(id, el, p) {
@@ -190,7 +227,7 @@ const ManagerView = (() => {
         ${View.section('Your companies')}
         <div class="list">${s.companies.map(c => `<button class="item" data-act="manager" data-arg="${c.uid}">${View.logo(c)}
           <div class="grow"><div class="name">${c.name}</div><div class="sub">${Managers.has(c)
-            ? (waiting(c) ? '<span class="pill amber">Short of cash</span>' : '<span class="green">Manager working</span>') : 'No manager'}</div></div>
+            ? (waiting(c) ? '<span class="pill amber">Short of cash</span>' : offerJob(c) ? '<span class="pill blue">New job to give</span>' : '<span class="green">Manager working</span>') : 'No manager'}</div></div>
           <div class="right">${pct(c)}<div class="sub">of income</div></div></button>`).join('')}</div>
         <p class="hint">A manager does the routine jobs, also while you're away. If you check in often, you earn a little more doing them yourself. Their work doesn't count towards daily goals.</p>`;
     },

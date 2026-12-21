@@ -67,7 +67,7 @@
         const x = next(c);
         c.stage++;
         c.busyUntil = 0;
-        report.events.push({ uid: c.uid, icon: E.type(c.type).icon, text: `${c.name}: ${x.name} complete`, sub: 'Income is higher from now on' });
+        report.events.push({ job: 'big', uid: c.uid, icon: E.type(c.type).icon, text: `${c.name}: ${x.name} complete`, sub: 'Income is higher from now on' });
       }
     },
     value: c => c.invested,

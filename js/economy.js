@@ -96,6 +96,8 @@ const Economy = (() => {
   let managers = null, managing = false;
   const registerManagers = rules => { managers = rules; };
   const managed = c => !!managers && managers.has(c);
+  // …and does that manager do the real job? (Some only pay the tax.)
+  const working = c => !!managers && managers.works(c);
   const cut = c => (managers ? managers.cut(c) : 0);
 
   const type = id => TYPES[id];
@@ -770,7 +772,7 @@ const Economy = (() => {
 
   return {
     D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
-    registerManagers, managed, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
+    registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,
