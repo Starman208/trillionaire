@@ -89,6 +89,15 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 35 details: Testing and polish (built 22 Dec 2026, v3.0, agreed with Tushar)
+- No new features, no prices or incomes changed. Tested on copies of Tushar's two real saves.
+- Today tab: a card for a company with nothing in it (IT without staff, a fleet without vehicles, no
+  building, no cars, no oil contract, no flights).
+- Light theme: darker green, amber, red and badge colours. Unavailable buttons are grey with a readable price
+  in every theme. Dark text on the Forest theme's green buttons.
+- Offline: an error page from the website is never stored over a good file; a new version is downloaded fresh.
+- The version on the Profile tab was still 2.16.
+
 ### Batch 34 details: Board of directors (built 22 Dec 2026, v2.17, agreed with Tushar)
 - Its own page, opened from Headquarters. News about the board goes in the Today tab.
 - 3 seats, 8 made-up directors. Each has one strength and one trade-off for the whole empire.
@@ -1490,3 +1499,8 @@ Dec 2026 change batch (Tushar), done:
   Because `upOf` gives a copy, compare steps by id, not with `===`.
 - Takeover talks (secret price, insults) use the price without the discount; it only comes off when you pay.
 - Tax bills from before a director came keep their size: `taxPerk` counts when money is earned.
+- [x] Batch 35 (22 Dec 2026): Testing and polish, v3.0.
+      - Empty companies: `EMPTY` in js/todo.js (kind `idle`), words in `IDLE` (js/screens/today.js).
+      - Tests in tools/tests/polish.js; one checks that index.html and sw.js list the same files.
+      - One long absence and many short ones can differ by about 0.04% when a manager is waiting for cash
+        (it re-checks at estimated moments). Harmless, left alone.

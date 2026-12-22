@@ -109,7 +109,7 @@
         };
         return `<div class="center"><div class="badge-ic lg" style="--c:${E.type('chips').accent}">${Icon('chip', 28)}</div>
             <h2>Line ${i + 1}</h2><p>${l.chip ? `Now making ${C().kind(l.chip).name.toLowerCase() === 'ai' ? 'AI' : C().kind(l.chip).name.toLowerCase()} chips. Switching starts its working chips again at ${K.yield.start * 100}%.` : 'What should it make?'}</p></div>
-          <div class="list" style="background:var(--surface-2)">${K.kinds.map(k => `<button class="item" data-act="pick" data-arg="${k.id}" ${k.id === l.chip ? 'disabled style="opacity:.5"' : ''}>
+          <div class="list" style="background:var(--surface-2)">${K.kinds.map(k => `<button class="item" data-act="pick" data-arg="${k.id}" ${k.id === l.chip ? 'disabled style="opacity:.7"' : ''}>
             <div class="badge-ic" style="margin:0">${Icon(k.icon, 20)}</div>
             <div class="grow"><div class="name">${k.name}</div><div class="sub"><span>Price ${priceTag(c, k.id, t)}</span>${k.id === l.chip ? '<span>Making this now</span>' : ''}</div></div>
             <div class="right">${Fmt.money(later(k.id), true)}<div class="sub">per hour at ${K.yield.max * 100}%</div></div></button>`).join('')}</div>

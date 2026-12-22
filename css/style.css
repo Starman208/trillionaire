@@ -32,7 +32,7 @@
 }
 [data-theme="forest"] {
   --bg: #070f0b; --surface: #0f1a15; --surface-2: #17271f;
-  --line: rgba(140,255,200,.07); --muted: #85a093; --accent: #2fb87f;
+  --line: rgba(140,255,200,.07); --muted: #85a093; --accent: #2fb87f; --accent-text: #06140d;
 }
 [data-theme="plum"] {
   --bg: #0d0910; --surface: #18111d; --surface-2: #231a2a;
@@ -41,7 +41,7 @@
 [data-theme="light"] {
   --bg: #f2f3f7; --surface: #ffffff; --surface-2: #eceef3;
   --line: rgba(0,0,0,.08); --text: #121318; --muted: #6b7080;
-  --accent: #2563eb; --green: #0f9f6e; --amber: #c27c0e; --red: #d63a33;
+  --accent: #2563eb; --green: #0b7f57; --amber: #9a5f06; --red: #c9302a;
   --shadow: 0 1px 2px rgba(0,0,0,.05);
 }
 
@@ -148,7 +148,8 @@ a { color: var(--accent); text-decoration: none; }
 .btn.primary { background: var(--accent); color: var(--accent-text); }
 .btn.danger { background: transparent; color: var(--red); }
 .btn.warn { background: var(--amber); color: #111; }
-.btn:disabled { opacity: .38; }
+/* Not possible right now: grey, but the price stays readable. */
+.btn.btn:disabled { background: var(--surface-2); color: var(--muted); opacity: .85; }
 .btn .sub { font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; }
 .btn.small { width: auto; padding: 8px 12px; font-size: 13px; border-radius: 10px; }
 .btn.stack { flex-direction: column; gap: 2px; padding: 11px 6px; }
@@ -187,6 +188,9 @@ a { color: var(--accent); text-decoration: none; }
   color: var(--c, var(--accent));
   background: color-mix(in srgb, var(--c, var(--accent)) 16%, transparent);
 }
+/* On white, a company's own colour is too pale to read: make it darker. */
+.pill[style*="--c"] { color: var(--c); }
+[data-theme="light"] .badge-ic, [data-theme="light"] .pill[style*="--c"] { color: color-mix(in srgb, var(--c, var(--accent)) 58%, #000); }
 .badge-ic.lg { width: 56px; height: 56px; border-radius: 16px; }
 
 /* Status pills */
@@ -241,7 +245,7 @@ a { color: var(--accent); text-decoration: none; }
 .tile:active:not(:disabled) { background: var(--surface-2); }
 .tile .name { font-weight: 600; }
 .tile .sub { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.tile:disabled { opacity: .45; }
+.tile:disabled { opacity: .6; }
 
 /* ---------- Photos (real cars/trucks via Wikipedia) ---------- */
 .photo {

@@ -249,7 +249,7 @@
       const n = PR().count(c), x = PR().next(c);
       const rows = PR().cfg(c).stages.map((name, k) => {
         const st = PR().stage(c, k), done = k < c.stage, now = k === c.stage;
-        return `<div class="item" style="${!done && !now ? 'opacity:.5' : ''}">
+        return `<div class="item" style="${!done && !now ? 'opacity:.75' : ''}">
           <div class="badge-ic" style="${done ? '--c:var(--green)' : ''}">${Icon(done ? 'check' : now ? E.type(c.type).icon : 'lock', 18)}</div>
           <div class="grow"><div class="name">${name}</div><div class="sub">${Fmt.money(E.up(c, st.cost), true)} · ${Fmt.time(E.quick(UI.state(), st.hours) * 3600)}</div></div>
           <div class="right green">+${Fmt.perHr(st.gain)}</div></div>`;

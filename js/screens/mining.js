@@ -116,7 +116,7 @@
         const x = M().site(c, siteId), m = M().mineral(x.mineral), w = c.crews[p.crew];
         return `<div class="center"><div class="badge-ic lg" style="--c:${E.type('mining').accent}">${Icon(m.icon, 28)}</div>
             <h2>Open ${/^[aeiou]/i.test(m.name) ? 'an' : 'a'} ${m.name.toLowerCase()} mine</h2><p>Site ${x.id}: ${incomeText(x)} for ${daysText(x)}.</p></div>
-          <div class="list" style="background:var(--surface-2)">${c.crews.map((y, i) => `<button class="item" data-act="pick" data-arg="${i}" ${y.dig ? 'disabled style="opacity:.45"' : ''}>
+          <div class="list" style="background:var(--surface-2)">${c.crews.map((y, i) => `<button class="item" data-act="pick" data-arg="${i}" ${y.dig ? 'disabled style="opacity:.7"' : ''}>
             <span class="toggle ${p.crew === i ? 'on' : ''}">${Icon('check', 16)}</span>
             <div class="grow"><div class="name">Crew ${i + 1}</div><div class="sub">${y.dig ? 'Opening a mine' : y.mine ? `${M().mineral(y.mine.mineral).name}, ${left(y.mine.endsAt - t)} left` : 'Free'}</div></div></button>`).join('')}</div>
           ${w && w.mine ? `<p style="color:var(--amber)">Crew ${p.crew + 1} leaves its ${M().mineral(w.mine.mineral).name.toLowerCase()} mine now. What's left in it is lost.</p>` : ''}

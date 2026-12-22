@@ -8,7 +8,7 @@
    new files instead of using their old copies.
    ===================================================================== */
 
-const CACHE = 'trillionaire-v2-50';
+const CACHE = 'trillionaire-v3-1';
 const PHOTOS = 'trillionaire-photos';   // real photos; kept across versions
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
@@ -23,9 +23,10 @@ const FILES = [
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
-// Install: download and store all files.
+// Install: download and store all files. 'reload' = straight from the
+// website, not an older copy the browser still had.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 // Activate: delete copies from older versions (but keep the photos).
@@ -61,7 +62,10 @@ self.addEventListener('fetch', e => {
   // to the stored copy when offline.
   e.respondWith(
     fetch(e.request)
-      .then(res => {
+      .then(async res => {
+        // An error page (the website is having trouble)? Use the stored
+        // copy, and never store the error over it.
+        if (!res.ok) return (await caches.match(e.request, { ignoreSearch: true })) || res;
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
         return res;

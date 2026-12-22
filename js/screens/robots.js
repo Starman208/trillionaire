@@ -77,7 +77,7 @@ const RobotView = (() => {
         const id = p.kind = pick(p, t), list = Teams.places(s);
         return `<div class="center">${View.logo(c, 28, 'lg')}<h2>Put a team to work</h2><p>${Teams.total(s, t)} of ${K.team.total} teams at work</p></div>
           <div class="list" style="background:var(--surface-2)">${R().mine(c).map(k => { const ok = R().canStaff(c, k.id, t);
-            return `<button class="item" data-act="kind" data-arg="${k.id}" ${ok ? '' : 'disabled style="opacity:.5"'}><div class="badge-ic" style="margin:0">${Icon(k.icon, 20)}</div>
+            return `<button class="item" data-act="kind" data-arg="${k.id}" ${ok ? '' : 'disabled style="opacity:.7"'}><div class="badge-ic" style="margin:0">${Icon(k.icon, 20)}</div>
               <div class="grow"><div class="name">${k.name}</div><div class="sub"><span>${ok ? `Enough for ${V.plural(Math.floor((R().stockOf(c, k.id, t) + 1000) / K.team.worth), 'team')}` : 'Not enough yet'}</span><span>Price ${priceTag(c, k.id, t)}</span></div></div>
               ${k.id === id ? `<span class="green">${Icon('check', 18)}</span>` : ''}</button>`; }).join('')}</div>
           ${list.length ? `<div class="list" style="background:var(--surface-2)">${list.map(x => { const why = Teams.blocker(s, x, t), n = Teams.active(x, t);

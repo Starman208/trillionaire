@@ -17,6 +17,13 @@
   const TODO_SHOWN = 5;
   const plural = (n, one, many = one + 's') => `${Fmt.count(n)} ${n === 1 ? one : many}`;
 
+  // What an empty company needs first (js/todo.js -> EMPTY).
+  const IDLE = {
+    it: 'It has no staff. Hire people and start a project.', construction: 'Nothing is being built. Start a building.',
+    oil: 'No contracts yet. Drill wells and sign the first one.', airline: 'No flights yet. Open a route.',
+    fleet: 'It has no vehicles. Buy the first ones.', dealership: 'There are no cars. Buy some to sell.',
+  };
+
   // One entry → { icon, tone, title, sub, go } (go = the button's attributes).
   function todoText(x, s, t) {
     const c = x.uid && E.byUid(s, x.uid);
@@ -89,6 +96,8 @@
         title: 'No model in training', sub: `${c.name}. You can afford the next one.` };
       case 'short': return { icon: 'user', tone: 'amber', go: toCompany,
         title: 'A manager is short of cash', sub: `${c.name}. The next job needs ${Fmt.money(x.need, true)}.` };
+      case 'idle': return { icon: 'briefcase', tone: 'amber', go: toCompany,
+        title: `${c.name} is standing still`, sub: IDLE[E.type(c.type).mechanic] };
       case 'staff': return { icon: 'laptop', tone: 'accent', go: toCompany,
         title: `${plural(x.free, 'person is', 'people are')} free`,
         sub: `${c.name}. ${x.repeat ? `${plural(x.repeat, 'project')} ready to repeat.` : 'Start a project.'}` };

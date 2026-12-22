@@ -77,7 +77,7 @@
         const c = RE.catOf(m.id);
         return `<div class="card vehicle">
           ${Media.photo(m.wiki, c.icon, 'wide')}
-          <div class="re-row"><div class="name" style="font-weight:600;font-size:17px">${m.name}</div><span class="pill" style="color:${c.color}">${c.name}</span></div>
+          <div class="re-row"><div class="name" style="font-weight:600;font-size:17px">${m.name}</div><span class="pill" style="--c:${c.color}">${c.name}</span></div>
           ${where(m)}
           <div class="re-row" style="margin-top:10px">
             <div><div style="font-size:20px;font-weight:700">${Fmt.money(m.price, true)}</div>

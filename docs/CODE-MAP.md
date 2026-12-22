@@ -15,7 +15,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
       show it with `View.hours(hours)` (headquarters → Research makes it shorter). Not for contracts or luck.
 - [ ] Every price that makes the company bigger for good goes through `E.up(c, price)` or `E.upOf(c, step)`, in the rules and on
       the screen; add it to the list in `tools/tests/board.js`. Not for vehicles, stock or staff.
-- [ ] If it can sit idle: an entry in `js/todo.js`, worded in `js/screens/today.js` → `todoText`.
+- [ ] If it can sit idle: an entry in `js/todo.js`, worded in `js/screens/today.js` → `todoText`
+      (completely empty: `EMPTY` in todo.js + `IDLE` in today.js).
 - [ ] Daily goals: call `Economy.did(s, what, n, at)` (pass the company as 5th arg for money); add to `KINDS` (goals.js) and `WORDS`
       (screens/goals.js). One-off sales are counted as `'sale:' + type` already.
 - [ ] Managers: a job in `JOBS` (and `GROW` if it can expand) in managers.js, words in
@@ -31,7 +32,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Showing one of the player's companies: `View.logo(c)`, not `View.typeIcon(c.type)`.
 - [ ] Anything that uses sideways drags: list it in ui.js `usesSideways`.
 - [ ] New core business (not a merger): a line in `js/paths.js` → `FULL`, what "fully built" means (a test checks it).
-- [ ] Bump `CACHE` in `sw.js`. Run the tests.
+- [ ] Bump `CACHE` in `sw.js` and the version in `js/screens/profile.js` ("Version 3.0"). Run the tests.
 
 ## How the code fits together
 - **Rules (no screen code):** `js/economy.js` is the core (state, slots, time passing, tax,
@@ -86,5 +87,5 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - `js/save.js` = everything stored on the phone: save/load, daily copies, backups (no screen);
   its screen is `js/screens/backup.js`.
 - `js/main.js` = start-up, welcome-back sheet, game clock, service worker.
-- `sw.js` = offline cache. **Bump `CACHE` (trillionaire-v2-N) whenever files change.**
+- `sw.js` = offline cache. **Bump `CACHE` (trillionaire-v3-N) whenever files change.**
   Wikimedia photos use a separate cache kept across versions.

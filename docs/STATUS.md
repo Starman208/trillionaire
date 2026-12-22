@@ -1,6 +1,9 @@
 # Status: not yet confirmed, and open questions (read only when asked about status)
 
 Not yet confirmed or tested:
+- Batch 35 (v3.0): both real saves (21 and 22 Dec) ran 60 days ahead and every screen and button was tried on them in
+  the browser, dark and light. So "Tushar's real save not tried" and "light theme not tried" below are now covered.
+  Offline was only tested with a pretend browser: try airplane mode on the iPhone. Real touch, too.
 - Swiping: the fix for the wiggle when a finger pauses (17 Dec) still has to be tried on the
   iPhone by Tushar. Numbers to tweak are in `js/ui.js`: `EDGE` (28px, left edge for going
   back), `SLACK` (1.5px), and in `swipeEnd` the distance (28% of the width) and flick speed

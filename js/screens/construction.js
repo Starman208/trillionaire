@@ -54,7 +54,7 @@
     const cost = C().materialCost(bld), profit = bld.sale - cost;
     if (!C().isUnlocked(c, bld)) {
       const [need, n] = bld.unlock, have = c.built[need] || 0;
-      return `<div class="card tight" style="opacity:.6">
+      return `<div class="card tight" style="opacity:.75">
         <div class="item" style="padding:0">
           <div class="badge-ic">${Icon(ICONS[bld.id], 20)}</div>
           <div class="grow"><div class="name">${bld.name}</div>

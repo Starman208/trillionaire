@@ -37,6 +37,7 @@
      farm     { uid, ripe, empty, full }  fields to harvest or plant; full = the silo is
      shelf    { uid, empty }     Food giant: empty shelf spots, or brands in the wrong spots
      short    { uid, need }      a manager is waiting for cash to do a routine job
+     idle     { uid }           a company with nothing in it: no staff, cars, wells…
      staff    { uid, free, repeat }   idle IT staff who could start work
    ===================================================================== */
 
@@ -46,6 +47,17 @@ const Todo = (() => {
 
   // Companies whose tax is due soon, but not overdue yet.
   const dueSoon = (s, t) => s.companies.filter(c => !E.isFrozen(c, t) && E.taxDueAt(c) - t < D.taxWarnHours * E.HOUR);
+
+  // "Nothing in it", per kind of business (the others have their own card).
+  // Managers fill a fleet or a showroom themselves, the rest they leave to you.
+  const EMPTY = {
+    it:           c => !c.staff.length,
+    construction: c => !c.builds.length,
+    oil:          c => !c.done && !c.drill && !c.signing,
+    airline:      c => !c.flights.length,
+    fleet:        c => !c.batches.length && !(E.working(c) && c.manager.models.length),
+    dealership:   c => !c.cars.length && !E.working(c),
+  };
 
   function list(s, t) {
     const out = [];
@@ -165,6 +177,9 @@ const Todo = (() => {
 
     const link = Suppliers.unused(s);
     if (link) out.push({ kind: 'supply', uid: link.from.uid, to: link.to.uid });
+
+    // A company with nothing in it at all: it earns nothing until you start.
+    for (const c of s.companies) if (EMPTY[E.type(c.type).mechanic]?.(c) && !E.isFrozen(c, t)) out.push({ kind: 'idle', uid: c.uid });
 
     // There are nearly always a few spare people, so only speak up when
     // they could really start something.
