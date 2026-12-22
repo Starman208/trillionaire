@@ -70,7 +70,7 @@
           ${next === null ? '<p class="hint" style="margin:0">Your grid is as big as it gets.</p>'
             : `${View.kv('Now', mw(P().gridOf(c)))}${View.kv('Next size', mw(next))}
               ${c.gridUntil ? View.kv('Ready in', View.timerPill('pw:grid', (c.gridUntil - t) / 1000))
-                : `${View.kv('Takes', Fmt.time(P().gridHours(c) * 3600))}
+                : `${View.kv('Takes', Fmt.time(P().gridHours(c, s) * 3600))}
                   <button class="btn primary" style="margin-top:8px" data-act="pwgrow" data-dis="pw:ng">Grow the grid <span class="sub">${Fmt.money(P().gridCost(c), true)}</span></button>`}
               <p class="hint" style="margin:10px 0 0">A bigger grid needs more power every hour. It only earns more if your plants can keep up.</p>`}
         </div>
@@ -121,12 +121,12 @@
         <button class="btn primary" data-act="go" data-dis="pb:no">Build</button>
         <button class="btn" data-act="close-sheet">Cancel</button>`,
       live: p => ({
-        'pb:cost': Fmt.money(P().buildCost(id, p.n)), 'pb:time': Fmt.time(P().buildMinutes(id, p.n) * 60),
+        'pb:cost': Fmt.money(P().buildCost(id, p.n)), 'pb:time': Fmt.time(E.quick(s, P().buildMinutes(id, p.n)) * 60),
         'pb:gain': Fmt.perHr(gain(p.n), true), 'pb:no': !!P().buildBlocker(s, c, id, p.n),
       }),
       actions: {
         go(a, el, p) {
-          if (P().build(s, c, id, p.n, UI.now())) UI.toast(x.icon, `Building ${mw(p.n)} of ${x.name.toLowerCase()}`, `Ready in ${Fmt.time(P().buildMinutes(id, p.n) * 60)}`);
+          if (P().build(s, c, id, p.n, UI.now())) UI.toast(x.icon, `Building ${mw(p.n)} of ${x.name.toLowerCase()}`, `Ready in ${Fmt.time(E.quick(s, P().buildMinutes(id, p.n)) * 60)}`);
           else UI.toast('alert', 'Not enough cash', '', true);
         },
       },

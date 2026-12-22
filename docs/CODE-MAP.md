@@ -11,6 +11,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Its tests go in a new file `tools/tests/<id>.js`, named in `TEST_FILES` (tools/test.js).
 - [ ] Every new time field goes in `Economy.shiftTime` and be tested.
 - [ ] Timers that can be finished with Stars: `timers(c,t)` → `{key,label,endsAt,set}`.
+- [ ] Building, upgrading, developing or researching something: `now + E.quick(s, hours) * HOUR`, and
+      show it with `View.hours(hours)` (headquarters → Research makes it shorter). Not for contracts or luck.
 - [ ] If it can sit idle: an entry in `js/todo.js`, worded in business.js → `todoText`.
 - [ ] Daily goals: call `Economy.did(s, what, n, at)` (pass the company as 5th arg for money); add to `KINDS` (goals.js) and `WORDS`
       (screens/goals.js). One-off sales are counted as `'sale:' + type` already.
@@ -52,6 +54,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - World events (`js/events.js`, saved in `s.events`) count like boosts: `boostFor` adds them, so
   `advance`, `earnLump` and `incomePerHr(c,t,s)` already include them. Dividend season goes
   through `portMult`. Add a new event in data.js → `worldEvents` only.
+- Headquarters (`js/hq.js`) plugs in with `Economy.registerOffice`: `E.taxPerk`, `E.quick`, `E.callBonus`.
 - Extras (`js/calls.js`, `js/weekly.js`) plug in with `Economy.registerExtra` (hooks listed there).
 - Boosts (`s.boosts`) apply in `advance` and `earnLump`; `E.incomePerHr(c,t,s)` includes them
   when given `s`. `uid` 0 = every company, -1 = Empire boost (also rent and dividends).

@@ -50,7 +50,7 @@
           ${c.centres >= K.centres ? '<p class="hint" style="margin:0">You have every data centre.</p>' : `
             ${View.kv('Adds', `<span class="green">${K.centreGain * 100}% computing power</span>`)}
             ${c.centreUntil ? View.kv('Ready in', View.timerPill('ai:centre', (c.centreUntil - t) / 1000))
-              : `${View.kv('Takes', left(A().centreHours(c) * HOUR))}<button class="btn primary" style="margin-top:8px" data-act="aicentre" data-dis="ai:nc">Build data centre ${c.centres + 1} <span class="sub">${Fmt.money(A().centreCost(c), true)}</span></button>`}
+              : `${View.kv('Takes', left(A().centreHours(c, s) * HOUR))}<button class="btn primary" style="margin-top:8px" data-act="aicentre" data-dis="ai:nc">Build data centre ${c.centres + 1} <span class="sub">${Fmt.money(A().centreCost(c), true)}</span></button>`}
             <p class="hint" style="margin:10px 0 0">It speeds up training and serves more customers. The price rises with your income.</p>`}
         </div>
         ${View.section('Numbers')}

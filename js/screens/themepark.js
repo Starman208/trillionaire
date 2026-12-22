@@ -45,7 +45,7 @@
           const why = WHY[P().buildBlocker(s, c, k.id)];
           return `<div class="item"><div class="badge-ic">${Icon(k.icon, 20)}</div>
             <div class="grow"><div class="name">${k.name}</div>
-              <div class="sub"><span>${plural(k.plots, 'plot')}, ${k.hours}h</span><span class="green">${Fmt.perHr(k.income, true)}</span></div></div>
+              <div class="sub"><span>${plural(k.plots, 'plot')}, ${View.hours(k.hours)}</span><span class="green">${Fmt.perHr(k.income, true)}</span></div></div>
             <button class="btn small ${why ? '' : 'primary'}" data-act="tpbuild" data-arg="${k.id}" ${why ? 'disabled' : `data-dis="tp:nb:${k.id}"`}>${why || Fmt.money(k.price, true)}</button></div>`;
         }).join('')}</div>
         <p class="hint">At most ${K.maxEach} of each ride.</p>
@@ -75,7 +75,7 @@
       tpticket(c, id) { P().setTicket(c, id); },
       tpbuild(c, id) {
         const k = P().kind(id);
-        if (P().build(UI.state(), c, id, UI.now())) UI.toast(k.icon, `Building: ${k.name.toLowerCase()}`, `Opens in ${k.hours} hours`);
+        if (P().build(UI.state(), c, id, UI.now())) UI.toast(k.icon, `Building: ${k.name.toLowerCase()}`, `Opens in ${View.hours(k.hours)}`);
       },
       tprefresh(c, id) { if (P().refresh(UI.state(), c, id, UI.now())) UI.toast('refresh', 'Refreshing the ride', `Open again in ${K.refresh.hours} hours`); },
       tpall(c) { const n = P().refreshTired(UI.state(), c, UI.now()); if (n) UI.toast('refresh', `Refreshing ${plural(n, 'ride')}`, `Open again in ${K.refresh.hours} hours`); },

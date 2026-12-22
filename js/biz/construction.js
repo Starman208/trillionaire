@@ -71,7 +71,7 @@
       for (const [id, n] of Object.entries(missing(c, bld))) c.stock[id] += n;
     }
     for (const r of C.resources) if (!r.reusable) c.stock[r.id] -= bld.needs[r.id];
-    c.builds.push({ id: bldId, startAt: now, endsAt: now + bld.hours * HOUR, ready: false });
+    c.builds.push({ id: bldId, startAt: now, endsAt: now + E.quick(s, bld.hours) * HOUR, ready: false });
     return true;
   }
 

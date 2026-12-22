@@ -74,7 +74,7 @@
       <div class="item" style="padding:0 0 10px">
         <div class="badge-ic" style="--c:${E.type('construction').accent}">${Icon(ICONS[bld.id], 20)}</div>
         <div class="grow"><div class="name">${bld.name}</div>
-          <div class="sub"><span>${Icon('clock', 13)} ${bld.hours}h</span><span>Built ${c.built[bld.id] || 0}</span></div></div>
+          <div class="sub"><span>${Icon('clock', 13)} ${View.hours(bld.hours)}</span><span>Built ${c.built[bld.id] || 0}</span></div></div>
         <div class="right">${Fmt.money(bld.sale, true)}<div class="sub">sells for</div></div>
         <button class="icon-btn ${pinned ? 'on' : ''}" data-act="pin" data-arg="${bld.id}" aria-label="${pinned ? 'Unpin' : 'Pin to top'}" style="${pinned ? 'color:var(--accent)' : 'color:var(--muted)'}">${Icon('pin', 18)}</button>
       </div>
@@ -154,13 +154,13 @@
       },
       buildmany(c, id) {
         const n = C().buildMany(UI.state(), c, id, countFor(c, id), UI.now());
-        if (n) UI.toast('crane', `${n} × ${C().building(id).name} started`, `Ready in ${C().building(id).hours}h`);
+        if (n) UI.toast('crane', `${n} × ${C().building(id).name} started`, `Ready in ${View.hours(C().building(id).hours)}`);
       },
       build(c, id) {
-        if (C().build(UI.state(), c, id, UI.now(), false)) UI.toast('crane', `${C().building(id).name} started`, `Ready in ${C().building(id).hours}h`);
+        if (C().build(UI.state(), c, id, UI.now(), false)) UI.toast('crane', `${C().building(id).name} started`, `Ready in ${View.hours(C().building(id).hours)}`);
       },
       refill(c, id) {
-        if (C().build(UI.state(), c, id, UI.now(), true)) UI.toast('crane', `${C().building(id).name} started`, `Ready in ${C().building(id).hours}h`);
+        if (C().build(UI.state(), c, id, UI.now(), true)) UI.toast('crane', `${C().building(id).name} started`, `Ready in ${View.hours(C().building(id).hours)}`);
       },
       sell(c, i) {
         const name = C().building(c.builds[i].id).name, price = C().building(c.builds[i].id).sale;

@@ -49,7 +49,7 @@
     const x = next(c);
     s.cash -= x.cost;
     c.invested += x.cost;
-    c.busyUntil = now + x.hours * HOUR;
+    c.busyUntil = now + E.quick(s, x.hours) * HOUR;
     return true;
   }
 

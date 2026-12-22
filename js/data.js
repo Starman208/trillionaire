@@ -1516,6 +1516,9 @@ const GameData = {
     { id: 'art',      icon: 'image',    name: 'Patron of the arts', desc: '10 paintings in your collection' },
     { id: 'landlord', icon: 'building', name: 'Landlord',          desc: 'Own 10 properties' },
     { id: 'skyline',  icon: 'tower',    name: 'Skyline',           desc: 'Own a skyscraper' },
+    { id: 'kind',     icon: 'heart',    name: 'Kind heart',        desc: 'Change 1 million lives' },
+    { id: 'hope',     icon: 'sun',      name: 'Bringer of hope',   desc: 'Change 100 million lives' },
+    { id: 'humanity', icon: 'globe',    name: 'Friend of humanity', desc: 'Change 1 billion lives' },
   ],
 };
 

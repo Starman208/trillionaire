@@ -61,14 +61,14 @@
   /* ---------- Data centres ---------- */
 
   const centreCost = c => full(c) * K.centreGain * K.centreHours;
-  const centreHours = c => curve(K.centreTime1, K.centreTimeLast, c.centres, K.centres - 1);
+  const centreHours = (c, s) => E.quick(s, curve(K.centreTime1, K.centreTimeLast, c.centres, K.centres - 1));
   const canBuild = (s, c) => c.centres < K.centres && !c.centreUntil && s.cash >= centreCost(c);
   function build(s, c, now) {
     if (!canBuild(s, c)) return false;
     const cost = centreCost(c);
     s.cash -= cost;
     c.invested += cost;
-    c.centreUntil = now + centreHours(c) * HOUR;
+    c.centreUntil = now + centreHours(c, s) * HOUR;
     return true;
   }
 

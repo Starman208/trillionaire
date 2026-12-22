@@ -7,7 +7,7 @@
    Saved in s.calls:
      next   when the phone rings next
      n      calls so far (makes each one's dice rolls different)
-     list   waiting: [{ n, id, uid, at, until, cash, stars }]
+     list   waiting: [{ n, id, uid, at, until, cash, pct, stars }]
      last   the last few stories, so they don't repeat too soon
    The card and the sheet are in js/screens/calls.js.
    ===================================================================== */
@@ -55,7 +55,7 @@ const Calls = (() => {
     const unused = fits.filter(x => !st.last.includes(x.id)), from = unused.length ? unused : fits;
     const x = from[Math.floor(roll(s, n, 12) * from.length)];
     st.last = [...st.last, x.id].slice(-4);
-    st.list.push({ n, id: x.id, uid: c.uid, at, until: at + K.waitHours * HOUR, cash: Math.round(hourly(s, c, t) * K.cashHours),
+    st.list.push({ n, id: x.id, uid: c.uid, at, until: at + K.waitHours * HOUR, cash: Math.round(hourly(s, c, t) * K.cashHours * E.callBonus(s)), pct: K.pct * E.callBonus(s),
       stars: s.dev || roll(s, n, 13) >= K.starsChance ? 0 : K.stars });
   }
 
@@ -79,7 +79,7 @@ const Calls = (() => {
     const x = waiting(s, t).find(y => y.n === n);
     if (!x) return null;
     const c = E.byUid(s, x.uid);
-    if (choice === 'later') s.boosts.push({ uid: c.uid, pct: K.pct, endsAt: t + K.hours * HOUR });
+    if (choice === 'later') s.boosts.push({ uid: c.uid, pct: x.pct || K.pct, endsAt: t + K.hours * HOUR });
     else if (x.stars) { s.stars += x.stars; s.starsEarned += x.stars; }
     else E.gift(s, c, x.cash, t);
     s.calls.list = s.calls.list.filter(y => y !== x);

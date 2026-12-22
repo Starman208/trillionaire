@@ -55,7 +55,7 @@
       ${dev ? `<div class="item" style="padding:12px 0">${carArt(dev.body, dev.color, 'small')}
           <div class="grow"><div class="name">${dev.name}</div><div class="sub">In development for ${CM().group(dev.group).name.toLowerCase()}</div></div>
           <span class="right" data-live="cm:d:${i}">${left(dev.until - t)}</span></div>
-        <div class="bar amber"><i data-w="cm:dw:${i}" style="width:${(1 - (dev.until - t) / CM().devTime(dev.group)) * 100}%"></i></div>
+        <div class="bar amber"><i data-w="cm:dw:${i}" style="width:${(1 - (dev.until - t) / CM().devTime(dev.group, UI.state())) * 100}%"></i></div>
         ${car ? `<div class="sub muted" style="font-size:13px;margin-top:8px">Replaces ${car.name} when it's ready.</div>` : ''}`
         : `<button class="btn ${car ? '' : 'primary'}" data-act="cmdesign" data-arg="${i}">${Icon(car ? 'refresh' : 'plus', 18)} ${car ? 'Design its replacement' : 'Design a car'}</button>`}
       ${shared ? `<button class="btn danger" data-act="cmretire" data-arg="${i}">Take ${car.name} off sale</button>` : ''}
@@ -114,7 +114,7 @@
         }
         if (l.dev) {
           out['cm:d:' + i] = left(l.dev.until - t);
-          out['cm:dw:' + i] = 1 - (l.dev.until - t) / CM().devTime(l.dev.group);
+          out['cm:dw:' + i] = 1 - (l.dev.until - t) / CM().devTime(l.dev.group, UI.state());
         }
       });
       return out;
@@ -175,7 +175,7 @@
             ${View.kv('Match', d ? `<span class="${d.match === 1 ? 'green' : 'amber'}">${d.match * 100}%</span>` : 'Pick body, engine and price')}
             ${d ? View.kv('Income at full sales', `<span class="green">${Fmt.perHr(CM().peak(d), true)}</span>`) : ''}
             ${d ? View.kv('Earns over its life', Fmt.money(CM().lifetime(d), true)) : ''}
-            ${View.kv('Development takes', `${g.hours}h`)}
+            ${View.kv('Development takes', View.hours(g.hours))}
           </div>
           ${old ? `<p>${old.name} keeps selling until this one is ready.</p>` : ''}
           <button class="btn primary" data-act="go" data-dis="cd:no" ${ready ? '' : 'disabled'}>Develop for ${Fmt.money(CM().devCost(p.group), true)}</button>
@@ -187,7 +187,7 @@
         go(a, el, p) {
           const dev = CM().develop(UI.state(), c, lineNo, p, UI.now());
           if (!dev) { UI.toast('alert', 'Not enough cash', '', true); return 'keep'; }
-          UI.toast('car', `Developing ${dev.name}`, `On sale in ${CM().group(dev.group).hours}h`);
+          UI.toast('car', `Developing ${dev.name}`, `On sale in ${View.hours(CM().group(dev.group).hours)}`);
         },
       },
     }, { group: best.id, name: CM().suggestName(c), color: K.colors[c.made % K.colors.length] });

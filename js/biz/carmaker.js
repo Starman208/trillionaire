@@ -83,7 +83,7 @@
   /* ---------- Designing a car ---------- */
 
   const devCost = groupId => group(groupId).market * K.devHours;
-  const devTime = groupId => group(groupId).hours * HOUR;
+  const devTime = (groupId, s) => E.quick(s, group(groupId).hours) * HOUR;
 
   // Names are typed in by the player: keep them short, and drop the
   // characters that mean something in HTML so they can't break a screen.
@@ -104,7 +104,7 @@
     const dev = {
       name: cleanName(d.name) || suggestName(c), group: d.group, body: d.body, engine: d.engine,
       price: d.price, color: K.colors.includes(d.color) ? d.color : K.colors[0],
-      match: matchOf(c, d, now), until: now + devTime(d.group),
+      match: matchOf(c, d, now), until: now + devTime(d.group, s),
     };
     s.cash -= cost;
     c.devSpent += cost;

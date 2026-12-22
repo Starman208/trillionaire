@@ -33,7 +33,7 @@ const CallsView = (() => {
           <button class="btn call-pick" data-act="pick" data-arg="now"><span>${k.now}</span>
             <b class="green">${x.stars ? View.starCost(x.stars) + ' Stars' : Fmt.money(x.cash) + ' now'}</b></button>
           <button class="btn call-pick" data-act="pick" data-arg="later"><span>${k.later}</span>
-            <b class="green">+${Math.round(K.pct * 100)}% income for ${K.hours}h</b></button>
+            <b class="green">+${Math.round((x.pct || K.pct) * 100)}% income for ${K.hours}h</b></button>
           <p class="hint" style="text-align:center">You can only choose one. The call waits another <span data-live="cs:left">${left(x, t)}</span>.</p>
           <button class="btn" data-act="close-sheet">Decide later</button>`;
       },
@@ -43,7 +43,7 @@ const CallsView = (() => {
           const s = UI.state(), x = Calls.answer(s, n, choice, UI.now());
           if (!x) return UI.toast('phone', 'They hung up', '', true);
           const name = E.byUid(s, x.uid).name;
-          if (choice === 'later') UI.toast('zap', `+${Math.round(K.pct * 100)}% for ${K.hours} hours`, name);
+          if (choice === 'later') UI.toast('zap', `+${Math.round((x.pct || K.pct) * 100)}% for ${K.hours} hours`, name);
           else if (x.stars) UI.toast('star', `+${x.stars} Stars`, name);
           else UI.toast('coins', `+${Fmt.money(x.cash, true)}`, name);
         },

@@ -42,14 +42,14 @@
   // (level 1 → 2) to upCostShareMax (level 34 → 35).
   const costShare = level => B.upCostShare * Math.pow((B.upCostShareMax || B.upCostShare) / B.upCostShare, (level - 1) / (B.levels - 2));
   const upgradeCost = c => costShare(c.level) * capacity(c.level + 1);
-  const upgradeSeconds = c => B.timer1 * Math.pow(B.timerMax / B.timer1, (c.level - 1) / (B.levels - 2));
+  const upgradeSeconds = (c, s) => E.quick(s, 1) * B.timer1 * Math.pow(B.timerMax / B.timer1, (c.level - 1) / (B.levels - 2));
   const canUpgrade = (s, c) => !isMaxed(c) && !c.busyUntil && s.cash >= upgradeCost(c);
   function upgrade(s, c, now) {
     if (!canUpgrade(s, c)) return false;
     const cost = upgradeCost(c);
     s.cash -= cost;
     c.invested += cost;
-    c.busyUntil = now + upgradeSeconds(c) * 1000;
+    c.busyUntil = now + upgradeSeconds(c, s) * 1000;
     E.did(s, 'upgrade', 1, now);            // for the daily goals
     return true;
   }

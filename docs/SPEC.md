@@ -95,7 +95,7 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 22. Theme park, Hospital group (built 22 Dec 2026; details in spec-done.md)
 - [x] 23. TV network, Telecom (built 22 Dec 2026; details in spec-done.md)
 - [x] 24. Pharma company, Media group (built 22 Dec 2026; details in spec-done.md)
-- [ ] 25. Headquarters, Charitable foundation (needs planning)
+- [x] 25. Headquarters, Charitable foundation (built 22 Dec 2026; details in spec-done.md)
 - [ ] 26. Resort group (needs planning)
 - [ ] 27. Takeovers (needs planning)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then

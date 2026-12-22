@@ -52,6 +52,7 @@
         { name: 'Businesses', v: biz,    c: '#34d399' },
         ...D.items.cats.map(k => ({ name: k.name, v: Items.value(s, k.id), c: k.color })),
         { name: 'Real estate', v: RealEstate.value(s), c: '#2dd4bf' },
+        { name: 'Headquarters', v: HQ.value(s), c: '#a78bfa' },
         { name: 'Shares', v: Shares.value(s, t), c: '#f472b6' },
       ];
       const bar = parts.filter(x => x.v > 0).map(x => `<i style="width:${x.v / nw * 100}%;background:${x.c}"></i>`).join('');
@@ -114,6 +115,18 @@
           ${Icon('chevron-right', 18)}
         </button>
 
+        ${View.section('Your legacy')}
+        <button class="card item" style="margin-bottom:10px" data-act="open" data-to="hq">
+          <div class="badge-ic">${Icon('building')}</div>
+          <div class="grow"><div class="name">Headquarters</div><div class="sub">${s.hq ? `${HQ.city(s.hq.city).name}${s.hq.work ? `. ${HQ.dept(s.hq.work.dept).name}: <span data-live="p:hq">${Fmt.time((s.hq.work.endsAt - t) / 1000)}</span>` : ''}` : 'A building of your own'}</div></div>
+          ${Icon('chevron-right', 18)}
+        </button>
+        <button class="card item" style="margin-bottom:10px" data-act="open" data-to="giving">
+          <div class="badge-ic" style="--c:var(--red)">${Icon('heart')}</div>
+          <div class="grow"><div class="name">Charitable foundation</div><div class="sub">${s.giving.lives ? `${Fmt.count(s.giving.lives)} lives changed` : 'Give money, change lives'}</div></div>
+          ${Icon('chevron-right', 18)}
+        </button>
+
         ${View.section('Statistics')}
         <div class="card tight">
           ${View.kv('Companies', `${s.companies.length}`)}
@@ -126,6 +139,7 @@
           ${View.kv('Dividends collected', Fmt.money(s.dividends || 0))}
           ${View.kv('Profit on sold shares', Fmt.money(s.sharesGain || 0))}
           ${View.kv('Earned in total', Fmt.money(s.totalEarned), 'p:earned')}
+          ${s.giving.given ? View.kv('Given to charity', Fmt.money(s.giving.given)) : ''}
           ${View.kv('Tax paid', Fmt.money(s.totalTaxPaid))}
           ${View.kv('Stars earned', Fmt.count(s.starsEarned || 0))}
           ${View.kv('Playing for', fmtAge(t - s.createdAt), 'p:age')}
@@ -147,7 +161,7 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Version 2.7 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 2.8 · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);
@@ -155,6 +169,7 @@
       if (empShown && !E.empireFor(s, t)) { empShown = false; setTimeout(() => UI.render()); }
       return {
         'p:nw': Fmt.money(E.netWorth(s, t)), 'p:debt': Fmt.money(E.totalTaxDebt(s)),
+        'p:hq': s.hq && s.hq.work ? Fmt.time((s.hq.work.endsAt - t) / 1000) : '',
         'p:due': Fmt.time((due - t) / 1000),
         'p:emp': Fmt.time((Math.max(0, ...E.activeBoosts(s, -1, t).map(b => b.endsAt)) - t) / 1000), 'p:earned': Fmt.money(s.totalEarned), 'p:age': fmtAge(t - s.createdAt),
         ...Chart.live(s, t),

@@ -141,6 +141,8 @@ const View = (() => {
     </div>`;
   }
 
+  // How long something takes if you start it now (headquarters → Research): '8h', '6h 48m'.
+  const hours = h => { const x = E.quick(UI.state(), h); return Number.isInteger(x) ? x + 'h' : Fmt.time(x * 3600); };
   const kv = (k, v, live) => `<div class="kv"><span class="k">${k}</span><span class="v"${live ? ` data-live="${live}"` : ''}>${v}</span></div>`;
   // Invested / Earned / Paid back: the same three lines on every company
   // screen. The company screen's live() keeps Earned and Paid back moving.
@@ -240,5 +242,5 @@ const View = (() => {
     });
   }
 
-  return { typeIcon, logo, hero, status, screenFor, timerPill, qtySheet, numPicker, openBoost, openRush, starCost, companyRow, companyRowLive, kv, money3, section, closeButton, askClose, payTaxHere };
+  return { typeIcon, logo, hero, status, screenFor, timerPill, qtySheet, numPicker, openBoost, openRush, starCost, companyRow, companyRowLive, hours, kv, money3, section, closeButton, askClose, payTaxHere };
 })();

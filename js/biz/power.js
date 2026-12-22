@@ -87,7 +87,7 @@
     if (buildBlocker(s, c, id, mw)) return false;
     s.cash -= buildCost(id, mw);
     c.invested += buildCost(id, mw);
-    c.builds[id] = { mw, until: now + buildMinutes(id, mw) * 60e3 };
+    c.builds[id] = { mw, until: now + E.quick(s, buildMinutes(id, mw)) * 60e3 };
     E.did(s, 'plant', 1, now);              // for the daily goals
     return true;
   }
@@ -96,7 +96,7 @@
 
   const nextGrid = c => K.grid[c.step + 1] ?? null;
   const gridCost = c => (nextGrid(c) - gridOf(c)) * K.gridPrice;
-  const gridHours = c => K.gridHours1 * Math.pow(K.gridHoursLast / K.gridHours1, c.step / (K.grid.length - 2));
+  const gridHours = (c, s) => E.quick(s, 1) * K.gridHours1 * Math.pow(K.gridHoursLast / K.gridHours1, c.step / (K.grid.length - 2));
   function growBlocker(s, c) {
     if (nextGrid(c) === null) return 'max';
     if (c.gridUntil) return 'busy';
@@ -107,7 +107,7 @@
     if (growBlocker(s, c)) return false;
     s.cash -= gridCost(c);
     c.invested += gridCost(c);
-    c.gridUntil = now + gridHours(c) * HOUR;
+    c.gridUntil = now + gridHours(c, s) * HOUR;
     return true;
   }
 

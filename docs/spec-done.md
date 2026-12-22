@@ -89,6 +89,51 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 25: Headquarters and Charitable foundation (agreed and built 22 Dec 2026, v2.8)
+Both go in a new "Your legacy" section on the Profile tab. No business slot, no tax, no manager.
+An existing save doesn't change until the player starts one.
+
+**Headquarters**
+- One building, in New York, London, Dubai, Mumbai, Singapore or Tokyo, with a real photo of the
+  city. $250M in every city: the choice is only about looks. Moving costs 10% of what was put in.
+- Departments, 5 levels each:
+
+  | Department | Each level | At level 5 |
+  |---|---|---|
+  | Legal | tax bills 2% smaller | 10% smaller |
+  | Research | new timers 3% shorter | 15% shorter |
+  | Press office | phone call offers 10% bigger | 50% bigger |
+
+- Levels cost $500M, $3B, $18B, $100B, $600B and take 4h, 8h, 12h, 24h, 48h. One job at a time;
+  Stars can finish it.
+- Legal multiplies with the Holding company perk (0.9 × 0.9 = 19% off in total).
+- Research counts for timers started afterwards: upgrades, construction, new products and
+  research. Not for drug trials, auctions, mines and contracts.
+- Trophy lobby ($1B): show up to 3 items the player owns (cars, paintings, jets…).
+- Tower blocks: 10 storeys (40 m) each, no limit, earn nothing. First $1B, each next one twice as
+  much. Height = blocks × 40 m, compared with real buildings (9 blocks beat the Eiffel Tower, 330 m;
+  21 beat the Burj Khalifa, 828 m).
+- Everything spent here counts toward net worth. It can't be sold.
+
+**Charitable foundation**
+- Opens at a net worth of $1B. Money given is gone: earns nothing, lowers net worth, no Stars.
+  It adds to a "lives changed" score.
+- Four causes (clean water, schools, hospitals, vaccines), each with the same 5 projects in order:
+
+  | Project | Cost | Lives changed |
+  |---|---|---|
+  | 1 | $10M | 20,000 |
+  | 2 | $200M | 400,000 |
+  | 3 | $4B | 8 million |
+  | 4 | $60B | 100 million |
+  | 5 | $1T | 400 million |
+
+- Give any amount at a time; a bar fills until the project is done. Then a thank-you letter and an
+  entry in Company history.
+- All 20 done = about 2 billion lives, "1 in 4 people on Earth". After that, keep giving at $5,000
+  per life.
+- Three badges: 1 million, 100 million and 1 billion lives.
+
 ## Batch 24: Pharma company and Media group (agreed and built 22 Dec 2026, v2.7)
 Numbers come from a rough simulation: small changes are fine if tools/balance.js shows one is
 off. Both get tax, to-do reminders, daily goals, history, phone calls, names that can be changed
@@ -1071,3 +1116,20 @@ Dec 2026 change batch (Tushar), done:
         before a company is closed.
       - Perks: `Managers.cut(c, s)` and `share(c, s)` need the save (8% with the Pharma perk; tax only
         stays 3%). `E.boostHours(s, tier)` = how long a Stars boost lasts.
+- [x] Batch 25 (22 Dec 2026): Headquarters and Charitable foundation, v2.8.
+      - Numbers and letters for both: js/data/legacy.js. Rules: js/hq.js (`HQ`, saved in `s.hq`, null =
+        not built) and js/giving.js (`Giving`, `s.giving`). Tests: tools/tests/legacy.js.
+      - HQ is a "portfolio" that pays nothing: that gives it net worth, exact finish times while away
+        and fast-forward for free. Departments reach the other rules through `Economy.registerOffice`:
+        `E.taxPerk(s)`, `E.quick(s, time)` and `E.callBonus(s)`.
+      - `E.quick` covers: shop/factory/bank levels, merger stages, parking expansions, buildings, chip
+        research, data centres, power plants and grid, telecom masts, rides, TV shows, car
+        development, property improvements. Not: opening Food giant regions and Ride-hailing cities,
+        the Dealership's switch, ride refreshes, AI training, and what the details exclude.
+      - A progress bar works out its total time with today's Research level, so it jumps a little if a
+        level finishes while something is being built. The end time never changes.
+      - Phone calls now keep their own `pct`; calls saved before this version use the normal 10%.
+        Stars offers don't grow with the Press office.
+      - Giving is in whole millions (`unit`). The lobby stores item numbers; sold items drop out
+        (`HQ.onShow`).
+      - Never name a screen action `open`, `back`, `tab` or `setnum`: ui.js handles those itself.

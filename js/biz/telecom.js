@@ -126,7 +126,7 @@
     const sg = signal(g);
     s.cash -= sg.price;
     c.invested += sg.price;
-    c.towers[i] = { g: c.towers[i] ? c.towers[i].g : 0, next: g, until: now + sg.hours * HOUR };
+    c.towers[i] = { g: c.towers[i] ? c.towers[i].g : 0, next: g, until: now + E.quick(s, sg.hours) * HOUR };
     E.did(s, 'tower', 1, now);
     return true;
   }

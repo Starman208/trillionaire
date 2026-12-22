@@ -222,6 +222,7 @@ const Chart = (() => {
     { id: 'all',    name: 'All' },
     { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best', 'crop', 'brand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
+    { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
     { id: 'things', name: 'Investments & items', kinds: ['prop', 'unprop', 'share', 'unshare', 'item', 'unitem'] },
   ];
@@ -254,6 +255,8 @@ const Chart = (() => {
       return { icon: 'trending-up', color: 'var(--green)', title: `Net worth passed ${words(x.goal)}`, sub: b ? `Badge: ${b.name}` : '' };
     },
     badge: x => { const b = D.badges.find(y => y.id === x.id); return { icon: b.icon, color: 'var(--amber)', title: `Badge: ${b.name}`, sub: b.desc }; },
+    hq: x => { const d = E.D.hq.depts.find(y => y.id === x.what); return { icon: d ? d.icon : 'building', color: 'var(--accent)', title: d ? `${d.name} department complete` : x.what === 'open' ? 'Opened your headquarters' : 'Moved your headquarters', sub: d ? 'Your headquarters' : HQ.city(x.city).name }; },
+    gift: x => { const k = Giving.cause(x.cause); return { icon: k.icon, color: k.color, title: k.names[x.i], sub: `${Fmt.count(E.D.giving.projects[x.i].lives)} lives changed` }; },
     prop:   x => { const m = RealEstate.model(x.id), c = RealEstate.catOf(x.id); return { icon: c.icon, color: c.color, title: `Bought ${m.name}`, sub: m.where, right: Fmt.money(x.price, true) }; },
     unprop: x => { const m = RealEstate.model(x.id), c = RealEstate.catOf(x.id); return { icon: c.icon, color: c.color, title: `Sold ${m.name}`, sub: m.where, right: '+' + Fmt.money(x.got, true) }; },
     share:   x => { const c = Shares.byId(x.id); return { icon: c.icon, color: c.color, title: `First shares in ${c.name}`, sub: c.about, right: Fmt.money(x.price, true) }; },

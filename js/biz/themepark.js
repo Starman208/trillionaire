@@ -66,7 +66,7 @@
     const k = kind(id), first = !c.built[id];
     s.cash -= k.price;
     c.invested += k.price;
-    c.rides.push({ id: c.nextId++, kind: id, at: now, until: now + k.hours * HOUR, fresh: false, told: false });
+    c.rides.push({ id: c.nextId++, kind: id, at: now, until: now + E.quick(s, k.hours) * HOUR, fresh: false, told: false });
     if (first) { c.built[id] = true; E.note(s, now, { k: 'ride', name: c.name, ride: id }); }
     E.did(s, 'ride', 1, now);
     return true;

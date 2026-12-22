@@ -134,6 +134,8 @@ const Economy = (() => {
       items: [],            // cars, jets, homes, paintings… (see items.js)
       nextItem: 1,          // gives each item a unique number
       itemsSpent: 0,
+      hq: null,             // your headquarters (see hq.js)
+      giving: { open: false, given: 0, lives: 0, causes: {}, extra: 0 },   // the foundation (see giving.js)
       props: [],            // properties you own (see realestate.js)
       propsSpent: 0,        // money put into property (buying + improving)
       rentEarned: 0,        // all rent ever collected
@@ -182,7 +184,15 @@ const Economy = (() => {
   // Perks that raise a company's income, as one multiplier.
   const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1)
     * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1);
-  const taxPerk = s => perk(s, 'holding').tax || 1;
+  const taxPerk = s => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1);
+  // The headquarters (js/hq.js) plugs in here: its departments make tax,
+  // new timers and phone calls a bit better. Each gives a multiplier.
+  let office = null;
+  const registerOffice = rules => { office = rules; };
+  // How long something really takes when it starts now. Use it for upgrades,
+  // building, new products and research: until = now + E.quick(s, hours) * HOUR.
+  const quick = (s, time) => time * (office ? office.time(s) : 1);
+  const callBonus = s => (office ? office.calls(s) : 1);
   // A save from before perks existed: every merged business that ever
   // earned money gets its perk, even if it was closed since.
   function perksFromHistory(s) {
@@ -760,6 +770,9 @@ const Economy = (() => {
       garage:   () => (s.items || []).filter(x => x.cat === 'car').length >= 10,
       jetset:   () => ['plane', 'yacht'].every(k => (s.items || []).some(x => x.cat === k)),
       art:      () => (s.items || []).filter(x => x.cat === 'art').length >= 10,
+      kind:     () => s.giving.lives >= 1e6,
+      hope:     () => s.giving.lives >= 1e8,
+      humanity: () => s.giving.lives >= 1e9,
       landlord: () => (s.props || []).length >= 10,
       skyline:  () => (s.props || []).some(x => D.realEstate.cats.find(k => k.id === 'tower').list.some(m => m.id === x.id)),
     };
@@ -775,7 +788,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

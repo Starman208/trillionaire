@@ -65,7 +65,7 @@ const RealEstate = (() => {
   /* ---------- Improvements ---------- */
 
   const upCost = (propId, upId) => model(propId).price * up(propId, upId).cost;
-  const upTime = (propId, upId) => up(propId, upId).min * catOf(propId).minutes * 60 * 1000;   // ms
+  const upTime = (propId, upId, s) => E.quick(s, up(propId, upId).min * catOf(propId).minutes) * 60 * 1000;   // ms
 
   // Why an improvement can't start right now (null = it can).
   function upBlocker(s, x, upId) {
@@ -81,7 +81,7 @@ const RealEstate = (() => {
     s.cash -= cost;
     x.spent += cost;
     s.propsSpent = (s.propsSpent || 0) + cost;
-    x.work = { id: upId, endsAt: now + upTime(propId, upId) };
+    x.work = { id: upId, endsAt: now + upTime(propId, upId, s) };
     E.did(s, 'improve', 1, now);            // for the daily goals
     return true;
   }

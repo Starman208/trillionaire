@@ -57,7 +57,7 @@
       const worn = F().wornCount(c, t);
       const wornCost = c.batches.filter(b => !F().isActive(b, t)).reduce((a, b) => a + F().replaceCost(s, c, b), 0);
       const packs = f.packs.map((p, i) => `<button class="btn stack" data-act="expand" data-arg="${i}" data-dis="pk:${i}">
-          +${p.add} places<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(p.minutes * 60)}</span></button>`).join('');
+          +${p.add} places<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(E.quick(UI.state(), p.minutes) * 60)}</span></button>`).join('');
       const health = F().health(c, t);
       return `${View.hero(c, `${E.type(c.type).name} · ${Fmt.count(c.capacity)} places`, t)}
         ${worn ? `<div class="banner">${Icon('wrench')}<div class="grow"><b>${worn} ${word}${worn > 1 ? 's' : ''} worn out</b>Replace all for ${Fmt.money(wornCost)}</div>
@@ -107,7 +107,7 @@
     actions: {
       expand(c, i) {
         const s = UI.state(), p = F().cfg(c).packs[i];
-        if (F().expand(s, c, Number(i), UI.now())) UI.toast('parking', `Adding ${p.add} places`, `Ready in ${Fmt.time(p.minutes * 60)}`);
+        if (F().expand(s, c, Number(i), UI.now())) UI.toast('parking', `Adding ${p.add} places`, `Ready in ${Fmt.time(E.quick(UI.state(), p.minutes) * 60)}`);
       },
       replace(c, i) {
         const s = UI.state();

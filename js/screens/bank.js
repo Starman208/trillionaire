@@ -54,7 +54,7 @@
           ${maxed ? `<p class="hint" style="margin:10px 0 0">Fully upgraded.</p>`
             : c.busyUntil ? `${View.kv('Upgrading to level ' + (c.level + 1), View.timerPill('bk:busy', (c.busyUntil - t) / 1000))}`
             : `${View.kv('Next vault size', Fmt.money(B().capacity(c.level + 1)))}
-               ${View.kv('Takes', Fmt.time(B().upgradeSeconds(c)))}
+               ${View.kv('Takes', Fmt.time(B().upgradeSeconds(c, s)))}
                <button class="btn primary" style="margin-top:8px" data-act="bkup" data-dis="bk:noup">Upgrade to level ${c.level + 1}
                  <span class="sub">${Fmt.money(B().upgradeCost(c), true)}</span></button>`}
         </div>
@@ -79,7 +79,7 @@
         B().setRates(c, which === 'dep' ? c.dep + d : c.dep, which === 'loan' ? c.loan + d : c.loan, UI.now());
       },
       bkup(c) {
-        if (B().upgrade(UI.state(), c, UI.now())) UI.toast('bank', `Upgrading to level ${c.level + 1}`, `Ready in ${Fmt.time(B().upgradeSeconds(c))}`);
+        if (B().upgrade(UI.state(), c, UI.now())) UI.toast('bank', `Upgrading to level ${c.level + 1}`, `Ready in ${Fmt.time(B().upgradeSeconds(c, UI.state()))}`);
       },
     },
   };

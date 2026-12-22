@@ -246,20 +246,20 @@
         const st = PR().stage(c, k), done = k < c.stage, now = k === c.stage;
         return `<div class="item" style="${!done && !now ? 'opacity:.5' : ''}">
           <div class="badge-ic" style="${done ? '--c:var(--green)' : ''}">${Icon(done ? 'check' : now ? E.type(c.type).icon : 'lock', 18)}</div>
-          <div class="grow"><div class="name">${name}</div><div class="sub">${Fmt.money(st.cost, true)} · ${Fmt.time(st.hours * 3600)}</div></div>
+          <div class="grow"><div class="name">${name}</div><div class="sub">${Fmt.money(st.cost, true)} · ${Fmt.time(E.quick(UI.state(), st.hours) * 3600)}</div></div>
           <div class="right green">+${Fmt.perHr(st.gain)}</div></div>`;
       }).join('');
       const card = !x ? `<div class="card center">${Icon('trophy', 30)}<h3 style="margin:8px 0 4px">Programme complete</h3>
             <div class="muted">All ${n} stages are done.</div></div>`
         : c.busyUntil ? `<div class="card">
             ${View.kv(x.name, `<span data-live="pr:left">${Fmt.time((c.busyUntil - t) / 1000)}</span>`)}
-            <div class="bar" style="margin-top:6px"><i data-w="pr:prog" style="width:${(1 - (c.busyUntil - t) / (x.hours * HOUR)) * 100}%"></i></div>
+            <div class="bar" style="margin-top:6px"><i data-w="pr:prog" style="width:${(1 - (c.busyUntil - t) / (E.quick(s, x.hours) * HOUR)) * 100}%"></i></div>
             <p class="hint" style="margin:10px 0 0">Income goes up when this stage is done.</p></div>`
         : `<div class="card">
             <div class="name" style="font-weight:600;font-size:17px;margin-bottom:6px">${x.name}</div>
             ${View.kv('Required investment', Fmt.money(x.cost))}
             ${View.kv('Extra income', `<span class="green">+${Fmt.perHr(x.gain)}</span>`)}
-            ${View.kv('Takes', Fmt.time(x.hours * 3600))}
+            ${View.kv('Takes', Fmt.time(E.quick(s, x.hours) * 3600))}
             ${View.kv('Pays back in', Fmt.time(x.cost / x.gain * 3600))}
             <button class="btn primary" style="margin-top:8px" data-act="prgo" data-dis="pr:no">Start stage ${c.stage + 1}</button></div>`;
       return `${View.hero(c, c.mergedFrom ? 'Merged from ' + c.mergedFrom.length + ' companies' : E.type(c.type).name, t)}
@@ -284,7 +284,7 @@
       const x = PR().next(c);
       if (x && c.busyUntil) {
         out['pr:left'] = Fmt.time((c.busyUntil - t) / 1000);
-        out['pr:prog'] = 1 - (c.busyUntil - t) / (x.hours * HOUR);
+        out['pr:prog'] = 1 - (c.busyUntil - t) / (E.quick(s, x.hours) * HOUR);
       } else if (x) out['pr:no'] = s.cash < x.cost;
       return out;
     },

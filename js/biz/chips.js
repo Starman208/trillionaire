@@ -78,7 +78,7 @@
     const x = nextStep(c);
     s.cash -= x.cost;
     c.invested += x.cost;
-    c.research = now + x.hours * HOUR;
+    c.research = now + E.quick(s, x.hours) * HOUR;
     E.did(s, 'research', 1, now);           // for the daily goals
     return true;
   }

@@ -213,7 +213,7 @@
           <div class="badge-ic">${Icon(u.icon)}</div>
           <div class="grow"><div class="name">${u.name}</div>
             <div class="sub"><span class="green">+${Fmt.perHr(RE.upRent(x.id, u.id), true)} rent</span></div>
-            <div class="sub">${dur(RE.upTime(x.id, u.id))} to build · pays back in ${Math.round(cost / RE.upRent(x.id, u.id))}h</div></div>
+            <div class="sub">${dur(RE.upTime(x.id, u.id, s))} to build · pays back in ${Math.round(cost / RE.upRent(x.id, u.id))}h</div></div>
           <button class="btn small primary" data-act="up" data-arg="${u.id}" data-dis="ub:${u.id}" ${RE.upBlocker(s, x, u.id) ? 'disabled' : ''}>${Fmt.money(cost, true)}</button>
         </div>`;
       };
@@ -253,7 +253,7 @@
     actions: {
       up(upId, el, p) {
         const s = UI.state(), u = RE.up(p.id, upId);
-        if (RE.startUp(s, p.id, upId, UI.now())) UI.toast(u.icon, `${u.name} started`, `Ready in ${dur(RE.upTime(p.id, upId))}`);
+        if (RE.startUp(s, p.id, upId, UI.now())) UI.toast(u.icon, `${u.name} started`, `Ready in ${dur(RE.upTime(p.id, upId, s))}`);
         else UI.toast('alert', 'Not possible right now', '', true);
       },
       rush(a, el, p) {

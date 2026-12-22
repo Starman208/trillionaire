@@ -69,7 +69,7 @@
   function start(s, c, x, next, cost, now) {
     s.cash -= cost;
     c.showSpent += cost;
-    x.next = { ...next, until: now + K.makeHours * HOUR };
+    x.next = { ...next, until: now + E.quick(s, K.makeHours) * HOUR };
     E.did(s, 'show', 1, now);                    // for the daily goals
     return true;
   }

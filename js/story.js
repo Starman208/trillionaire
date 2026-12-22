@@ -15,6 +15,8 @@
      prop   { id, price }           unprop  { id, got }      (sold)
      item   { cat, id, price }      unitem  { cat, id, got } (sold)
      share  { id, price }           unshare { id, gain }  (all sold)
+     hq     { what, city }          headquarters: open, move, or a department at the top
+     gift   { cause, i }            a charity project finished
      event  { id }                  a world event began (events.js)
 
    This file only remembers things; it never changes your money. The
@@ -27,7 +29,7 @@ const Story = (() => {
   const D = E.D, HOUR = E.HOUR, DAY = 24 * HOUR;
 
   const MAX_LOG = 500;
-  const KEEP = ['merge', 'worth', 'badge'];        // never dropped from the log
+  const KEEP = ['merge', 'worth', 'badge', 'hq', 'gift'];        // never dropped from the log
   // These badges say the same as a net worth milestone, so only the
   // milestone is logged (the screen shows the badge's name beside it).
   const WORTH_BADGES = { million: 1e6, billion: 1e9, trillion: 1e12 };

@@ -159,7 +159,7 @@
     s.cash -= p.price;
     c.invested += p.price;
     c.expandAdd = p.add;
-    c.expandUntil = now + p.minutes * 60e3;
+    c.expandUntil = now + E.quick(s, p.minutes) * 60e3;
     return true;
   }
 

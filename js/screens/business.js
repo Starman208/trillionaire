@@ -499,7 +499,7 @@
         <div class="card tight">${D.taxRates.map((b, i) => View.kv(
           i === 0 ? `Up to ${Fmt.money(b.upToPerHour, true)}/hr` : b.upToPerHour === Infinity ? `Over ${Fmt.money(D.taxRates[i - 1].upToPerHour, true)}/hr` : `Up to ${Fmt.money(b.upToPerHour, true)}/hr`,
           Fmt.pct(b.rate))).join('')}</div>
-        <p class="hint">The rate depends on each company's own hourly income.${E.taxPerk(s) < 1 ? ' Your Holding company perk then takes 10% off every bill.' : ''}</p>`;
+        <p class="hint">The rate depends on each company's own hourly income.${E.taxPerk(s) < 1 ? ` Your ${[s.perks.holding ? 'Holding company perk' : '', HQ.level(s, 'legal') ? 'Legal department' : ''].filter(Boolean).join(' and ')} then ${s.perks.holding && HQ.level(s, 'legal') ? 'take' : 'takes'} ${Math.round((1 - E.taxPerk(s)) * 100)}% off every bill.` : ''}</p>`;
     },
     live(p, s, t) {
       const out = { 't:debt': Fmt.money(E.totalTaxDebt(s)), 't:none': E.totalTaxDebt(s) <= 0 };

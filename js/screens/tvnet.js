@@ -76,7 +76,7 @@
           <div class="card tight">
             ${View.kv(`${V().kind(p.kind).name} in this slot`, pct(V().kind(p.kind).fit[i]))}
             ${V().sharing(c, id, i, p.kind) < 1 ? View.kv('Same kind on another channel', `<span class="amber">−${pct(1 - V().sharing(c, id, i, p.kind))}</span>`) : ''}
-            ${View.kv('Ready in', K.makeHours + 'h')}
+            ${View.kv('Ready in', View.hours(K.makeHours))}
           </div>
           <button class="btn ${sh ? '' : 'primary'}" data-act="make" data-dis="ts:nm">Make this show <span class="sub">${Fmt.money(cost, true)}</span></button>
           <p>${K.ratings.map(r => `${r.name}: ${pct(r.mult)} of the income, chance ${pct(r.chance)}`).join('. ')}. ${sh ? 'The old show stays on air until then.' : ''}</p>
@@ -85,8 +85,8 @@
       live: () => ({ 'ts:nr': !!V().renewBlocker(s, c, id, i, t()), 'ts:nm': s.cash < cost }),
       actions: {
         kind(k, el, p) { p.kind = k; return 'keep'; },
-        renew() { if (V().renew(s, c, id, i, t())) UI.toast('tv', 'A new season is being made', `On air in ${K.makeHours} hours`); },
-        make(a, el, p) { if (V().make(s, c, id, i, p.kind, p.name, t())) UI.toast('tv', `Making ${x().next.name}`, `On air in ${K.makeHours} hours`); },
+        renew() { if (V().renew(s, c, id, i, t())) UI.toast('tv', 'A new season is being made', `On air in ${View.hours(K.makeHours)}`); },
+        make(a, el, p) { if (V().make(s, c, id, i, p.kind, p.name, t())) UI.toast('tv', `Making ${x().next.name}`, `On air in ${View.hours(K.makeHours)}`); },
       },
     }, { kind: V().bestKind(c, id, i), name: '' });
   }

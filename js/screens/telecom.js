@@ -47,7 +47,7 @@
         <div class="list">${K.signals.map(x => `<div class="item"><div class="badge-ic">${Icon('antenna', 20)}</div>
           <div class="grow"><div class="name">${x.name}: pays ${Math.round(x.pay / K.signals[0].pay)}×</div>
             <div class="sub"><span>${{ round: 'Reaches 8 squares around it', cross: 'Reaches 4 squares next to it', none: 'Only its own square' }[x.reach]}</span></div>
-            <div class="sub"><span>${Fmt.money(x.price, true)} a tower, ${x.hours}h</span></div></div>
+            <div class="sub"><span>${Fmt.money(x.price, true)} a tower, ${View.hours(x.hours)}</span></div></div>
           ${c.licence >= x.g ? `<div class="right">${Icon('check', 18)}</div>` : x === next ? `<button class="btn small primary" data-act="tclic" data-dis="tc:nl">Licence ${Fmt.money(x.licence, true)}</button>` : `<div class="right">${Icon('lock', 18)}</div>`}</div>`).join('')}</div>
         <p class="hint">A square pays for its best signal only, so overlap earns nothing. A newer tower keeps the older signals.</p>
         ${View.section('Numbers')}
@@ -78,7 +78,7 @@
           <div class="list" style="background:var(--surface-2)">${K.signals.map(g => {
             const why = WHY[T().buildBlocker(s, c, i, g.g)];
             return `<div class="item"><div class="grow"><div class="name">${g.name} tower</div>
-              <div class="sub"><span class="green">+${Fmt.perHr(why === WHY.have || why === WHY.busy ? 0 : T().gain(c, i, g.g), true)}</span><span>${g.hours}h</span></div></div>
+              <div class="sub"><span class="green">+${Fmt.perHr(why === WHY.have || why === WHY.busy ? 0 : T().gain(c, i, g.g), true)}</span><span>${View.hours(g.hours)}</span></div></div>
               <button class="btn small ${why ? '' : 'primary'}" data-act="go" data-arg="${g.g}" ${why ? 'disabled' : `data-dis="tq:n:${g.g}"`}>${why || Fmt.money(g.price, true)}</button></div>`;
           }).join('')}</div>
           <p>The extra income counts towers you are already building.</p>
@@ -86,7 +86,7 @@
       },
       live: () => Object.fromEntries(K.signals.map(g => ['tq:n:' + g.g, !!T().buildBlocker(s, c, i, g.g)])),
       actions: {
-        go(g) { if (T().build(s, c, i, Number(g), UI.now())) UI.toast('antenna', `Building a ${g}G tower`, `Ready in ${T().signal(Number(g)).hours} hours`); },
+        go(g) { if (T().build(s, c, i, Number(g), UI.now())) UI.toast('antenna', `Building a ${g}G tower`, `Ready in ${View.hours(T().signal(Number(g)).hours)}`); },
       },
     }, {});
   }

@@ -64,7 +64,7 @@
             : `${View.kv('Next step', x.name)}
               ${View.kv('Every line earns', `<span class="green">+${Math.round((K.growth - 1) * 100)}%</span>`)}
               ${c.research ? View.kv('Ready in', View.timerPill('ch:res', (c.research - t) / 1000))
-                : `${View.kv('Takes', `${x.hours}h`)}<button class="btn primary" style="margin-top:8px" data-act="chres" data-dis="ch:nr">Research ${x.name} <span class="sub">${Fmt.money(x.cost, true)}</span></button>`}`}
+                : `${View.kv('Takes', View.hours(x.hours))}<button class="btn primary" style="margin-top:8px" data-act="chres" data-dis="ch:nr">Research ${x.name} <span class="sub">${Fmt.money(x.cost, true)}</span></button>`}`}
         </div>
         ${View.section('Numbers')}
         <div class="card tight">
@@ -94,7 +94,7 @@
     actions: {
       chpick(c, i) { openPick(c, Number(i)); },
       chline(c) { if (C().buyLine(UI.state(), c)) UI.toast('chip', `Line ${c.lines.length} is ready`, 'Choose a chip for it'); },
-      chres(c) { if (C().startResearch(UI.state(), c, UI.now())) UI.toast('chip', `Researching ${C().nextStep(c).name}`, `Ready in ${C().nextStep(c).hours}h`); },
+      chres(c) { if (C().startResearch(UI.state(), c, UI.now())) UI.toast('chip', `Researching ${C().nextStep(c).name}`, `Ready in ${View.hours(C().nextStep(c).hours)}`); },
     },
   };
 
