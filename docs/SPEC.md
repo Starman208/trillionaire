@@ -23,7 +23,7 @@ Only decisions and work still to come. Finished work is described in `docs/spec-
 
 ## Expansion plan (Tushar, 16 Dec 2026)
 The ideas, recipes and build order are agreed. Already built: Farm, Theme park, Hospital group, TV network, Telecom, Mining, Power company, Chip
-maker, Food giant, Ride-hailing app, Car maker, AI lab (details in spec-done.md). Prices
+maker, Food giant, Ride-hailing app, Car maker, AI lab, Pharma company, Media group (details in spec-done.md). Prices
 and fees marked ~ are first guesses: tune them with `tools/balance.js`. Tushar likes
 the current pacing, so don't rebalance existing businesses to make room.
 
@@ -94,7 +94,7 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 21. Better managers (built 22 Dec 2026; details in spec-done.md)
 - [x] 22. Theme park, Hospital group (built 22 Dec 2026; details in spec-done.md)
 - [x] 23. TV network, Telecom (built 22 Dec 2026; details in spec-done.md)
-- [ ] 24. Pharma company, Media group (needs planning)
+- [x] 24. Pharma company, Media group (built 22 Dec 2026; details in spec-done.md)
 - [ ] 25. Headquarters, Charitable foundation (needs planning)
 - [ ] 26. Resort group (needs planning)
 - [ ] 27. Takeovers (needs planning)

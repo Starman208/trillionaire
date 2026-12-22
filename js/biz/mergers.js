@@ -67,6 +67,14 @@ const Mergers = (() => {
       if (c.type !== req.type) return null;
       return { have: c.fields.length, need: req.count };
     }
+    if (req.kind === 'doctors') {
+      if (c.type !== req.type) return null;
+      return { have: c.doctors, need: req.count };
+    }
+    if (req.kind === 'channels') {
+      if (c.type !== req.type) return null;
+      return { have: c.channels.length, need: req.count };
+    }
     if (req.kind === 'vault') {
       if (c.type !== req.type) return null;
       return { have: M.bank.vaultNow(c, t), need: req.amount };
@@ -100,8 +108,8 @@ const Mergers = (() => {
         if (!x) continue;
         x.frac = Math.min(1, x.have / x.need);
         x.ok = req.kind === 'trucks' ? x.long >= req.long && x.city >= req.city : x.have >= x.need;
-        // Several taxi fleets big enough? Use up the smallest one.
-        const smaller = req.kind === 'cars' && best && best.ok && x.ok && x.have < best.have;
+        // Several taxi fleets (or banks, hospitals) big enough? Use up the smallest one.
+        const smaller = ['cars', 'vault', 'doctors'].includes(req.kind) && best && best.ok && x.ok && x.have < best.have;
         if (!best || x.frac > best.frac || (x.ok && !best.ok) || smaller) best = { ...x, uid: c.uid };
       }
       if (!best) return { req, have: 0, need: 1, frac: 0, ok: false, done: false, skipCost: 0, skipped: false, uid: 0 };

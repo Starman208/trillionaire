@@ -17,7 +17,7 @@
      incomePerHr(company, t)    → how much it earns per hour at time t
      nextEvent(company, t)      → when something next happens to it
                                   (an upgrade finishes, a car wears out)
-     applyEvents(company, t, r, earn)
+     applyEvents(company, t, r, earn, s)
                                 → make those things happen; a sale that
                                   completes calls earn(amount)
      value(company, t)          → what it adds to your net worth
@@ -98,7 +98,7 @@ const Economy = (() => {
   const managed = c => !!managers && managers.has(c);
   // …and does that manager do the real job? (Some only pay the tax.)
   const working = c => !!managers && managers.works(c);
-  const cut = c => (managers ? managers.cut(c) : 0);
+  const cut = (c, s) => (managers ? managers.cut(c, s) : 0);     // s: the Pharma perk makes them cheaper
 
   const type = id => TYPES[id];
   const mech = c => mechanics[TYPES[c.type].mechanic];
@@ -265,6 +265,7 @@ const Economy = (() => {
     const i = s.companies.findIndex(c => c.uid === uid);
     if (i < 0) return false;
     const c = s.companies[i];
+    if (mech(c).closing) mech(c).closing(s, c);   // e.g. gives back cash set aside for bids
     const got = closeValue(s, c, now);
     s.cash += got;
     s.companies.splice(i, 1);
@@ -357,7 +358,7 @@ const Economy = (() => {
 
   // Adds earnings to your cash and the company's tax debt.
   function credit(s, c, amount, rate, t, report) {
-    const fee = amount * cut(c);              // the manager's share
+    const fee = amount * cut(c, s);              // the manager's share
     s.cash += amount - fee;
     s.totalEarned += amount;
     s.earnedBy[c.type] = (s.earnedBy[c.type] || 0) + amount;
@@ -415,7 +416,7 @@ const Economy = (() => {
      income into shorter pieces and change some tax bills.) */
   function worthDuring(s, t0, q, costs) {
     let gain = (portfolioIncome(s, t0) - costs) * ((q - t0) / HOUR);
-    for (const c of s.companies) gain += earnedBetween(s, c, t0, q) * (1 - cut(c));
+    for (const c of s.companies) gain += earnedBetween(s, c, t0, q) * (1 - cut(c, s));
     return netWorth(s, q) - s.cash + Math.max(0, s.cash + gain);
   }
 
@@ -526,7 +527,7 @@ const Economy = (() => {
 
       // 3. Make the things that happen at time t happen.
       for (const c of s.companies) {
-        mech(c).applyEvents(c, t, report, amount => earnLump(s, c, amount, t, report));
+        mech(c).applyEvents(c, t, report, amount => earnLump(s, c, amount, t, report), s);
         if (c.taxDebt > 0 && taxDueAt(c) === t) report.frozen.push(c.name);
       }
       for (const p of portfolios) p.applyEvents(s, t, report);
@@ -553,7 +554,7 @@ const Economy = (() => {
   // What a company costs to run per hour (only IT companies have this).
   const costPerHr = (c, t) => (mech(c).costPerHr ? mech(c).costPerHr(c, t) : 0);
   // What really reaches your cash every hour: after managers and wages.
-  const netIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s) * (1 - cut(c)), 0) + portfolioIncome(s, t) - totalCostPerHr(s, t);
+  const netIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s) * (1 - cut(c, s)), 0) + portfolioIncome(s, t) - totalCostPerHr(s, t);
   const totalCostPerHr = (s, t) => s.companies.reduce((a, c) => a + costPerHr(c, t), 0);
 
   /* ---------- Fast-forward (developer mode only) --------------------- */
@@ -600,13 +601,16 @@ const Economy = (() => {
   // Which price list a boost comes from: a company, every company (0) or the whole empire (-1).
   const boostTiers = uid => (uid > 0 ? ST.companyBoosts : uid === 0 ? ST.globalBoosts : ST.empireBoosts);
 
+  // How long a boost lasts (the Media group's perk makes it longer).
+  const boostHours = (s, tier) => tier.hours * (perk(s, 'mediagroup').boostTime || 1);
+
   // uid = a company's uid, 0 for every company, -1 for the Empire boost.
   function buyBoost(s, uid, tierId, t) {
     const tier = boostTiers(uid).find(x => x.id === tierId);
     if (!tier || s.stars < tier.stars) return false;
     s.stars -= tier.stars;
     s.starsSpent += tier.stars;
-    s.boosts.push({ uid, pct: tier.pct, endsAt: t + tier.hours * HOUR });
+    s.boosts.push({ uid, pct: tier.pct, endsAt: t + boostHours(s, tier) * HOUR });
     did(s, 'boost', 1, t);                  // for the weekly challenge
     return true;
   }
@@ -779,7 +783,7 @@ const Economy = (() => {
     taxRate, taxDueAt, isFrozen, totalTaxDebt, closestTaxDue, payTax, payAllTaxes, canSettle,
     incomePerHr, totalIncomePerHr, invested, paidBack, costPerHr, totalCostPerHr, earnLump, advance, shiftTime,
     value, businessValue, itemsValue, investValue, netWorth, checkBadges,
-    boostFor, empireFor, activeBoosts, boostTiers, buyBoost, skipLeft, skipFreezes, skip, timers, rushCost, rush, rushAllCost, rushAll,
+    boostFor, empireFor, activeBoosts, boostTiers, boostHours, buyBoost, skipLeft, skipFreezes, skip, timers, rushCost, rush, rushAllCost, rushAll,
     checkMilestones, milestoneProgress,
   };
 })();

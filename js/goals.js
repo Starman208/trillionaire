@@ -176,6 +176,12 @@ const Goals = (() => {
   });
   // Masts can go out now, or once the busy squares change.
   const sendable = (s, t, left) => byHand(s, 'telecom').some(c => !M.telecom.mastsOut(c, t) || M.telecom.nextBusyAt(c, t) <= t + left * HOUR / 2);
+  // A lab that is free or waiting (or will be in time), and money for a phase.
+  const triable = (s, t, left) => byHand(s, 'pharma').some(c => c.labs.some(({ drug: d }) =>
+    (!d || d.until <= t + left * HOUR / 2) && M.pharma.phaseCost(d ? d.area : 'flu', d ? Math.min(2, d.phase + (d.until ? 1 : 0)) : 0) <= budget(s, t)));
+  // Room for another right, and money for a small one.
+  const biddable = (s, t) => byHand(s, 'mediagroup').some(c => M.mediagroup.freeRooms(c, t) > 0 &&
+    M.mediagroup.offers(c, M.mediagroup.round(c, t))[0].usual <= budget(s, t));
   // Room for another food brand, and money for the cheapest one.
   const brandable = (s, t) => ofKind(s, 'foodgiant').some(c => c.brands.length < D.foodgiant.maxBrands &&
     Math.min(...D.foodgiant.cats.flatMap(k => D.foodgiant.qualities.map(q => M.foodgiant.brandCost({ cat: k.id, quality: q.id })))) <= budget(s, t));
@@ -206,6 +212,8 @@ const Goals = (() => {
     show:     { size: 'medium', on: 'show',    need: (s, t, left) => (showable(s, t, left) ? 1 : 0) },
     tower:    { size: 'medium', on: 'tower',   need: (s, t, left) => (towerable(s, t, left) ? 1 : 0) },
     mast:     { size: 'medium', on: 'mast',    need: (s, t, left) => (sendable(s, t, left) ? 1 : 0) },
+    trial:    { size: 'medium', on: 'trial',   need: (s, t, left) => (triable(s, t, left) ? 1 : 0) },
+    bid:      { size: 'medium', on: 'bid',     need: (s, t) => (biddable(s, t) ? 1 : 0) },
     earn2:    { size: 'medium', on: 'earn',    need: earn(G.earnHours.medium), spare: true },
     earn3:    { size: 'big',    on: 'earn',    need: earn(G.earnHours.big) },
     improve:  { size: 'big',    on: 'improve', need: (s, t, left) => (improvable(s, t, left) ? 1 : 0) },

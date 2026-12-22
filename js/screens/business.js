@@ -62,6 +62,11 @@
         sub: `${c.name}. ${x.empty ? 'Make something to watch.' : x.flops ? 'Try something else.' : 'Order a new season or another show.'}` };
       case 'masts': return { icon: 'antenna', tone: 'accent', go: toCompany,
         title: 'Busy squares on the map', sub: `${c.name}. Send the mobile masts.` };
+      case 'labs': return { icon: 'pill', tone: 'accent', go: toCompany,
+        title: x.ready ? `${plural(x.ready, 'drug is', 'drugs are')} ready for the next phase` : `${plural(x.free, 'lab is', 'labs are')} free`,
+        sub: `${c.name}. ${x.ready ? 'Start the next phase.' : 'Start a new drug.'}` };
+      case 'bids': return { icon: 'film', tone: 'accent', go: toCompany,
+        title: 'Rights up for auction', sub: `${c.name}. You have room for more: make a bid.` };
       case 'train': return { icon: 'brain', tone: 'accent', go: toCompany,
         title: 'No model in training', sub: `${c.name}. You can afford the next one.` };
       case 'short': return { icon: 'user', tone: 'amber', go: toCompany,

@@ -89,6 +89,79 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 24: Pharma company and Media group (agreed and built 22 Dec 2026, v2.7)
+Numbers come from a rough simulation: small changes are fine if tools/balance.js shows one is
+off. Both get tax, to-do reminders, daily goals, history, phone calls, names that can be changed
+and a manager. Nothing in the existing save changes until the player merges.
+
+**Pharma company** ($8B fee)
+- Needs (used up): Hospital group with 100 doctors, Large factory at stage 40, Bank with $5B in
+  the vault. "Doctors" is a new requirement kind.
+- Drugs go through trials in labs: 3 phases of 8h, 16h and 24h, costing 1, 3 and 6 hours of that
+  drug's sales. The player starts each phase. A failed phase ends the drug and frees the lab.
+  Passing all three puts it on sale for 10 days, until its patent ends.
+
+  | Drug for | Chance to pass phases 1 / 2 / 3 | Sales |
+  |---|---|---|
+  | Cold & flu | 90 / 85 / 85% | $2B/hr |
+  | Allergies | 85 / 75 / 80% | $2.6B/hr |
+  | Diabetes | 80 / 65 / 75% | $3.6B/hr |
+  | Heart | 75 / 60 / 70% | $4.8B/hr |
+  | Cancer | 70 / 45 / 60% | $8B/hr |
+  | Alzheimer's | 60 / 35 / 50% | $16B/hr |
+
+- Each failure adds 5 points to the chances for that illness (up to 15) until one succeeds.
+- Everyday medicines always earn $1.5B/hr. Each extra drug on sale for the same illness earns 30%
+  less than the one before.
+- 2 labs to start, up to 6: $20B, $60B, $150B, $300B.
+- Target: slow first week, about $65B/hr after costs from week 3 (8-hour check-ins). One illness
+  only: at most about $19B/hr.
+- Manager: starts the next phases and fills empty labs with the best expected value. Switch (off
+  at first): buys labs.
+- Perk: managers take 8% instead of 10%.
+- Tried and dropped: a slower, more careful trial with better chances; it was never worth it.
+
+**Media group** ($20B fee)
+- Needs (used up): TV network with all 4 channels (new requirement kind), Telecom that has earned
+  $100B, IT company that has earned $1B.
+- Rights to sports and films bring subscribers. Starts with 100M; each million earns $0.15B/hr
+  (so $15B/hr). Don't show the rate per subscriber.
+
+  | Rights | Subscribers | Lasts | Usual price |
+  |---|---|---|---|
+  | Small | +25M | 3 days | ~$95B |
+  | Medium | +80M | 5 days | ~$500B |
+  | Big | +200M | 7 days | ~$1.8T |
+
+- Usual price = about 35% of what the rights earn at the normal subscription price.
+- Every 8 hours a new round offers one of each size. The player sees the usual price and the
+  interest, then makes one secret bid. Rival's bid, as a share of the usual price: quiet 60 to
+  100%, normal 80 to 120%, hot 100 to 150%. Highest wins when the round ends. The bid is set aside
+  when made and returned in full if it loses.
+- Sports fans arrive and leave quickly, film fans do both slowly. (Simulated with one speed for
+  both: 6% of the gap an hour arriving, 3% leaving.) A second right of the same kind brings 25% fewer.
+- Subscription price: Low brings more people, High earns more from each but some leave. No setting
+  may always be best. (How it was built: see below.)
+- Room for 4 rights at once, up to 10: $75B, $150B, $300B, $550B, $950B, $1.5T.
+- Target: about $125B/hr after paying for rights, reached in about 3 weeks.
+- Manager: bids the usual price on rights worth having. Switch (off at first): buys more room.
+- Perk: boosts bought with Stars last 25% longer.
+
+**World events:** Medical breakthrough (Pharma company +30%), Awards season (Media group +30%).
+
+Chosen while building (not in the agreed details):
+- Subscription price: every day people care a lot, a bit or hardly at all about the price. Low (80%
+  pay) earns 112 / 96 / 84% of normal on such days, High (120% pay) 78 / 96 / 112%. So the best price
+  changes daily; leaving it on Low or High for good earns less than Normal. The manager doesn't touch it.
+- Sports fans arrive and leave in 12 hours, film fans arrive in 36 and leave in 48.
+- The usual price varies by 10% either way. Bids go from 50% to 160% of it.
+- A waiting drug can be stopped (nothing back). Closing a Media group returns its bids in full.
+- A merger uses up the smallest bank or hospital that is big enough (it already did for taxis).
+- Daily goals: start a drug trial, bid on rights.
+- Balance (balance.js, 12 games, AFTER tax of up to 16%): Pharma by hand about $55B/hr from week 3,
+  manager $48B, once a day $39B. Media with good bids and prices about $100B/hr from week 4, always
+  the usual price $87B, manager $67B. Before tax that is about $65B and $120B to $140B, as agreed.
+
 ## Batch 23: TV network and Telecom (agreed and built 22 Dec 2026, v2.6)
 Small number changes are fine if tools/balance.js shows one is off. Both get tax, to-do
 reminders, daily goals, history, phone calls and a manager like the other businesses. Each uses
@@ -985,3 +1058,16 @@ Dec 2026 change batch (Tushar), done:
       - telecom.js: the map is drawn from `c.seed` (`mapOf`, remembered per seed), never saved: changing
         `mapOf` would move land under existing towers. `coverage(c, true)` counts towers being built.
         `sentAt` = the 12-hour block (from `createdAt`) the masts were last sent in.
+- [x] Batch 24 (22 Dec 2026): Pharma company and Media group, v2.7.
+      - Ids `pharma` and `mediagroup` (js/media.js is the photo loader, not this): files with those
+        names in js/data, js/biz, js/screens, tools/tests.
+      - pharma.js: a phase's chance is fixed when it starts (`drug.chance`); the luck is
+        `E.mix(seed, drug id, phase + 1)`. `until: 0` = waiting for you to start the phase.
+      - mediagroup.js: rounds count from `c.createdAt` (8h; three = one day's mood). Offers and the
+        rival's bid come from the seed and round number, never saved. Fans are straight lines, so
+        `incomeBetween` is exact. A right stays in `c.rights` until its last fans have left; `held` =
+        still running. Bid cash leaves `s.cash` at once and counts in `value`.
+      - `applyEvents` now gets the save as 5th argument. New optional hook `closing(s, c)`: runs just
+        before a company is closed.
+      - Perks: `Managers.cut(c, s)` and `share(c, s)` need the save (8% with the Pharma perk; tax only
+        stays 3%). `E.boostHours(s, tier)` = how long a Stars boost lasts.

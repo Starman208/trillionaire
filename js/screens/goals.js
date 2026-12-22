@@ -41,6 +41,8 @@ const GoalsView = (() => {
     show:     () => ({ icon: 'tv', title: 'Make a TV show', sub: 'A new season counts too' }),
     tower:    () => ({ icon: 'antenna', title: 'Build a phone tower', sub: 'An upgrade counts too' }),
     mast:     () => ({ icon: 'antenna', title: 'Send out the mobile masts' }),
+    trial:    () => ({ icon: 'pill', title: 'Start a drug trial', sub: 'Any phase counts' }),
+    bid:      () => ({ icon: 'film', title: 'Bid on sports or film rights' }),
     brand:    () => ({ icon: 'basket',  title: 'Launch a food brand' }),
   };
   const text = g => WORDS[g.id](g.need);

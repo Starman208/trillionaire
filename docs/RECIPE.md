@@ -41,7 +41,7 @@ GameData.xx = { price: 350_000, lumpTaxRate: 0.08, /* … */ };
     incomePerHr: (c, t) => 0,              // steady income; 0 if it only earns by selling
     lumpTaxRate: K.lumpTaxRate,            // only if it sells (earnLump)
     nextEvent(c, t) { return Infinity; },  // the next time something changes by itself
-    applyEvents(c, t, report) {            // things that happened; tell the player once
+    applyEvents(c, t, report, earn, s) {            // things that happened; tell the player once
       // report.events.push({ job: 'routine', uid: c.uid, icon, text, sub })
       // job: 'routine' = a manager handles it, 'big' = always worth saying
     },

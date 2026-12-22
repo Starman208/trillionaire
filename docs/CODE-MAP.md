@@ -36,7 +36,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - `Economy.advance(state, now)` walks from event to event (upgrade done, vehicle worn out,
   tax deadline), so long offline gaps are exact. Optional mechanic hooks:
   `incomeBetween(c,t0,t1)` for income that grows (stop at each bend in `nextEvent`);
-  `costPerHr(c,t)` + `stopWork(c,t)` for running costs (cash stops at $0, work pauses).
+  `costPerHr(c,t)` + `stopWork(c,t)` for running costs (cash stops at $0, work pauses);
+  `closing(s,c)` just before the company is closed.
 - Selling businesses use `Economy.earnLump` / the `earn()` callback (tax = `lumpTaxRate`;
   money earned while frozen waits in `c.held`).
 - Investing (real estate, shares) plugs in with `Economy.registerPortfolio` (advance,

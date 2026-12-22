@@ -25,6 +25,9 @@ Not yet confirmed or tested:
   invented save; the light theme and Tushar's real save not tried.
 - Batch 23 (TV network, Telecom): tapped through in the browser at iPhone size with an invented
   save; the map's colours in every theme and Tushar's real save not looked at.
+- Batch 24 (Pharma company, Media group): tapped through in the browser at iPhone size with an
+  invented save (the Pharma merger too; the Media merger only in the tests); typing a drug name with
+  the iPhone keyboard and Tushar's real save not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

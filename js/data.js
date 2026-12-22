@@ -99,6 +99,8 @@ const GameData = {
     { id: 'ridehail',     name: 'Ride-hailing app', icon: 'phone',    accent: '#e0a03c', mechanic: 'ridehail',  from: 150e6, merger: true },
     { id: 'carmaker',     name: 'Car maker',        icon: 'car',      accent: '#d06a5a', mechanic: 'carmaker',  from: 600e6, merger: true },
     { id: 'space',        name: 'Space agency',     icon: 'rocket',    accent: '#7b8cf0', mechanic: 'programme', from: 2e9, merger: true },
+    { id: 'pharma',       name: 'Pharma company',   icon: 'pill',      accent: '#4fbf9f', mechanic: 'pharma',    from: 8e9, merger: true },
+    { id: 'mediagroup',   name: 'Media group',      icon: 'film',      accent: '#d8635f', mechanic: 'mediagroup', from: 20e9, merger: true },
     { id: 'ailab',        name: 'AI lab',           icon: 'brain',     accent: '#8f7af0', mechanic: 'ailab',     from: 50e9, merger: true },
     { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
   ],
@@ -449,6 +451,8 @@ const GameData = {
        sold    a car dealership that has sold `count` cars
        earned  a company of `type` that has earned `amount` in total
        vault   a bank with `amount` in its vault
+       doctors a hospital group with `count` doctors
+       channels a TV network with `count` channels
        grid    a power company with a grid of `amount` MW
        node    a chip maker whose research reached step `step`
        fields  a farm with `count` fields
@@ -493,6 +497,20 @@ const GameData = {
         { kind: 'earned', type: 'construction', amount: 1e9, label: 'Construction company that has earned $1B' },
         { kind: 'trucks', type: 'shipping', long: 250, city: 100, label: 'Shipping company: 250 long-distance + 100 city trucks' },
       ] },
+    { id: 'pharma', type: 'pharma', fee: 8e9,
+      effect: 'Earns $1.5B/hr from the start. Take new drugs through 3 trial phases: each can fail, but a success sells for 10 days. The first week is slow; with 6 labs and a mix of illnesses it reaches about $65B/hr after the cost of trials.',
+      needs: [
+        { kind: 'doctors', type: 'hospital', count: 100, label: 'Hospital group with 100 doctors' },
+        { kind: 'level', type: 'factory', variant: 'large', level: 40, label: 'Large factory at stage 40' },
+        { kind: 'vault', type: 'bank', amount: 5e9, label: 'Bank with $5B in the vault' },
+      ] },
+    { id: 'mediagroup', type: 'mediagroup', fee: 20e9,
+      effect: 'Earns $15B/hr from the start. Bid against a rival for sports and film rights that bring in subscribers. With room for 10 rights it reaches about $125B/hr after paying for them.',
+      needs: [
+        { kind: 'channels', type: 'tvnet', count: 4, label: 'TV network with all 4 channels' },
+        { kind: 'earned', type: 'telecom', amount: 100e9, label: 'Telecom that has earned $100B' },
+        { kind: 'earned', type: 'it', amount: 1e9, label: 'IT company that has earned $1B' },
+      ] },
     { id: 'ailab', type: 'ailab', fee: 50e9,
       effect: 'Earns $12B/hr from the start. Split its computing power between serving customers now and training the next model. With 12 better models and 8 data centres it reaches about $530B/hr.',
       needs: [
@@ -528,6 +546,8 @@ const GameData = {
     ridehail: { vehicleLife: 1.25,  text: 'New taxis and trucks last 25% longer' },
     carmaker: { vehiclePrice: 0.9,  text: 'Taxis and trucks cost 10% less' },
     space:    { flights: 1.1,       text: 'Airline flights earn 10% more' },
+    pharma:   { managerShare: 0.8,  text: 'Managers take 8% instead of 10%' },
+    mediagroup: { boostTime: 1.25,  text: 'Boosts you buy with Stars last 25% longer' },
     ailab:    { everything: 1.03,   text: 'Every company earns 3% more' },
     holding:  { tax: 0.9,           text: 'All tax bills are 10% smaller' },
   },
@@ -1382,6 +1402,8 @@ const GameData = {
     { id: 'flu',      name: 'Flu wave',         icon: 'hospital',    bonus: { hospital: 0.3 },                      about: 'Hospital group +30%' },
     { id: 'tourney',  name: 'Big tournament',   icon: 'trophy',      bonus: { tvnet: 0.4 },                         about: 'TV network +40%' },
     { id: 'newphone', name: 'New phone launch', icon: 'phone',       bonus: { telecom: 0.3 },                       about: 'Telecom +30%' },
+    { id: 'medical',  name: 'Medical breakthrough', icon: 'pill',    bonus: { pharma: 0.3 },                        about: 'Pharma company +30%' },
+    { id: 'awards',   name: 'Awards season',    icon: 'film',        bonus: { mediagroup: 0.3 },                    about: 'Media group +30%' },
     { id: 'dividend', name: 'Dividend season',  icon: 'trending-up', bonus: { dividends: 0.5 },                     about: 'Dividends +50%' },
   ],
 

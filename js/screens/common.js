@@ -196,7 +196,7 @@ const View = (() => {
             <p>${about} Boosts stack.</p></div>
           ${mine.length || all.length ? `<div class="card tight">${mine.map((b, i) => row(b, i, 'here')).join('')}${all.map((b, i) => row(b, i, 'everywhere')).join('')}</div>` : ''}
           ${tiers.map(x => `<button class="btn ${s.stars >= x.stars ? 'primary' : ''}" data-act="buy" data-arg="${x.id}" ${s.stars >= x.stars ? '' : 'disabled'}>
-              +${Math.round(x.pct * 100)}% for ${x.hours}h <span class="sub">${starCost(x.stars)}</span></button>`).join('')}
+              +${Math.round(x.pct * 100)}% for ${E.boostHours(s, x)}h <span class="sub">${starCost(x.stars)}</span></button>`).join('')}
           <p class="hint" style="text-align:center">You have ${starCost(s.stars)} Stars. Earn more from check-ins, goals and milestones.</p>
           <button class="btn" data-act="close-sheet">Close</button>`;
       },

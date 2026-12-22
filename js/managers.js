@@ -51,8 +51,10 @@ const Managers = (() => {
     return !!NEW_JOB[k] && m.on && !m.job;
   }
   const works = c => has(c) && !taxOnly(c);
-  const share = c => (taxOnly(c) ? K.taxOnlyShare : K.share);
-  const cut = c => (has(c) ? share(c) : 0);
+  // What a manager with a real job takes: less with the Pharma perk.
+  const fullShare = s => K.share * (E.perk(s, 'pharma').managerShare || 1);
+  const share = (c, s) => (taxOnly(c) ? K.taxOnlyShare : fullShare(s));
+  const cut = (c, s) => (has(c) ? share(c, s) : 0);
 
   /* ---------- Hiring and settings ---------- */
 
@@ -317,6 +319,30 @@ const Managers = (() => {
       for (const { ch, i } of [...a.empty, ...a.flops]) w.invest(V.showCost(ch.id, i), 'show', 1, () => V.make(s, c, ch.id, i, V.bestKind(c, ch.id, i), '', t));
     },
 
+    // The next phase of every drug that passed, and new drugs for free labs.
+    pharma(w) {
+      const { s, c, t } = w, P = M.pharma, a = P.advice(c);
+      for (const i of a.ready) { const d = c.labs[i].drug; w.invest(P.phaseCost(d.area, d.phase), 'phase', 1, () => P.run(s, c, i, t)); }
+      for (const i of a.free) {
+        const id = P.best(c, w.money() - c.taxDebt) || D.pharma.areas[0].id;
+        w.invest(P.phaseCost(id, 0), 'drug', 1, () => P.begin(s, c, i, id, '', t));
+      }
+    },
+
+    /* Bids the usual price, on the biggest rights first, while there is room.
+       The cash is only set aside, so it counts as spent once a bid wins. */
+    mediagroup(w) {
+      const { s, c, t } = w, G = M.mediagroup;
+      let least = Infinity;
+      for (const o of G.offers(c, G.round(c, t)).reverse()) {
+        if (G.freeRooms(c, t) <= 0) return;
+        if (G.bidOn(c, o.round, o.size) || (o.size === 'small' && c.rooms >= D.mediagroup.manager.noSmall) || G.worth(c, o) <= o.usual) continue;
+        if (o.usual + c.taxDebt > w.money()) least = Math.min(least, o.usual + c.taxDebt);
+        else if (G.bid(s, c, o.size, o.usual, t, true)) w.note('bid', 1);
+      }
+      if (least < Infinity && !c.bids.length) w.wait(least, true);
+    },
+
     // The mobile masts, every time other squares get busy.
     telecom(w) {
       if (M.telecom.sendMasts(w.s, w.c, w.t)) w.note('mast', 1);
@@ -452,6 +478,18 @@ const Managers = (() => {
       if (x && w.invest(x.price, 'channel', 1, () => V.buyChannel(s, c, t), true)) { JOBS.tvnet(w); GROW.tvnet(w); }
     },
 
+    // The next lab, and a drug for it right away.
+    pharma(w) {
+      const { s, c } = w, P = M.pharma, price = P.labPrice(c);
+      if (price !== null && w.invest(price, 'lab', 1, () => P.buyLab(s, c), true)) JOBS.pharma(w);
+    },
+
+    // Room for one more right, once all the others are in use.
+    mediagroup(w) {
+      const { s, c, t } = w, G = M.mediagroup, price = G.roomPrice(c);
+      if (price !== null && G.freeRooms(c, t) <= 0 && w.invest(price, 'room', 1, () => G.buyRoom(s, c), true)) JOBS.mediagroup(w);
+    },
+
     // Towers and licences, whatever pays back fastest.
     telecom(w) {
       const { s, c, t } = w, T = M.telecom;
@@ -574,7 +612,7 @@ const Managers = (() => {
   const finished = c => (mech(c) === 'programme' ? M.programme.isDone(c)
     : mech(c) === 'power' && !c.gridUntil && M.power.nextGrid(c) === null && !M.power.bestPlant(c));
   const canGrow = c => mech(c) === 'fleet' || !!GROW[mech(c)];
-  const shared = { canGrow, finished, works, has, share, cut, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
+  const shared = { canGrow, finished, works, has, share, cut, fullShare, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
   E.registerManagers(shared);
   return shared;
 })();

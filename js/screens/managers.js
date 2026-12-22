@@ -12,7 +12,8 @@
 const ManagerView = (() => {
   const E = Economy, K = E.D.managers;
   const mech = c => E.type(c.type).mechanic;
-  const pct = c => Math.round(Managers.share(c) * 100) + '%';
+  const pct = c => Math.round(Managers.share(c, UI.state()) * 100) + '%';
+  const full = () => Math.round(Managers.fullShare(UI.state()) * 100) + '%';
 
   /* ---------- Words for each business ----------
        jobs    what they always do (besides paying tax)
@@ -42,6 +43,10 @@ const ManagerView = (() => {
                     grow: ['Buy channels', 'The next one, as soon as there is enough cash'] },
     telecom:      { jobs: ['Sends the mobile masts to the busy squares'],
                     grow: ['Build towers and buy licences', 'Whatever pays back fastest, as soon as there is enough cash'] },
+    pharma:       { jobs: ['Starts the next phase of every drug that passes', 'Fills free labs with the drugs that should earn most'],
+                    grow: ['Build labs', 'The next one, as soon as there is enough cash'] },
+    mediagroup:   { jobs: ['Bids the usual price on rights, the biggest first', 'You still choose the subscription price'],
+                    grow: ['Make room for more rights', 'Whenever every room is in use'] },
     foodgiant:    { jobs: ['Puts the brands that fit what shoppers want at eye level'],
                     grow: ['Get listed in more regions', 'The next one, as soon as there is enough cash'] },
     clothing:     { jobs: ['Launches a new collection every 8 hours', 'Uses the analyst\'s tips and guesses the rest, mostly right'] },
@@ -106,6 +111,11 @@ const ManagerView = (() => {
     mast:    n => `sent out the mobile masts${n > 1 ? ` ${n} times` : ''}`,
     tower:   n => `started ${many(n, 'tower', 'towers')}`,
     licence: n => `bought ${many(n, 'licence', 'licences')}`,
+    phase:   n => `started ${many(n, 'next phase', 'next phases')}`,
+    drug:    n => `started ${many(n, 'new drug', 'new drugs')}`,
+    lab:     n => `built ${many(n, 'lab', 'labs')}`,
+    bid:     n => `made ${many(n, 'bid', 'bids')}`,
+    room:    n => `made room for ${many(n, 'more right', 'more rights')}`,
     done:    () => 'finished everything there was to build',
     region:  n => `started ${many(n, 'region listing', 'region listings')}`,
   };
@@ -164,12 +174,12 @@ const ManagerView = (() => {
           ${waiting(c) ? `<p style="color:var(--amber)">Short of cash: the next job needs ${Fmt.money(c.manager.need, true)}${s.keepCash ? `, including the ${Fmt.money(s.keepCash, true)} managers must leave alone` : ''}.</p>` : ''}
           ${old ? `<div class="card"><b>New: a real job</b><div class="mgr-jobs" style="margin-top:8px">${w.jobs.map(x => `<div>${Icon('plus', 16)}<span>${x}</span></div>`).join('')}</div>
             <p class="hint">Until you switch, this manager only pays tax, for ${pct(c)}.</p>
-            <button class="btn primary" data-act="newjob">Give them this job for ${Math.round(K.share * 100)}%</button></div>` : ''}
+            <button class="btn primary" data-act="newjob">Give them this job for ${full()}</button></div>` : ''}
           ${!old && (w.invest || Managers.canGrow(c)) ? `<div class="list" style="background:var(--surface-2)">
             ${w.invest ? toggle('invest', m.invest, w.invest[0], w.invest[1]) : ''}
             ${mech(c) === 'fleet' ? toggle('expand', m.expand, 'Buy more places', m.models.length ? 'Whenever the fleet is full' : 'Choose a model first')
               : w.grow ? toggle('expand', m.expand, w.grow[0], w.grow[1]) : ''}</div>` : ''}
-          ${byswitch ? `<p class="hint">The manager takes ${Math.round(K.share * 100)}% while this is on, and ${Math.round(K.taxOnlyShare * 100)}% while it's off. It goes off by itself once everything is built.</p>` : ''}
+          ${byswitch ? `<p class="hint">The manager takes ${full()} while this is on, and ${Math.round(K.taxOnlyShare * 100)}% while it's off. It goes off by itself once everything is built.</p>` : ''}
           ${mech(c) === 'fleet' ? modelList(c, s, m, p) : ''}
           ${mech(c) === 'mining' ? `<p class="mgr-head">Mineral to look for</p><div class="seg">${E.D.mining.minerals.map(x =>
             `<button data-act="mineral" data-arg="${x.id}" class="${x.id === m.mineral ? 'on' : ''}">${x.name}</button>`).join('')}</div>
@@ -177,7 +187,7 @@ const ManagerView = (() => {
           <div class="card tight">
             ${View.kv('Share of the income', pct(c))}
             ${on ? View.kv('Paid to the manager', Fmt.money(m.paid), 'mg:paid') + View.kv('Tax paid for you', Fmt.money(m.tax), 'mg:tax') + View.kv('Spent on the company', Fmt.money(m.spent), 'mg:spent')
-              : View.kv('Right now that is', Fmt.perHr(E.incomePerHr(c, t, s) * Managers.share(c)))}
+              : View.kv('Right now that is', Fmt.perHr(E.incomePerHr(c, t, s) * Managers.share(c, s)))}
             ${View.kv('Always keeps at least', Fmt.money(s.keepCash))}
           </div>
           ${on ? '<button class="btn primary" data-act="close-sheet">Done</button><button class="btn danger" data-act="fire">Let the manager go</button>'

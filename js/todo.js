@@ -19,6 +19,8 @@
      doctors  { uid, gain }          sharing them out again earns `gain` more per hour
      shows    { uid, empty, flops, stale }  slots without a show, flops, shows to renew
      masts    { uid }                busy squares and the mobile masts are still at home
+     labs     { uid, ready, free }  drugs waiting for their next phase, free labs
+     bids     { uid, n }            rights you could bid on, with room for them
      farm     { uid, ripe, empty, full }  fields to harvest or plant; full = the silo is
      shelf    { uid, empty }     Food giant: empty shelf spots, or brands in the wrong spots
      short    { uid, need }      a manager is waiting for cash to do a routine job
@@ -98,6 +100,19 @@ const Todo = (() => {
       if (empty || flops || stale) out.push({ kind: 'shows', uid: c.uid, empty, flops, stale });
     }
     for (const c of ofKind('telecom')) if (!E.working(c) && !K.telecom.mastsOut(c, t)) out.push({ kind: 'masts', uid: c.uid });
+    for (const c of ofKind('pharma')) {
+      if (E.working(c)) continue;
+      const P = K.pharma, a = P.advice(c), able = (id, phase) => s.cash >= P.phaseCost(id, phase);
+      const ready = a.ready.filter(i => able(c.labs[i].drug.area, c.labs[i].drug.phase)).length;
+      const free = able(D.pharma.areas[0].id, 0) ? a.free.length : 0;
+      if (ready || free) out.push({ kind: 'labs', uid: c.uid, ready, free });
+    }
+    for (const c of ofKind('mediagroup')) {
+      const G = K.mediagroup;
+      if (E.working(c) || c.bids.length || G.freeRooms(c, t) <= 0) continue;
+      const n = G.offers(c, G.round(c, t)).filter(o => s.cash >= o.usual).length;
+      if (n) out.push({ kind: 'bids', uid: c.uid, n });
+    }
     for (const c of ofKind('foodgiant')) {
       if (E.managed(c) || !K.foodgiant.canImprove(c, t)) continue;
       // Empty spots a brand could fill, or just brands in the wrong places?

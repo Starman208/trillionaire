@@ -116,6 +116,9 @@ const Icon = (() => {
     scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 7.700 20 17M8.500 16.300 20 7"/>',
     baby: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500c-1.500 1.500-.5 3.500 1.500 3M9 11.500h.01M15 11.500h.01M9 15.500c1.800 1.500 4.200 1.500 6 0"/>',
     ribbon: '<path d="M7 21 14.500 9c1.500-2.500.5-6-2.500-6S8 6.500 9.500 9L17 21"/>',
+    // Pharma company and Media group
+    pill: '<path d="M10.500 20.500a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7zM8.500 8.500l7 7"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/>',
     // TV network and Telecom
     tv: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 2.500 12 7l4-4.500M8 21.500h8"/>',
     moon: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
