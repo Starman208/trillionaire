@@ -28,6 +28,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Big purchases or sales outside `earnLump`: call `E.deal(s, text, amount)` (weekly report).
 - [ ] Showing one of the player's companies: `View.logo(c)`, not `View.typeIcon(c.type)`.
 - [ ] Anything that uses sideways drags: list it in ui.js `usesSideways`.
+- [ ] New core business (not a merger): a line in `js/paths.js` → `FULL`, what "fully built" means (a test checks it).
 - [ ] Bump `CACHE` in `sw.js`. Run the tests.
 
 ## How the code fits together
@@ -58,6 +59,9 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
   company to `E.taxPerk(s, c)`, `E.taxHours(c)` and `F.lifeHours(type, m, s, c)`.
 - Suppliers (`js/suppliers.js`, who supplies whom in `js/data/suppliers.js`): the customer stores `c.supply`; the
   bonus is part of `boostFor`. How many customers: `Suppliers.most(s)`.
+- Robot teams (`js/teams.js`): the company they work in stores `c.bots` (end times); also part of `boostFor`.
+- Two paths (`js/paths.js`, numbers in `js/data/paths.js`): `c.path`, read with `E.path(c)` in `perkIncome`, `taxHours`
+  and `Managers.share`.
 - Headquarters (`js/hq.js`) plugs in with `Economy.registerOffice`: `E.taxPerk`, `E.quick`, `E.callBonus`.
 - Extras (`js/calls.js`, `js/weekly.js`) plug in with `Economy.registerExtra` (hooks listed there).
 - Boosts (`s.boosts`) apply in `advance` and `earnLump`; `E.incomePerHr(c,t,s)` includes them

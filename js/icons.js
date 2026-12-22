@@ -24,6 +24,7 @@ const Icon = (() => {
     store: '<path d="M4 4h16l1.5 5h-19z"/><path d="M5 9v11h14V9M10 20v-6h4v6"/>',
     car: '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 17v2M18 17v2"/><circle cx="7.5" cy="14" r=".8"/><circle cx="16.5" cy="14" r=".8"/>',
     taxi: '<path d="M10 2.5h4v2.5"/><path d="M5 12l1.5-4.5A2 2 0 0 1 8.4 6h7.2a2 2 0 0 1 1.9 1.5L19 12"/><rect x="3" y="12" width="18" height="6" rx="2"/><path d="M6 18v2M18 18v2"/><circle cx="7.5" cy="15" r=".8"/><circle cx="16.5" cy="15" r=".8"/>',
+    robot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M1.5 13v3M22.5 13v3M9 16.5h6"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="12.5" r=".8"/><circle cx="15" cy="12.5" r=".8"/>',
     train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M12 3v8M8 17l-2.5 4M16 17l2.5 4"/><circle cx="8.8" cy="14" r=".6"/><circle cx="15.2" cy="14" r=".6"/>',
     truck: '<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
     factory: '<path d="M3 21V10l5 3v-3l5 3v-3l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',

@@ -87,6 +87,11 @@ const Economy = (() => {
   let suppliers = null;
   const registerSuppliers = rules => { suppliers = rules; };
 
+  // Robot teams (js/teams.js) plug in here: extra income for the companies
+  // they work in, until they wear out. Also counted like a boost.
+  let teams = null;
+  const registerTeams = rules => { teams = rules; };
+
   // Daily goals (js/goals.js) plug in here. did() calls out that the
   // player did something: what it was, how many, and when.
   let goals = null;
@@ -190,10 +195,13 @@ const Economy = (() => {
   // The strength of a company you took over (data/takeovers.js), or an empty
   // object: strength(c).income || 1.
   const strength = c => (c && c.strength && D.takeovers.strengths[c.strength]) || {};
+  // The path chosen for a fully built company (js/paths.js), or an empty
+  // object: path(c).income || 1.
+  const path = c => (c && c.path && D.paths[c.path]) || {};
   // Perks that raise a company's income, as one multiplier.
   const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1)
     * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1) * ((perk(s, 'payments').types || []).includes(c.type) ? perk(s, 'payments').sales : 1)
-    * (strength(c).income || 1);
+    * (strength(c).income || 1) * (path(c).income || 1);
   // c = that company's own tax bill (its strength may help); leave it out for what counts for all.
   const taxPerk = (s, c) => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1) * (strength(c).tax || 1);
   // The headquarters (js/hq.js) plugs in here: its departments make tax,
@@ -315,8 +323,8 @@ const Economy = (() => {
   function taxRate(perHr) {
     return D.taxRates.find(b => perHr <= b.upToPerHour).rate;
   }
-  // Hours it has to pay its tax.
-  const taxHours = c => strength(c).taxHours || D.taxDeadlineHours;
+  // Hours it has to pay its tax. A path you chose counts before a strength it came with.
+  const taxHours = c => path(c).taxHours || strength(c).taxHours || D.taxDeadlineHours;
   // The moment this company's unpaid tax becomes overdue.
   const taxDueAt = c => c.taxDebt > 0 ? c.taxSince + taxHours(c) * HOUR : Infinity;
   // Overdue companies earn nothing until their tax is paid.
@@ -499,6 +507,8 @@ const Economy = (() => {
       }
       // A boost running out changes income too.
       for (const b of s.boosts || []) if (b.endsAt > t && b.endsAt < next) next = b.endsAt;
+      // So does a robot team wearing out.
+      if (teams) next = Math.min(next, teams.nextEvent(s, t));
       // World events starting or ending change income too.
       if (events) { const e = events.nextEvent(s, t); if (e > t && e < next) next = e; }
       // Managers stop the clock when they have something to do.
@@ -631,7 +641,7 @@ const Economy = (() => {
   const boostFor = (s, c, t) => (s.boosts || [])
     .filter(b => b.endsAt > t && (b.uid <= 0 || b.uid === c.uid))
     .reduce((a, b) => a + b.pct, 0) * (strength(c).boosts || 1) + (events ? events.pct(s, c, t) : 0)   // world events too
-    + (suppliers ? suppliers.pct(s, c, t) : 0);
+    + (suppliers ? suppliers.pct(s, c, t) : 0) + (teams ? teams.pct(c, t) : 0);
   // The Empire boost on its own: what rent and dividends get.
   const empireFor = (s, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === -1).reduce((a, b) => a + b.pct, 0);
   const activeBoosts = (s, uid, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === uid);
@@ -660,11 +670,13 @@ const Economy = (() => {
        timers(c, t) → [{ key, label, endsAt, set(t) }]
      set(t) moves the end to t; the next tick then finishes it. */
   const timers = (c, t) => (mech(c).timers ? mech(c).timers(c, t) : []).filter(x => x.endsAt > t);
-  const rushCost = ms => Math.max(1, Math.ceil(ms / 60000 / ST.minutesPerStar));
+  // Pass the save (s): the Robot maker's perk makes it cheaper. (The tiny
+  // bit less keeps a rounding error from adding a Star.)
+  const rushCost = (ms, s) => Math.max(1, Math.ceil(ms / 60000 / ST.minutesPerStar * (perk(s, 'robots').rush || 1) - 1e-9));
   function rush(s, c, key, t) {
     const x = timers(c, t).find(y => y.key === key);
-    if (!x || s.stars < rushCost(x.endsAt - t)) return 0;
-    const cost = rushCost(x.endsAt - t);
+    if (!x || s.stars < rushCost(x.endsAt - t, s)) return 0;
+    const cost = rushCost(x.endsAt - t, s);
     s.stars -= cost;
     s.starsSpent += cost;
     x.set(t);
@@ -700,9 +712,9 @@ const Economy = (() => {
     return true;
   }
 
-  const rushAllCost = (c, t) => timers(c, t).reduce((a, x) => a + rushCost(x.endsAt - t), 0);
+  const rushAllCost = (c, t, s) => timers(c, t).reduce((a, x) => a + rushCost(x.endsAt - t, s), 0);
   function rushAll(s, c, t) {
-    if (s.stars < rushAllCost(c, t)) return 0;
+    if (s.stars < rushAllCost(c, t, s)) return 0;
     return timers(c, t).reduce((a, x) => a + rush(s, c, x.key, t), 0);
   }
 
@@ -821,8 +833,8 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
-    registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, taxPerk, taxHours, adopt, perksFromHistory,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, path, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,

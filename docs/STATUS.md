@@ -42,6 +42,8 @@ Not yet confirmed or tested:
   merger itself only in the tests); Tushar's real save not tried.
 - Batch 31 (Railway, Delivery giant): tapped through in the browser at iPhone size with an invented save; how the
   dot maps look was measured, not looked at; Tushar's real save not tried.
+- Batch 32 (Robot maker, Two paths): tapped through in the browser at iPhone size with an invented save (the merger,
+  a robot team, choosing a path, light theme measured but not looked at); Tushar's real save not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

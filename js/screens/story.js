@@ -220,7 +220,7 @@ const Chart = (() => {
   /* ---------- Company history ---------- */
   const FILTERS = [
     { id: 'all',    name: 'All' },
-    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
@@ -245,6 +245,8 @@ const Chart = (() => {
     insline: x => { const l = E.mechanics.insurance.line(x.line); return { icon: l.icon, color: E.type('insurance').accent, title: `Started insuring ${l.name.toLowerCase()}`, sub: x.name }; },
     rail: x => ({ icon: 'train', color: E.type('railway').accent, title: `The railway reached ${E.D.railway.cities.find(y => y.id === x.city).name}`, sub: x.name }),
     depot: x => ({ icon: 'box', color: E.type('delivery').accent, title: `First warehouse in ${E.mechanics.delivery.place(x.place).name}`, sub: x.name }),
+    robot: x => { const k = E.mechanics.robots.kind(x.robot); return { icon: k.icon, color: E.type('robots').accent, title: `First line for ${k.name.toLowerCase()}`, sub: x.name }; },
+    path: x => ({ icon: E.D.paths[x.path].icon, color: E.type(x.type).accent, title: `${x.name} chose the ${E.D.paths[x.path].name} path`, sub: E.D.paths[x.path].text }),
     signup: x => { const k = E.D.payments.shops[x.shop]; return { icon: k.icon, color: E.type('payments').accent, title: `${k.name} signed up`, sub: x.name }; },
     ride:  x => { const k = E.mechanics.themepark.kind(x.ride); return { icon: k.icon, color: E.type('themepark').accent, title: `First ${k.name.toLowerCase()} built`, sub: x.name }; },
     dept:  x => { const d = E.mechanics.hospital.dept(x.dept); return { icon: d.icon, color: E.type('hospital').accent, title: `Opened ${d.name}`, sub: x.name }; },

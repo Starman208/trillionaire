@@ -109,6 +109,7 @@ const GameData = {
     { id: 'resort',       name: 'Resort group',     icon: 'palm',      accent: '#2fb0a8', mechanic: 'resort',    from: 30e9, merger: true },
     { id: 'ailab',        name: 'AI lab',           icon: 'brain',     accent: '#8f7af0', mechanic: 'ailab',     from: 50e9, merger: true },
     { id: 'delivery',     name: 'Delivery giant',   icon: 'box',       accent: '#d99a4a', mechanic: 'delivery',  from: 60e9, merger: true },
+    { id: 'robots',       name: 'Robot maker',      icon: 'robot',     accent: '#6d9fd8', mechanic: 'robots',    from: 80e9, merger: true },
     { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
   ],
 
@@ -553,6 +554,13 @@ const GameData = {
         { kind: 'cities', type: 'railway', count: 10, label: 'Railway that joins 10 cities' },
         { kind: 'cars', type: 'shipping', count: 500, label: 'Shipping company with 500 trucks running' },
       ] },
+    { id: 'robots', type: 'robots', fee: 80e9,
+      effect: 'Earns about $15B/hr from the start. Build 5 kinds of robot and sell them when their price is high, or put them to work in your other companies: each team there adds 2% income for 14 days. Fully built it reaches about $350B/hr.',
+      needs: [
+        { kind: 'node', type: 'chips', step: 3, label: 'Chip maker that can make 5nm chips' },
+        { kind: 'level', type: 'factory', variant: 'large', level: 50, label: 'Large factory at stage 50' },
+        { kind: 'earned', type: 'mining', amount: 2e9, label: 'Mining company that has earned $2B' },
+      ] },
     { id: 'holding', type: 'holding', fee: 100e9,
       effect: 'Earns $60B/hr from the start. 12 stages of acquisitions raise it to about $2T/hr.',
       needs: [
@@ -587,6 +595,7 @@ const GameData = {
     resort:   { rent: 1.1,          text: 'Rent from Real estate is 10% higher' },
     ailab:    { everything: 1.03,   text: 'Every company earns 3% more' },
     delivery: { customers: 3,       text: 'Every supplier can have 3 customers' },
+    robots:   { rush: 0.8,          text: 'Finishing a timer with Stars costs 20% less' },
     holding:  { tax: 0.9,           text: 'All tax bills are 10% smaller' },
   },
 

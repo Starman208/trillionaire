@@ -103,6 +103,7 @@ Shared pieces: `View.numPicker`, `View.qtySheet`, `View.openBoost` (see screens/
 | `js/screens/managers.js` | `JOBS`-words: `xx: { jobs: ['…'], grow: ['…', '…'] }`; `DID`: `what: n => \`did ${many(n, 'thing', 'things')}\`` |
 | `js/screens/story.js` | new history kind: a line in `ROWS` (`kind: x => ({ icon, color: E.type('xx').accent, title, sub })`) and its id in a `FILTERS` `kinds` list |
 | `js/ui.js` → `usesSideways` | only if the screen has sideways drags |
+| `js/paths.js` → `FULL` | not a merger: `xx: c => [step('What', c.have, needed)],` = what "fully built" means |
 | merger | a perk in data.js → `perks` (agreed with Tushar); a new requirement kind needs code in `biz/mergers.js`; a perk that changes income goes in `perkIncome` in economy.js |
 
 ## 5. Tests and balance

@@ -323,6 +323,8 @@
       all['pay-tax-here'] = arg => View.payTaxHere(Number(arg));
       all.manager = arg => ManagerView.open(Number(arg));
       all.supply = arg => SupplierView.open(arg);
+      all['path-co'] = arg => PathView.open(arg);
+      all['bots-clear'] = arg => RobotView.clear(arg);
       all['boost-co'] = arg => View.openBoost(Number(arg));
       all['rush-co'] = arg => View.openRush(Number(arg));
       return all;
@@ -351,7 +353,7 @@
           <div style="margin-top:12px">${View.kv('Closest payment', due === Infinity ? '—' : Fmt.time((due - t) / 1000), 't:due')}</div>
           <button class="btn primary" style="margin-top:8px" data-act="payall" data-dis="t:none">${Icon('receipt', 18)} Pay all taxes</button>
         </div>
-        <p class="hint">Each company owes tax on what it earns. Pay at least every ${D.taxDeadlineHours} hours. If you don't, a company with unpaid tax stops earning until you pay.</p>
+        <p class="hint">Each company owes tax on what it earns. Pay at least every ${D.taxDeadlineHours} hours. If you don't, a company with unpaid tax stops earning until you pay. A company on the Luxury path has ${D.paths.luxury.taxHours} hours, one on the Easy path ${D.paths.easy.taxHours / 24} days.</p>
         ${owing.length ? View.section('Businesses') + rows : `<div class="card empty">${Icon('check', 32)}<div>All paid up.</div></div>`}
         ${View.section('Tax rates')}
         <div class="card tight">${D.taxRates.map((b, i) => View.kv(

@@ -53,8 +53,8 @@ const Managers = (() => {
   const works = c => has(c) && !taxOnly(c);
   // What a manager with a real job takes: less with the Pharma perk.
   const fullShare = s => K.share * (E.perk(s, 'pharma').managerShare || 1);
-  // A taken-over company with a great team pays half.
-  const share = (c, s) => (taxOnly(c) ? K.taxOnlyShare : fullShare(s)) * (E.strength(c).manager || 1);
+  // A taken-over company with a great team pays half; so does one on the Easy path.
+  const share = (c, s) => (taxOnly(c) ? K.taxOnlyShare : fullShare(s)) * (E.strength(c).manager || 1) * (E.path(c).manager || 1);
   const cut = (c, s) => (has(c) ? share(c, s) : 0);
 
   /* ---------- Hiring and settings ---------- */
@@ -90,7 +90,7 @@ const Managers = (() => {
       report.acted = true;                    // the screen needs a redraw
     };
     const w = {
-      s, c, m, t, note,
+      s, c, m, t, note, report,
       money: () => Math.max(0, s.cash - s.keepCash),
       wait(cost, big) {
         const target = cost + s.keepCash;
@@ -307,6 +307,13 @@ const Managers = (() => {
       if (n) w.note('insure', n);
     },
 
+    // Replaces worn-out robot teams and sells what's dear, or would overflow.
+    robots(w) {
+      const n = M.robots.manage(w.s, w.c, w.t, w.report);
+      if (n.teams) w.note('robotteam', n.teams);
+      if (n.sold) w.note('sellrobot', n.sold);
+    },
+
     // The best split for this day or night.
     railway(w) {
       if (M.railway.setBest(w.c, w.t)) w.note('split', 1);
@@ -487,6 +494,15 @@ const Managers = (() => {
     insurance(w) {
       const { s, c, t } = w, I = M.insurance, l = I.nextLine(c);
       if (l && !c.work) w.invest(l.price, 'insline', 1, () => I.openLine(s, c, t), true);
+    },
+
+    // Production lines, the ones that pay back fastest.
+    robots(w) {
+      const { s, c, t } = w, R = M.robots;
+      while (c.work.length < D.robots.builders) {
+        const k = R.nextLine(c);
+        if (!k || !w.invest(R.linePrice(c, k.id), 'robotline', 1, () => R.build(s, c, k.id, t), true)) break;
+      }
     },
 
     // The tracks that pay back fastest.

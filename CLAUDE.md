@@ -20,11 +20,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v2.14, cache `trillionaire-v2-47` (batch 31: Railway, Delivery giant) |
+| Live version | v2.15, cache `trillionaire-v2-48` (batch 32: Robot maker, Two paths) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | Batch 32 (Robot maker + Two paths): agreed, ready to build in a fresh session. Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
+| Next | Nothing agreed yet: the next batch needs a planning session first (ideas in SPEC.md). Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
 
 Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
@@ -89,6 +89,8 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
   it stops earning until paid. Safety net: `Economy.canSettle`.
 - Takeovers (batch 27): sellers are made-up people, never real billionaires. A bought company's
   strength is lost in a merger.
+- Two paths (batch 32): free, permanent, never for merged companies. A new core business needs a line in
+  `js/paths.js` → `FULL` (what "fully built" means).
 - Photos come from Wikipedia's REST API at runtime (`page/summary/<title>`, 500px thumbs).
   Where an airport's lead image is a logo, data.js uses the city's article.
 - Price ladder (~3× each): Shop $4.9K, Taxi $20K, Shipping $60K, Restaurant $110K, Factory $200K (large $1.5M),
@@ -104,7 +106,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8675) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8676) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

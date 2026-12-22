@@ -39,9 +39,12 @@ const View = (() => {
         <button class="btn small" data-act="rush-co" data-arg="${c.uid}" ${E.timers(c, t).length ? '' : 'disabled'}>${Icon('clock', 16)} Finish now</button>
       </div>
       ${TakeoverView.line(c)}
+      ${PathView.line(c)}
       ${SupplierView.line(c)}
+      ${RobotView.line(c)}
       ${ManagerView.button(c)}
       ${SupplierView.button(c)}
+      ${PathView.button(c)}
       ${taxLine(c, t)}
     </div>`;
   }
@@ -157,7 +160,7 @@ const View = (() => {
 
   // "Close company" button + its confirm sheet (used by every company).
   function closeButton(c) {
-    return `<button class="btn danger" data-act="close-co" data-arg="${c.uid}">${Icon('trash', 18)} Close company</button>`;
+    return `${PathView.progress(c)}<button class="btn danger" data-act="close-co" data-arg="${c.uid}">${Icon('trash', 18)} Close company</button>`;
   }
   function askClose(uid) {
     const s = UI.state(), c = E.byUid(s, uid);
@@ -231,12 +234,12 @@ const View = (() => {
       render() {
         const t = UI.now(), list = E.timers(c, t);
         if (!list.length) return `<div class="center"><h2>Nothing to finish</h2><p>No timers are running here.</p></div><button class="btn" data-act="close-sheet">Close</button>`;
-        const all = E.rushAllCost(c, t);
+        const all = E.rushAllCost(c, t, s);
         return `<div class="center"><div class="badge-ic lg" style="--c:var(--amber)">${Icon('clock', 28)}</div>
-            <h2>Finish now</h2><p>${ST.minutesPerStar} minutes left cost 1 Star.</p></div>
+            <h2>Finish now</h2><p>${ST.minutesPerStar} minutes left cost 1 Star${E.perk(s, 'robots').rush ? ', and your Robot maker perk takes 20% off' : ''}.</p></div>
           <div class="list">${list.map(x => `<div class="item">
               <div class="grow"><div class="name">${x.label}</div><div class="sub">${Fmt.time((x.endsAt - t) / 1000)} left</div></div>
-              <button class="btn small ${s.stars >= E.rushCost(x.endsAt - t) ? 'primary' : ''}" data-act="one" data-arg="${x.key}" ${s.stars >= E.rushCost(x.endsAt - t) ? '' : 'disabled'}>${starCost(E.rushCost(x.endsAt - t))}</button>
+              <button class="btn small ${s.stars >= E.rushCost(x.endsAt - t, s) ? 'primary' : ''}" data-act="one" data-arg="${x.key}" ${s.stars >= E.rushCost(x.endsAt - t, s) ? '' : 'disabled'}>${starCost(E.rushCost(x.endsAt - t, s))}</button>
             </div>`).join('')}</div>
           ${list.length > 1 ? `<button class="btn primary" data-act="all" ${s.stars >= all ? '' : 'disabled'}>Finish all ${list.length} <span class="sub">${starCost(all)}</span></button>` : ''}
           <p class="hint" style="text-align:center">You have ${starCost(s.stars)} Stars.</p>

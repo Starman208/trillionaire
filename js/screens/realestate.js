@@ -202,7 +202,7 @@
           <div class="grow"><div class="name">${w.name}</div>
             <div class="sub">Adds ${Fmt.perHr(RE.upRent(x.id, w.id, s), true)} when done</div></div>
           <div class="right">${View.timerPill('pw', (x.work.endsAt - t) / 1000)}
-            <button class="btn small" style="margin-top:6px" data-act="rush" data-dis="prush" ${(s.stars || 0) >= RE.rushCost(x, t) ? '' : 'disabled'}>Finish ${View.starCost(RE.rushCost(x, t))}</button></div>
+            <button class="btn small" style="margin-top:6px" data-act="rush" data-dis="prush" ${(s.stars || 0) >= RE.rushCost(x, t, s) ? '' : 'disabled'}>Finish ${View.starCost(RE.rushCost(x, t, s))}</button></div>
         </div>` : '';
 
       // What's left to do.
@@ -245,7 +245,7 @@
       const out = { pown: Fmt.time((t - x.at) / 1000) };
       if (x.work) {
         out.pw = Fmt.time(Math.max(0, x.work.endsAt - t) / 1000);
-        out.prush = (s.stars || 0) < RE.rushCost(x, t);
+        out.prush = (s.stars || 0) < RE.rushCost(x, t, s);
       }
       for (const u of RE.catOf(x.id).ups) out['ub:' + u.id] = !!RE.upBlocker(s, x, u.id);
       return out;

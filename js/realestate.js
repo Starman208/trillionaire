@@ -90,11 +90,11 @@ const RealEstate = (() => {
   const todo = x => catOf(x.id).ups.filter(u => !x.ups.includes(u.id));
 
   // "Finish now" with Stars: same price as for companies.
-  const rushCost = (x, t) => (x.work ? E.rushCost(x.work.endsAt - t) : 0);
+  const rushCost = (x, t, s) => (x.work ? E.rushCost(x.work.endsAt - t, s) : 0);
   function rush(s, propId, t) {
     const x = find(s, propId);
     if (!x || !x.work || x.work.endsAt <= t) return 0;
-    const cost = rushCost(x, t);
+    const cost = rushCost(x, t, s);
     if ((s.stars || 0) < cost) return 0;
     s.stars -= cost;
     s.starsSpent = (s.starsSpent || 0) + cost;

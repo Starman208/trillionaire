@@ -89,6 +89,25 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 32 details: Robot maker + Two paths (built 22 Dec 2026, v2.15, agreed with Tushar)
+**Robot maker** (merger, $80B fee): needs a Chip maker with 5nm chips, a Large factory at stage 50 and Mining that
+has earned $2B. As built: $10B/hr steady + production lines; $15B/hr at the start, $345B/hr at usual prices with
+5 kinds x 5 lines ($8.7T invested; a manager with the switch on gets there in about a week).
+- Kinds and $/hr per line: home helpers 5B, warehouse 8B, farm 12B, surgeons 18B, space 24B. A line takes 8 hours,
+  3 at once, and costs 18 to 34 hours of its own work.
+- Robots wait in a store that holds 24 hours of each kind. Prices change every 8 hours (up to 25% to 50% either way).
+- Robot teams: $100B of robots (usual price, any kind) = +2% income in another company, at most 5 there and 20 in all,
+  worn out after 14 days. Not in a Robot maker itself. A worn-out team stays visible until replaced or cleared away.
+- Manager: replaces worn-out teams, sells what is dearer than usual or would overflow; switch: builds lines.
+- Perk: finishing a timer with Stars costs 20% less (companies, headquarters and real estate).
+
+**Two paths** (free and permanent; only fully built companies that aren't mergers)
+- Luxury: +20% income, tax due every 48 hours. Easy: +8%, tax due every 7 days, manager takes half the usual share.
+- Lost when the company is used up in a merger (the merge sheet warns). A path's tax time counts before a strength's.
+- Choosing never makes a running bill overdue: at least 24 hours are left. Not possible while tax is overdue.
+- "Fully built" is about size, e.g. top level, all parking places, all flights, all contracts, 90% of people with 6G
+  (list: js/paths.js -> FULL). What is still missing shows just above "Close company".
+
 ### Batch 31 details: Railway + Delivery giant (built 22 Dec 2026, v2.14, agreed with Tushar)
 As built: Railway starts at up to $0.95B/hr (London to Paris) and reaches $6.89B/hr with all 22 tracks ($282B
 invested). 10 trains; the best split is 7 passenger trains by day (8:00 to 20:00) and 3 by night, moved by up
@@ -1396,3 +1415,12 @@ Dec 2026 change batch (Tushar), done:
   with a lower need nothing was left to decide. `average(n)` is what the manager uses to choose where to build.
 - `js/screens/dotmap.js`: `View.dotMap(map, lines, spots)`; the maps are rows of `#` in the data files.
 - Perk `delivery`: `Suppliers.most(s)` (2, or 3 with the perk). Use it instead of `D.suppliers.customers`.
+
+### Robot maker and Two paths (batch 32): technical notes
+- `js/biz/robots.js`: robots are counted in dollars at the usual price. `c.stock[kind] = { n, at }`; what was built since
+  is worked out by `stockOf`. Call `setStock` before anything that changes the speed (a new line does). `TINY` ($1,000)
+  absorbs rounding: a store counts as full within that. `incomePerHr` is only the steady $10B; the rest is `earnLump`.
+- `js/teams.js`: plugs in with `E.registerTeams({ pct, nextEvent })`; advance stops when a team wears out. The first Robot
+  maker's `applyEvents` tells it. Teams keep working if the Robot maker is closed.
+- `js/paths.js`: `Paths.steps(c)` = [{ label, have, need, ok }]. `Todo` asks `Paths.waiting` (first company that can choose).
+- `E.rushCost(ms, s)` and `E.rushAllCost(c, t, s)`: pass the save, or the Robot maker's perk is left out.

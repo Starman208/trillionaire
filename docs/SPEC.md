@@ -102,31 +102,9 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 29. Suppliers + Restaurant chain (built 22 Dec 2026; details in spec-done.md)
 - [x] 30. Insurance company + Payments company (built 22 Dec 2026; details in spec-done.md)
 - [x] 31. Railway + Delivery giant (built 22 Dec 2026; details in spec-done.md)
-- [ ] 32. Robot maker + Two paths (**agreed 22 Dec 2026, ready to build**; details below)
+- [x] 32. Robot maker + Two paths (built 22 Dec 2026; details in spec-done.md)
 - Later, no number yet: Big orders, a rival, board of directors (news about them goes in the Today tab; hiring the board gets its own page)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
-
-### Batch 32: agreed with Tushar, 22 Dec 2026
-Numbers marked ~ are first guesses: tune them with `tools/balance.js` while building. Existing saves
-lose nothing; everything here is an addition. Every business also gets the usual extras from the
-checklist (to-dos on Today, daily goals, calls, history, manager job for 10%, light theme).
-
-### Batch 32 details: Robot maker + Two paths
-**Robot maker** (merger, ~$80B fee, starts ~$15B/hr, up to ~$350B/hr)
-- Needs: Chip maker that can make 5nm chips, Large factory at stage 50, Mining that has earned $2B.
-- Build 5 kinds of robot. Sell them as prices move, or put them to work in your own companies: +2%
-  per team, at most +10% per company and 20 teams in total. Teams wear out after 14 days.
-- Manager: builds, sells and replaces worn-out teams.
-- Perk: finishing a timer with Stars costs 20% less.
-
-**Two paths** (free and permanent; only fully built companies that aren't mergers)
-- Luxury: +20% income, but tax is due every 48 hours.
-- Easy: +8% income, tax is due every 7 days, and its manager takes half the usual share.
-- The path is lost when the company is used up in a merger (warn first, like a takeover's strength).
-- Not for merged companies: +20% on the Holding company would dwarf everything else.
-
-**Used-up companies stay used up** (Tushar agreed): the Robot maker and AI lab each need their own Chip
-maker, Payments and Holding each their own Bank.
 
 ### Ideas for later (Tushar liked them, 22 Dec 2026; details not agreed)
 - **Big orders** (later): a customer needs several of your companies at once, within 48 hours.

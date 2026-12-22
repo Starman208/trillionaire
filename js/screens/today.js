@@ -55,6 +55,12 @@
         title: 'The trains need a new split', sub: `${c.name}. Passengers or cargo? Read the news.` };
       case 'promise': return { icon: 'box', tone: 'accent', go: toCompany,
         title: 'Your delivery promises need a look', sub: `${c.name}. Some are broken, or could be faster.` };
+      case 'robots': return { icon: 'robot', tone: 'accent', go: toCompany,
+        title: `${plural(x.n, 'robot store is', 'robot stores are')} full`, sub: `${c.name}. Sell some, or put them to work.` };
+      case 'teams': return { icon: 'robot', tone: 'accent', go: toCompany,
+        title: `${plural(x.n, 'robot team')} worn out`, sub: `${c.name} has robots to replace ${x.n === 1 ? 'it' : 'them'}.` };
+      case 'path': return { icon: 'award', tone: 'accent', go: toCompany,
+        title: `${c.name} is fully built`, sub: 'Choose a path for it: more income, for free.' };
       case 'checks': return { icon: 'receipt', tone: 'accent', go: toCompany,
         title: 'The fraud checks are off', sub: `${c.name}. Read the hints and set them again.` };
       case 'supply': return { icon: 'link', tone: 'accent', go: toCompany,

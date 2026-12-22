@@ -21,6 +21,9 @@
      insure   { uid, n }             customers waiting for an answer from your insurance company
      split    { uid }                the Railway's trains are split wrong
      promise  { uid }                the Delivery giant's promises are broken or too slow
+     robots   { uid, n }             n stores of the Robot maker are full
+     teams    { uid, n }             n robot teams wore out and there are robots to replace them
+     path     { uid }                a fully built company can choose a path
      checks   { uid }                the Payments company's fraud checks are set wrong
      supply   { uid, to }            a supplier with room, and a company nobody supplies yet
      park     { uid, empty, tired, weekend }  no rides yet, rides to refresh, or a wrong ticket price
@@ -98,6 +101,13 @@ const Todo = (() => {
     }
     for (const c of ofKind('railway')) if (!E.working(c) && K.railway.kept(c, t) < D.railway.todoAt) out.push({ kind: 'split', uid: c.uid });
     for (const c of ofKind('delivery')) if (!E.working(c) && K.delivery.kept(c, t) < D.delivery.todoAt) out.push({ kind: 'promise', uid: c.uid });
+    for (const c of ofKind('robots')) {
+      if (E.working(c)) continue;
+      const n = K.robots.mine(c).filter(k => K.robots.isFull(c, k.id, t)).length;
+      if (n) out.push({ kind: 'robots', uid: c.uid, n });
+      const worn = Teams.wornIn(s, t).filter(x => !Teams.blocker(s, x, t)).reduce((a, x) => a + Teams.worn(x, t), 0);
+      if (worn && K.robots.spare(c, t)) out.push({ kind: 'teams', uid: c.uid, n: worn });
+    }
     for (const c of ofKind('payments')) if (!E.working(c) && K.payments.kept(c, t) < D.payments.todoAt) out.push({ kind: 'checks', uid: c.uid });
     for (const c of ofKind('themepark')) {
       const P = K.themepark, empty = !c.rides.length;
@@ -145,6 +155,9 @@ const Todo = (() => {
     for (const c of s.companies) {
       if (E.managed(c) && c.manager.short && !['fleet', 'mining'].includes(E.type(c.type).mechanic)) out.push({ kind: 'short', uid: c.uid, need: c.manager.need });
     }
+
+    const full = Paths.waiting(s, t);
+    if (full) out.push({ kind: 'path', uid: full.uid });
 
     const link = Suppliers.unused(s);
     if (link) out.push({ kind: 'supply', uid: link.from.uid, to: link.to.uid });

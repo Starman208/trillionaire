@@ -13,7 +13,8 @@ const ManagerView = (() => {
   const E = Economy, K = E.D.managers;
   const mech = c => E.type(c.type).mechanic;
   const pct = c => Math.round(Managers.share(c, UI.state()) * 1000) / 10 + '%';
-  const full = c => Math.round(Managers.fullShare(UI.state()) * (E.strength(c).manager || 1) * 100) + '%';
+  const less = c => (E.strength(c).manager || 1) * (E.path(c).manager || 1);      // a strength or the Easy path
+  const full = c => Math.round(Managers.fullShare(UI.state()) * less(c) * 1000) / 10 + '%';
 
   /* ---------- Words for each business ----------
        jobs    what they always do (besides paying tax)
@@ -43,6 +44,8 @@ const ManagerView = (() => {
                     grow: ['Build track', 'The next one, as soon as there is enough cash'] },
     delivery:     { jobs: ['Promises the fastest delivery you can keep, every 12 hours'],
                     grow: ['Build warehouses', 'The next one, as soon as there is enough cash'] },
+    robots:       { jobs: ['Replaces worn-out robot teams in your other companies', 'Sells robots that are dearer than usual, or before the store overflows'],
+                    grow: ['Build production lines', 'The next one, as soon as there is enough cash'] },
     payments:     { jobs: ['Sets the fraud checks every 8 hours'],
                     grow: ['Sign up shops', 'The next kind, as soon as there is enough cash'] },
     themepark:    { jobs: ['Refreshes rides that have lost their novelty', 'Sets the best ticket price every day'],
@@ -118,6 +121,9 @@ const ManagerView = (() => {
     insline: n => `added ${many(n, 'kind', 'kinds')} of insurance`,
     split:   n => `split the trains${n > 1 ? ` ${n} times` : ''}`,
     rail:    n => `started building ${many(n, 'track', 'tracks')}`,
+    robotteam: n => `replaced ${many(n, 'robot team', 'robot teams')}`,
+    sellrobot: n => `sold robots${n > 1 ? ` ${n} times` : ''}`,
+    robotline: n => `started building ${many(n, 'production line', 'production lines')}`,
     promise: n => `changed ${many(n, 'promise', 'promises')}`,
     depot:   n => `started building ${many(n, 'warehouse', 'warehouses')}`,
     checks:  n => `set the fraud checks${n > 1 ? ` ${n} times` : ''}`,
@@ -204,7 +210,7 @@ const ManagerView = (() => {
             ${w.invest ? toggle('invest', m.invest, w.invest[0], w.invest[1]) : ''}
             ${mech(c) === 'fleet' ? toggle('expand', m.expand, 'Buy more places', m.models.length ? 'Whenever the fleet is full' : 'Choose a model first')
               : w.grow ? toggle('expand', m.expand, w.grow[0], w.grow[1]) : ''}</div>` : ''}
-          ${byswitch ? `<p class="hint">The manager takes ${full(c)} while this is on, and ${Math.round(K.taxOnlyShare * (E.strength(c).manager || 1) * 1000) / 10}% while it's off. It goes off by itself once everything is built.</p>` : ''}
+          ${byswitch ? `<p class="hint">The manager takes ${full(c)} while this is on, and ${Math.round(K.taxOnlyShare * less(c) * 1000) / 10}% while it's off. It goes off by itself once everything is built.</p>` : ''}
           ${mech(c) === 'fleet' ? modelList(c, s, m, p) : ''}
           ${mech(c) === 'mining' ? `<p class="mgr-head">Mineral to look for</p><div class="seg">${E.D.mining.minerals.map(x =>
             `<button data-act="mineral" data-arg="${x.id}" class="${x.id === m.mineral ? 'on' : ''}">${x.name}</button>`).join('')}</div>
@@ -212,7 +218,7 @@ const ManagerView = (() => {
           <div class="card tight">
             ${View.kv('Share of the income', pct(c))}
             ${on ? View.kv('Paid to the manager', Fmt.money(m.paid), 'mg:paid') + View.kv('Tax paid for you', Fmt.money(m.tax), 'mg:tax') + View.kv('Spent on the company', Fmt.money(m.spent), 'mg:spent')
-              : View.kv('Right now that is', Fmt.perHr(E.incomePerHr(c, t, s) * Managers.share(c, s)))}
+              : View.kv(c.type === 'robots' ? 'About' : 'Right now that is', Fmt.perHr((c.type === 'robots' ? E.mechanics.robots.average(c) : E.incomePerHr(c, t, s)) * Managers.share(c, s)))}
             ${View.kv('Always keeps at least', Fmt.money(s.keepCash))}
           </div>
           ${on ? '<button class="btn primary" data-act="close-sheet">Done</button><button class="btn danger" data-act="fire">Let the manager go</button>'

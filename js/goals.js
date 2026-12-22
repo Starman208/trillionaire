@@ -161,6 +161,10 @@ const Goals = (() => {
   // Customers to decide about: those waiting now, or a round that still comes in time.
   const insurable = (s, t, left) => (byHand(s, 'insurance').some(c => M.insurance.waiting(c, t).length >= 6 || M.insurance.nextRoundAt(c, t) <= t + left * HOUR / 2) ? 6 : 0);
   const splittable = (s, t, left) => byHand(s, 'railway').some(c => !M.railway.setThisPeriod(c, t) || M.railway.nextPeriodAt(t) <= t + left * HOUR / 2);
+  // Robots to sell: some now, or a few hours of work by the end of the day.
+  const sellable = (s, t, left) => byHand(s, 'robots').some(c => left >= 2 || D.robots.kinds.some(k => M.robots.stockOf(c, k.id, t) >= 1e9));
+  // Enough robots for a team, and a company with room for one.
+  const staffable = (s, t) => byHand(s, 'robots').some(c => M.robots.spare(c, t)) && Teams.places(s).some(c => !Teams.blocker(s, c, t));
   const promisable = (s, t, left) => byHand(s, 'delivery').some(c => c.set !== M.delivery.round(c, t) || M.delivery.nextRoundAt(c, t) <= t + left * HOUR / 2);
   const checkable = (s, t, left) => byHand(s, 'payments').some(c => c.set !== M.payments.round(c, t) || M.payments.nextRoundAt(c, t) <= t + left * HOUR / 2);
   // A ride that fits on the land you have, and money for it.
@@ -222,6 +226,8 @@ const Goals = (() => {
     branch:   { size: 'medium', on: 'branch',  need: (s, t, left) => (branchable(s, t, left) ? 1 : 0) },
     insure:   { size: 'medium', on: 'insure',  need: insurable },
     split:    { size: 'easy',   on: 'split',   need: (s, t, left) => (splittable(s, t, left) ? 1 : 0) },
+    robots:   { size: 'easy',   on: 'sale:robots', need: (s, t, left) => (sellable(s, t, left) ? 1 : 0) },
+    robotteam: { size: 'medium', on: 'robots', need: (s, t) => (staffable(s, t) ? 1 : 0) },
     promise:  { size: 'easy',   on: 'promise', need: (s, t, left) => (promisable(s, t, left) ? 1 : 0) },
     checks:   { size: 'easy',   on: 'checks',  need: (s, t, left) => (checkable(s, t, left) ? 1 : 0) },
     ride:     { size: 'medium', on: 'ride',    need: (s, t) => (rideable(s, t) ? 1 : 0) },
