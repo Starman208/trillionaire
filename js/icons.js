@@ -106,6 +106,16 @@ const Icon = (() => {
     circle: '<ellipse cx="12" cy="13" rx="8" ry="6.500"/><path d="M9 11h.01M14 14h.01M11 16h.01"/>',
     heart: '<path d="M12 20s-8-4.800-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.200 12 20 12 20z"/>',
     grapes: '<path d="M12 6V3l3-1"/><circle cx="9" cy="9" r="2.500"/><circle cx="15" cy="9" r="2.500"/><circle cx="12" cy="13.500" r="2.500"/><circle cx="7.500" cy="14" r="2.200"/><circle cx="16.500" cy="14" r="2.200"/><circle cx="12" cy="18.500" r="2.300"/>',
+    // Theme park and Hospital group
+    ferris: '<circle cx="12" cy="10" r="7.500"/><circle cx="12" cy="10" r="1.500"/><path d="M12 2.500v6M12 11.500v6M4.500 10h6M13.500 10h6M11 11.500 7.500 21.500M13 11.500l3.500 10M5.500 21.500h13"/>',
+    carousel: '<path d="M3 9l9-6 9 6zM12 9v11M6 9v7M18 9v7M4 20h16"/><circle cx="6" cy="14.500" r="1.500"/><circle cx="18" cy="12.500" r="1.500"/>',
+    coaster: '<path d="M2 19c4 0 4-14 8-14 4 0 3 9 6 9s3-4 6-4M6 13v7M10 5v15M14 12v8M18 13v7M2 21h20"/>',
+    castle: '<path d="M4 21V9h3v3h3V6h4v6h3V9h3v12zM10 21v-4a2 2 0 0 1 4 0v4M12 6V2l3 1.500-3 1.500"/>',
+    hospital: '<path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M3 21h18M12 6.500v6M9 9.500h6M10 21v-4h4v4"/>',
+    stethoscope: '<path d="M6 3H4v5a5 5 0 0 0 10 0V3h-2M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/>',
+    scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 7.700 20 17M8.500 16.300 20 7"/>',
+    baby: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500c-1.500 1.500-.5 3.500 1.500 3M9 11.500h.01M15 11.500h.01M9 15.500c1.800 1.500 4.200 1.500 6 0"/>',
+    ribbon: '<path d="M7 21 14.500 9c1.500-2.500.5-6-2.500-6S8 6.500 9.500 9L17 21"/>',
     basket: '<path d="M3 10h18l-2 10H5zM7 10l4-6M17 10l-4-6M9 14v3M12 14v3M15 14v3"/>',
   };
 

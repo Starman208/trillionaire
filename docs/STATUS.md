@@ -21,6 +21,8 @@ Not yet confirmed or tested:
   invented save; a real Sunday, and typing a name with the iPhone keyboard, not tried.
 - Batch 21 (better managers): sheets checked in the browser at iPhone size with an invented
   save; managers already hired on Tushar's real save not tried.
+- Batch 22 (Theme park, Hospital group): tapped through in the browser at iPhone size with an
+  invented save; the light theme and Tushar's real save not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

@@ -22,7 +22,7 @@ Only decisions and work still to come. Finished work is described in `docs/spec-
 (Scope row: done. Investing, i.e. shares + real estate, was built in Dec 2026.)
 
 ## Expansion plan (Tushar, 16 Dec 2026)
-The ideas, recipes and build order are agreed. Already built: Farm, Mining, Power company, Chip
+The ideas, recipes and build order are agreed. Already built: Farm, Theme park, Hospital group, Mining, Power company, Chip
 maker, Food giant, Ride-hailing app, Car maker, AI lab (details in spec-done.md). Prices
 and fees marked ~ are first guesses: tune them with `tools/balance.js`. Tushar likes
 the current pacing, so don't rebalance existing businesses to make room.
@@ -92,7 +92,7 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 
 - [x] 20. Names, phone calls, weekly report (built 22 Dec 2026; details in spec-done.md)
 - [x] 21. Better managers (built 22 Dec 2026; details in spec-done.md)
-- [ ] 22. Theme park, Hospital group (**ready**, details below)
+- [x] 22. Theme park, Hospital group (built 22 Dec 2026; details in spec-done.md)
 - [ ] 23. TV network, Telecom (needs planning)
 - [ ] 24. Pharma company, Media group (needs planning)
 - [ ] 25. Headquarters, Charitable foundation (needs planning)
@@ -105,49 +105,6 @@ A manager should usually do more than pay tax. Every new business or merger gets
 manager job (its repeat check-in, also while the game is closed) for the usual 10%, plus
 "off until switched on" switches for expensive steps. Doing it by hand 4 times a day should
 still earn a little more. Agree the job in the batch's planning session.
-
-### Batch 22 details: Theme park and Hospital group (agreed 22 Dec 2026)
-Small number changes are fine if tools/balance.js shows one is off. Both get tax, to-do
-reminders and a manager like the other businesses.
-
-**Theme park** ($10M, starts with 8 plots)
-
-| Ride | Plots | Price | Build time | Income when new |
-|---|---|---|---|---|
-| Carousel | 1 | $1M | 2h | $80K/hr |
-| Ferris wheel | 2 | $4M | 4h | $280K/hr |
-| Log flume | 3 | $10M | 8h | $650K/hr |
-| Roller coaster | 4 | $25M | 12h | $1.5M/hr |
-| Themed land | 6 | $60M | 24h | $3.4M/hr |
-
-- At most 3 of each ride. Land grows 4 plots at a time to 32: $5M, $10M, $20M, $35M, $50M, $80M.
-- Novelty: a ride slides from 100% to 50% of its income over 10 days. A refresh costs 15% of
-  its price and takes 2 hours.
-- Ticket price, share of normal income: weekdays Low 90%, Normal 100%, High 80%; weekends
-  Low 95%, Normal 110%, High 125%.
-- Fully built: about $15M/hr for about $465M.
-- Manager: refreshes rides that have lost their novelty and sets the best ticket price for the
-  day. Switch (off at first): builds new rides and buys land.
-
-**Hospital group** ($35M, starts with 2 departments and 10 doctors)
-
-| Department | Opening price | Income per busy doctor |
-|---|---|---|
-| Emergency, Children's | included | $175K/hr |
-| Surgery | $40M | $200K/hr |
-| Maternity | $60M | $220K/hr |
-| Heart | $120M | $250K/hr |
-| Cancer care | $250M | $300K/hr |
-
-- Doctors cost $3M each, up to 200. You share them out between departments.
-- Demand changes every 8 hours (up to about 40% either way) and follows the real calendar:
-  flu in winter (Emergency, Children's), injuries in summer (Surgery). Average demand for all
-  6 departments together is about 200 doctors. Doctors without enough patients earn 25%.
-- Fully built: about $40M/hr for about $1.1B.
-- Manager: shares the doctors out again whenever demand changes. Switch (off at first): hires
-  doctors and opens departments.
-
-**World events:** School holidays (Theme park +40%), Flu wave (Hospital group +30%).
 
 ### Ideas chosen (Tushar, 21 Dec 2026): noted only, details not agreed
 Tushar picked these from a list of suggestions. The numbers are examples, not decisions.

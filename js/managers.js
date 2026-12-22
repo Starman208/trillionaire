@@ -292,6 +292,18 @@ const Managers = (() => {
       });
     },
 
+    // The best ticket price for the day, and tired rides made new again.
+    themepark(w) {
+      const { s, c, t } = w, P = M.themepark;
+      if (c.rides.length && P.setTicket(c, P.bestTicket(t))) w.note('ticket', 1);
+      for (const r of P.tired(c, t)) w.pay(P.refreshCost(r), 'freshen', 1, () => P.refresh(s, c, r.id, t));
+    },
+
+    // Every doctor where they earn the most right now.
+    hospital(w) {
+      if (M.hospital.shareOut(w.c, w.t)) w.note('shareout', 1);
+    },
+
     /* A new collection as soon as one is allowed, for the trend that takes
        the most money. The analyst's 2 answers are right; the other two are
        guesses. (E.mix: the same trend always gets the same guess.) */
@@ -392,6 +404,28 @@ const Managers = (() => {
     foodgiant(w) {
       const { s, c, t } = w, G = M.foodgiant, r = G.nextRegion(c);
       if (r && !c.entering) w.pay(r.fee, 'region', 1, () => G.enter(s, c, r.id, t), true);
+    },
+
+    // Rides from the plan, and land when nothing more fits.
+    themepark(w) {
+      const { s, c, t } = w, P = M.themepark;
+      for (let x = P.nextStep(c); x; x = P.nextStep(c)) {
+        if (!(x.ride ? w.pay(x.ride.price, 'ride', 1, () => P.build(s, c, x.ride.id, t), true)
+          : w.pay(P.landPrice(c), 'land', 1, () => P.buyLand(s, c), true))) return;
+      }
+    },
+
+    // Doctors while there is work for more of them, then the next department.
+    hospital(w) {
+      const { s, c, t } = w, H = M.hospital, price = D.hospital.doctorPrice;
+      for (;;) {
+        const room = H.roomFor(c) - c.doctors, d = H.nextDept(c);
+        if (room > 0) {
+          const n = Math.max(1, Math.min(room, Math.floor(w.money() / price)));
+          if (!w.pay(n * price, 'doctor', n, () => H.hire(s, c, n, t), true)) break;
+        } else if (!d || !w.pay(d.price, 'dept', 1, () => H.openDept(s, c, d.id, t), true)) break;
+      }
+      H.shareOut(c, t);
     },
 
     // The next city, cheapest first, one at a time.

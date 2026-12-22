@@ -15,6 +15,8 @@
      power    { uid, mw }        demand you can't meet, and could pay to fix
      chips    { uid, empty, low }  chip lines standing still, or better off switching
      train    { uid }            AI lab not training, and you can afford it
+     park     { uid, empty, tired, weekend }  no rides yet, rides to refresh, or a wrong ticket price
+     doctors  { uid, gain }          sharing them out again earns `gain` more per hour
      farm     { uid, ripe, empty, full }  fields to harvest or plant; full = the silo is
      shelf    { uid, empty }     Food giant: empty shelf spots, or brands in the wrong spots
      short    { uid, need }      a manager is waiting for cash to do a routine job
@@ -75,6 +77,16 @@ const Todo = (() => {
       const empty = c.fields.filter(f => !f.crop && !(E.managed(c) && f.last)).length;
       const full = ripe > 0 && F.room(c) < F.yieldOf(c) - 1e-9;
       if ((ripe && (!E.managed(c) || full)) || empty) out.push({ kind: 'farm', uid: c.uid, ripe: E.managed(c) && !full ? 0 : ripe, empty, full });
+    }
+    for (const c of ofKind('themepark')) {
+      const P = K.themepark, empty = !c.rides.length;
+      if (empty ? s.cash < D.themepark.rides[0].price || (E.working(c) && c.manager.expand) : E.working(c)) continue;
+      const tired = P.tired(c, t).filter(r => s.cash >= P.refreshCost(r)).length;
+      if (empty || tired || c.ticket !== P.bestTicket(t)) out.push({ kind: 'park', uid: c.uid, empty, tired, weekend: P.isWeekend(t) });
+    }
+    for (const c of ofKind('hospital')) {
+      const gain = E.working(c) ? 0 : K.hospital.gain(c, t);
+      if (gain > 0 && gain >= E.incomePerHr(c, t) * D.hospital.todoAt) out.push({ kind: 'doctors', uid: c.uid, gain });
     }
     for (const c of ofKind('foodgiant')) {
       if (E.managed(c) || !K.foodgiant.canImprove(c, t)) continue;

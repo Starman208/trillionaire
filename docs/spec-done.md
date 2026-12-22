@@ -89,6 +89,59 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 22: Theme park and Hospital group (agreed and built 22 Dec 2026, v2.5)
+Small number changes are fine if tools/balance.js shows one is off. Both get tax, to-do
+reminders and a manager like the other businesses.
+
+**Theme park** ($10M, starts with 8 plots)
+
+| Ride | Plots | Price | Build time | Income when new |
+|---|---|---|---|---|
+| Carousel | 1 | $1M | 2h | $80K/hr |
+| Ferris wheel | 2 | $4M | 4h | $280K/hr |
+| Log flume | 3 | $10M | 8h | $650K/hr |
+| Roller coaster | 4 | $25M | 12h | $1.5M/hr |
+| Themed land | 6 | $60M | 24h | $3.4M/hr |
+
+- At most 3 of each ride. Land grows 4 plots at a time to 32: $5M, $10M, $20M, $35M, $50M, $80M.
+- Novelty: a ride slides from 100% to 50% of its income over 10 days. A refresh costs 15% of
+  its price and takes 2 hours.
+- Ticket price, share of normal income: weekdays Low 90%, Normal 100%, High 80%; weekends
+  Low 95%, Normal 110%, High 125%.
+- Fully built: about $15M/hr for about $465M.
+- Manager: refreshes rides that have lost their novelty and sets the best ticket price for the
+  day. Switch (off at first): builds new rides and buys land.
+
+**Hospital group** ($35M, starts with 2 departments and 10 doctors)
+
+| Department | Opening price | Income per busy doctor |
+|---|---|---|
+| Emergency, Children's | included | $175K/hr |
+| Surgery | $40M | $200K/hr |
+| Maternity | $60M | $220K/hr |
+| Heart | $120M | $250K/hr |
+| Cancer care | $250M | $300K/hr |
+
+- Doctors cost $3M each, up to 200. You share them out between departments.
+- Demand changes every 8 hours (up to about 40% either way) and follows the real calendar:
+  flu in winter (Emergency, Children's), injuries in summer (Surgery). Average demand for all
+  6 departments together is about 200 doctors. Doctors without enough patients earn 25%.
+- Fully built: about $40M/hr for about $1.1B.
+- Manager: shares the doctors out again whenever demand changes. Switch (off at first): hires
+  doctors and opens departments.
+
+**World events:** School holidays (Theme park +40%), Flu wave (Hospital group +30%).
+
+Chosen while building (not in the agreed details):
+- A ride is closed during its 2-hour refresh, and can be refreshed once it is down to 95%.
+- A ride can be taken down: 30% of its price back, and its plots are free again.
+- "Share out the doctors" does the best split in one tap; new doctors start where patients wait.
+- The manager refreshes at 80% novelty, and builds the plan 1 Ferris wheel, 3 Roller coasters,
+  3 Themed lands (exactly 32 plots), cheapest first.
+- Daily goals: build a ride, refresh a ride, hire 5 doctors.
+- Balance: full park by hand $12.7M/hr on average (manager $11.2M after the 10%); full hospital
+  $36.5M/hr by hand (manager $33.5M).
+
 ### Batch 21 details: Better managers (agreed and built 22 Dec 2026)
 Six companies had a manager that only paid tax (3%). Now:
 - **Clothing brand (10%)**: launches a collection every 8 hours, for the trend that takes the
@@ -848,3 +901,15 @@ Dec 2026 change batch (Tushar), done:
         refreshed later when cash was short. Retiring clears it.
       - A GROW job must go on until it can't do more (it calls itself after a purchase), or one
         long absence gives less than many short ones.
+- [x] Batch 22 (22 Dec 2026): Theme park and Hospital group, v2.5.
+      - Numbers: js/data/themepark.js, js/data/hospital.js. Rules and screens: files with the same
+        names in js/biz and js/screens. Tests: tools/tests/themepark.js, hospital.js.
+      - themepark.js: `incomeBetween` averages novelty at both ends; `nextEvent` stops at midnight
+        (ticket prices), at 80% (manager, message) and at 50% (the line bends). Weekdays use the
+        phone's clock, so fast-forward ages rides but doesn't change the weekday.
+        `nextStep(c)` = what a manager builds next (`managerPlan`, then land, then what fits).
+      - hospital.js: patients come from `E.mix(c.seed, dept, block)` with 8-hour blocks counted from
+        `createdAt`; nothing about them is saved. The season uses the block's start, so it is steady
+        inside a block. `place` fills waiting patients best pay first; `bestShare` = place from zero.
+      - Tests that compare exact income: set `s.events = { list: [], slot: 1e9 }` to keep world
+        events out.

@@ -82,7 +82,9 @@ const GameData = {
     { id: 'construction', name: 'Construction',     icon: 'crane',     accent: '#c9a24a', mechanic: 'construction', from: 600_000 },
     { id: 'dealership',   name: 'Car dealership',   icon: 'key',       accent: '#4fb5a5', mechanic: 'dealership', from: 1_500_000 },
     { id: 'it',           name: 'IT company',       icon: 'laptop',    accent: '#9b7bea', mechanic: 'it',      from: 5e6 },
+    { id: 'themepark',    name: 'Theme park',       icon: 'ferris',    accent: '#e0739e', mechanic: 'themepark', from: 10e6 },
     { id: 'bank',         name: 'Bank',             icon: 'bank',      accent: '#3fb67b', mechanic: 'bank',    from: 20e6 },
+    { id: 'hospital',     name: 'Hospital group',   icon: 'hospital',  accent: '#e07a7a', mechanic: 'hospital', from: 35e6 },
     { id: 'oil',          name: 'Oil & Gas',        icon: 'droplet',   accent: '#2fa6a0', mechanic: 'oil',    from: 64e6 },
     { id: 'mining',       name: 'Mining',           icon: 'pickaxe',   accent: '#b98a5e', mechanic: 'mining',  from: 160e6 },
     { id: 'power',        name: 'Power company',    icon: 'zap',       accent: '#d9b23a', mechanic: 'power',   from: 1e9 },
@@ -1374,6 +1376,8 @@ const GameData = {
     { id: 'fashion',  name: 'Fashion week',     icon: 'shirt',       bonus: { clothing: 0.4 },                      about: 'Clothing +40%' },
     { id: 'shopping', name: 'Shopping season',  icon: 'store',       bonus: { shop: 0.4 },                          about: 'Shops +40%' },
     { id: 'harvest',  name: 'Harvest festival', icon: 'sprout',      bonus: { farm: 0.5 },                          about: 'Farm +50%' },
+    { id: 'holidays', name: 'School holidays',  icon: 'ferris',      bonus: { themepark: 0.4 },                     about: 'Theme park +40%' },
+    { id: 'flu',      name: 'Flu wave',         icon: 'hospital',    bonus: { hospital: 0.3 },                      about: 'Hospital group +30%' },
     { id: 'dividend', name: 'Dividend season',  icon: 'trending-up', bonus: { dividends: 0.5 },                     about: 'Dividends +50%' },
   ],
 

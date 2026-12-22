@@ -52,6 +52,11 @@
       case 'shelf': return { icon: 'basket', tone: 'accent', go: toCompany,
         title: x.empty ? `${plural(x.empty, 'shelf spot')} empty` : 'Shoppers want something new',
         sub: `${c.name}. ${x.empty ? 'Put your brands on the shelves.' : 'Put the brands that fit at eye level.'}` };
+      case 'park': return { icon: 'ferris', tone: 'accent', go: toCompany,
+        title: x.empty ? 'A park without rides' : x.tired ? `${plural(x.tired, 'ride is', 'rides are')} losing novelty` : 'A better ticket price today',
+        sub: `${c.name}. ${x.empty ? 'Build the first one.' : x.tired ? 'Refresh to earn the full amount.' : `${x.weekend ? 'It is the weekend' : 'It is a weekday'}: change the price.`}` };
+      case 'doctors': return { icon: 'stethoscope', tone: 'accent', go: toCompany,
+        title: 'Doctors in the wrong place', sub: `${c.name}. Share them out for +${Fmt.perHr(x.gain, true)}.` };
       case 'train': return { icon: 'brain', tone: 'accent', go: toCompany,
         title: 'No model in training', sub: `${c.name}. You can afford the next one.` };
       case 'short': return { icon: 'user', tone: 'amber', go: toCompany,
@@ -334,6 +339,20 @@
       return {
         text: 'Plant crops in your fields: quick lettuce or slow, valuable grapes. Ripe crops wait for you. Store the harvest in the silo and sell when the price is good. Also an ingredient for the Food giant.',
         rows: View.kv('Comes with', `${k.startFields} fields, a ${k.silo[0]} t silo`) + View.kv('Crops grow in', `${k.crops[0].hours}h to ${k.crops[k.crops.length - 1].hours}h`),
+      };
+    }
+    if (typeId === 'themepark') {
+      const k = D.themepark;
+      return {
+        text: 'Build rides on your land and set the ticket price. Rides earn the most when they are new, so refresh them when visitors get bored. You buy the rides yourself.',
+        rows: View.kv('Comes with', `${k.startPlots} plots of land`) + View.kv('Cheapest ride', `${k.rides[0].name}, ${Fmt.money(k.rides[0].price, true)}`),
+      };
+    }
+    if (typeId === 'hospital') {
+      const k = D.hospital;
+      return {
+        text: 'Open departments and share your doctors out between them. Patients change every few hours and with the seasons: flu in winter, injuries in summer.',
+        rows: View.kv('Comes with', `${k.depts.filter(d => !d.price).length} departments, ${k.startDoctors} doctors`) + View.kv('A busy doctor earns', `${Fmt.perHr(k.depts[0].rate, true)} or more`),
       };
     }
     if (typeId === 'mining') {

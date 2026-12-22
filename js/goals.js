@@ -152,6 +152,18 @@ const Goals = (() => {
   });
   // A farm you run yourself, and time for a crop to grow: up to 6 fields.
   const harvests = (s, t, left) => (left < 3 ? 0 : Math.min(6, Math.max(0, ...byHand(s, 'farm').map(c => c.fields.length))));
+  const growing = c => E.working(c) && c.manager.expand;
+  // A ride that fits on the land you have, and money for it.
+  const rideable = (s, t) => ofKind(s, 'themepark').some(c => !growing(c) &&
+    D.themepark.rides.some(k => ['', 'cash'].includes(M.themepark.buildBlocker(s, c, k.id)) && k.price <= budget(s, t)));
+  // A ride old enough to refresh by the middle of what's left of the day.
+  const freshenable = (s, t, left) => byHand(s, 'themepark').some(c => c.rides.some(r => {
+    const why = M.themepark.refreshBlocker(s, r, t + left * HOUR / 2);
+    return (!why || why === 'cash') && M.themepark.refreshCost(r) <= budget(s, t);
+  }));
+  // Doctors your open departments still have work for: 5 at a time.
+  const hireable = (s, t) => (ofKind(s, 'hospital').some(c => !growing(c) && c.doctors + 5 <= M.hospital.roomFor(c)) &&
+    D.hospital.doctorPrice * 5 <= budget(s, t) ? 5 : 0);
   // Room for another food brand, and money for the cheapest one.
   const brandable = (s, t) => ofKind(s, 'foodgiant').some(c => c.brands.length < D.foodgiant.maxBrands &&
     Math.min(...D.foodgiant.cats.flatMap(k => D.foodgiant.qualities.map(q => M.foodgiant.brandCost({ cat: k.id, quality: q.id })))) <= budget(s, t));
@@ -176,6 +188,9 @@ const Goals = (() => {
     mine:     { size: 'medium', on: 'mine',    need: (s, t, left) => (minable(s, t, left) ? 1 : 0) },
     plant:    { size: 'medium', on: 'plant',   need: (s, t) => (plantable(s, t) ? 1 : 0) },
     harvest:  { size: 'medium', on: 'harvest', need: harvests },
+    ride:     { size: 'medium', on: 'ride',    need: (s, t) => (rideable(s, t) ? 1 : 0) },
+    freshen:  { size: 'medium', on: 'freshen', need: (s, t, left) => (freshenable(s, t, left) ? 1 : 0) },
+    doctors:  { size: 'medium', on: 'doctor',  need: hireable },
     earn2:    { size: 'medium', on: 'earn',    need: earn(G.earnHours.medium), spare: true },
     earn3:    { size: 'big',    on: 'earn',    need: earn(G.earnHours.big) },
     improve:  { size: 'big',    on: 'improve', need: (s, t, left) => (improvable(s, t, left) ? 1 : 0) },
