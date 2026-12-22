@@ -51,8 +51,8 @@ const Managers = (() => {
     return !!NEW_JOB[k] && m.on && !m.job;
   }
   const works = c => has(c) && !taxOnly(c);
-  // What a manager with a real job takes: less with the Pharma perk.
-  const fullShare = s => K.share * (E.perk(s, 'pharma').managerShare || 1);
+  // What a manager with a real job takes: less with the Pharma perk or the right director.
+  const fullShare = s => K.share * (E.perk(s, 'pharma').managerShare || 1) * E.board(s, 'manager');
   // A taken-over company with a great team pays half; so does one on the Easy path.
   const share = (c, s) => (taxOnly(c) ? K.taxOnlyShare : fullShare(s)) * (E.strength(c).manager || 1) * (E.path(c).manager || 1);
   const cut = (c, s) => (has(c) ? share(c, s) : 0);
@@ -138,7 +138,7 @@ const Managers = (() => {
   }
 
   const JOBS = {
-    leveled: w => upgrade(w, M.leveled.upgradeCost(M.leveled.variant(w.c), w.c.level), M.leveled),
+    leveled: w => upgrade(w, M.leveled.priceOf(w.c), M.leveled),
     bank: w => upgrade(w, M.bank.upgradeCost(w.c), M.bank),
 
     /* Taxis and trucks. Nothing ticked: a worn-out vehicle is replaced by
@@ -184,7 +184,7 @@ const Managers = (() => {
 
       // 3. All full: more places.
       if (!m.expand || c.expandUntil || F.free(c) > 0) return;
-      const pack = pickPack(F.cfg(c).packs, c.capacity, F.cfg(c).maxCapacity, w.money());
+      const pack = pickPack(F.packs(c), c.capacity, F.cfg(c).maxCapacity, w.money());
       if (pack) w.pay(pack.p.price, 'expand', pack.p.add, () => F.expand(s, c, pack.i, t), true);
     },
 
@@ -452,7 +452,7 @@ const Managers = (() => {
     it(w) {
       const { s, c, t } = w, I = M.it, T = D.it;
       if (c.deskUntil || I.freeSeats(c) > 0) return;
-      const pack = pickPack(T.seatPacks, c.seats, T.seatsMax, w.money());
+      const pack = pickPack(I.packs(c), c.seats, T.seatsMax, w.money());
       if (pack) w.pay(pack.p.price, 'desks', pack.p.add, () => I.expand(s, c, pack.i, t), true);
     },
 
@@ -519,7 +519,7 @@ const Managers = (() => {
       const { s, c, t } = w, G = M.delivery;
       while (c.work.length < D.delivery.teams) {
         const p = G.nextPlace(c);
-        if (!p || !w.invest(G.priceOf(p.id), 'depot', 1, () => G.build(s, c, p.id, t), true)) break;
+        if (!p || !w.invest(G.priceOf(p.id, c), 'depot', 1, () => G.build(s, c, p.id, t), true)) break;
       }
     },
 
@@ -600,7 +600,7 @@ const Managers = (() => {
     ridehail(w) {
       const { s, c, t } = w, R = M.ridehail;
       const x = D.ridehail.cities.find(y => !R.find(c, y.id));
-      if (x && !c.launch) w.pay(R.launchCost(x.id), 'city', 1, () => R.launch(s, c, x.id, t), true);
+      if (x && !c.launch) w.pay(R.launchCost(x.id, c), 'city', 1, () => R.launch(s, c, x.id, t), true);
     },
 
     // The next line plus its first car, together: for the biggest group

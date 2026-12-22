@@ -13,6 +13,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Timers that can be finished with Stars: `timers(c,t)` → `{key,label,endsAt,set}`.
 - [ ] Building, upgrading, developing or researching something: `now + E.quick(s, hours) * HOUR`, and
       show it with `View.hours(hours)` (headquarters → Research makes it shorter). Not for contracts or luck.
+- [ ] Every price that makes the company bigger for good goes through `E.up(c, price)` or `E.upOf(c, step)`, in the rules and on
+      the screen; add it to the list in `tools/tests/board.js`. Not for vehicles, stock or staff.
 - [ ] If it can sit idle: an entry in `js/todo.js`, worded in `js/screens/today.js` → `todoText`.
 - [ ] Daily goals: call `Economy.did(s, what, n, at)` (pass the company as 5th arg for money); add to `KINDS` (goals.js) and `WORDS`
       (screens/goals.js). One-off sales are counted as `'sale:' + type` already.
@@ -64,6 +66,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - The weekly rival (`js/rival.js`): `Rival.pace(s, t)` = steady income, no boosts. Prizes: `s.cash` + `s.prizes`, never `totalEarned`.
 - Two paths (`js/paths.js`, numbers in `js/data/paths.js`): `c.path`, read with `E.path(c)` in `perkIncome`, `taxHours`
   and `Managers.share`.
+- Board of directors (`js/board.js`): `E.board(s, 'tax')` = one multiplier; keys in `js/data/board.js`.
 - Headquarters (`js/hq.js`) plugs in with `Economy.registerOffice`: `E.taxPerk`, `E.quick`, `E.callBonus`.
 - Extras (`js/calls.js`, `js/weekly.js`) plug in with `Economy.registerExtra` (hooks listed there).
 - Boosts (`s.boosts`) apply in `advance` and `earnLump`; `E.incomePerHr(c,t,s)` includes them

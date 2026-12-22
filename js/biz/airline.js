@@ -81,11 +81,12 @@
   /* ---------- Things you can do ---------- */
   const region = id => A.regions.find(r => r.id === id);
   const hasLicence = (c, rid) => (rid === 'intl' ? c.intl : c.licences.includes(rid));
-  const canBuyLicence = (s, c, rid) => !hasLicence(c, rid) && s.cash >= (rid === 'intl' ? A.intlLicence : region(rid).licence)
+  const licencePrice = (c, rid) => E.up(c, rid === 'intl' ? A.intlLicence : region(rid).licence);
+  const canBuyLicence = (s, c, rid) => !hasLicence(c, rid) && s.cash >= licencePrice(c, rid)
     && (rid !== 'intl' || domesticDone(c) >= DOMESTIC);
   function buyLicence(s, c, rid) {
     if (!canBuyLicence(s, c, rid)) return false;
-    const cost = rid === 'intl' ? A.intlLicence : region(rid).licence;
+    const cost = licencePrice(c, rid);
     s.cash -= cost;
     c.invested += cost;
     if (rid === 'intl') c.intl = true; else c.licences.push(rid);
@@ -169,7 +170,7 @@
 
     // Extra helpers the screens use:
     AIRPORTS, FLIGHTS, DOMESTIC, km, plane, flight, inRegion, region, launched, flying, grounded, domesticDone,
-    fleet, fleetValue, serviceCost, hasLicence, canBuyLicence, buyLicence, buyPlanes, maxPlanes, blocker, launch,
+    fleet, fleetValue, serviceCost, hasLicence, licencePrice, canBuyLicence, buyLicence, buyPlanes, maxPlanes, blocker, launch,
     canService, service,
   });
 })();

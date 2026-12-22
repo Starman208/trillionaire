@@ -112,7 +112,7 @@
   }
   const idle = c => c.crews.filter(w => !w.mine && !w.dig).length;
 
-  const nextCrewPrice = c => K.crewPrices[c.crews.length - K.startCrews] ?? null;
+  const nextCrewPrice = c => E.up(c, K.crewPrices[c.crews.length - K.startCrews] ?? null);
   function buyCrew(s, c) {
     const p = nextCrewPrice(c);
     if (p === null || s.cash < p) return false;

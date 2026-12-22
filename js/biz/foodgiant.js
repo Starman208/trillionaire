@@ -153,12 +153,12 @@
   function enterBlocker(s, c, id) {
     if (!region(id) || mine(c, id)) return 'done';
     if (c.entering) return 'busy';          // one at a time
-    if (s.cash < region(id).fee) return 'cash';
+    if (s.cash < E.up(c, region(id).fee)) return 'cash';
     return '';
   }
   function enter(s, c, id, now) {
     if (enterBlocker(s, c, id)) return false;
-    const r = region(id);
+    const r = E.upOf(c, region(id), 'fee');
     s.cash -= r.fee;
     c.invested += r.fee;
     c.regionSpent += r.fee;
@@ -166,7 +166,7 @@
     return true;
   }
   // The next region in the list you're not in yet (for the manager).
-  const nextRegion = c => K.regions.find(r => !mine(c, r.id) && !(c.entering && c.entering.id === r.id));
+  const nextRegion = c => E.upOf(c, K.regions.find(r => !mine(c, r.id) && !(c.entering && c.entering.id === r.id)), 'fee');
 
   E.register('foodgiant', {
     create: () => ({

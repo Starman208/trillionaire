@@ -93,7 +93,7 @@
     return start(s, c, x, { id, kind: k, name, rating: K.ratings[Math.max(0, at - (drops ? 1 : 0))].id, season: season + 1 }, seasonCost(chId, i), now);
   }
 
-  const nextChannel = c => K.channels[c.channels.length] || null;
+  const nextChannel = c => E.upOf(c, K.channels[c.channels.length]);
   function buyChannel(s, c, now) {
     const ch = nextChannel(c);
     if (!ch || s.cash < ch.price) return false;

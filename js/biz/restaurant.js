@@ -109,7 +109,7 @@
 
   const guests = c => K.branches.slice(0, c.open).reduce((a, b) => a + b.guests, 0);
   const income = (c, t) => guests(c) * menuRate(c, t).profit;
-  const nextBranch = c => K.branches[c.open] || null;
+  const nextBranch = c => E.upOf(c, K.branches[c.open]);
   function branchBlocker(s, c) {
     if (!nextBranch(c)) return 'max';
     if (c.until) return 'busy';

@@ -38,7 +38,7 @@
   }
 
   const isDone = c => c.stage >= count(c);
-  const next = c => stage(c, c.stage);
+  const next = c => E.upOf(c, stage(c, c.stage), 'cost');
 
   function canStart(s, c) {
     const x = next(c);

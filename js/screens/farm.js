@@ -74,8 +74,8 @@
         ${View.section('Improve the farm')}
         <div class="list">
           ${field === null ? '' : upRow('plus', `Field ${c.fields.length + 1}`, `Up to ${K.startFields + K.fieldPrices.length} fields`, field, 'fafield', false)}
-          ${upRow('droplet', 'Irrigation', `Crops planted from now on grow ${Math.round((K.irrigation.speed - 1) * 100)}% faster`, K.irrigation.price, 'fairrigate', c.irrigation)}
-          ${upRow('truck', 'Tractors', `Every harvest gives ${Math.round((K.tractors.harvest - 1) * 100)}% more`, K.tractors.price, 'fatractor', c.tractors)}
+          ${upRow('droplet', 'Irrigation', `Crops planted from now on grow ${Math.round((K.irrigation.speed - 1) * 100)}% faster`, E.up(c, K.irrigation.price), 'fairrigate', c.irrigation)}
+          ${upRow('truck', 'Tractors', `Every harvest gives ${Math.round((K.tractors.harvest - 1) * 100)}% more`, E.up(c, K.tractors.price), 'fatractor', c.tractors)}
           ${upRow('box', silo === null ? 'Silo' : `Bigger silo: ${tonnes(K.silo[c.siloLevel + 1])}`, silo === null ? `${tonnes(cap)}, the biggest` : `Now ${tonnes(cap)}`, silo, 'fasilo', silo === null)}
         </div>
         ${View.section('Numbers')}
@@ -94,7 +94,7 @@
       const out = {
         'fa:tax': Fmt.money(c.taxDebt), 'fa:prices': left(F().nextPriceAt(c, t) - t),
         'fa:n:fafield': s.cash < (F().nextFieldPrice(c) ?? Infinity), 'fa:n:fasilo': s.cash < (F().nextSiloPrice(c) ?? Infinity),
-        'fa:n:fairrigate': s.cash < K.irrigation.price, 'fa:n:fatractor': s.cash < K.tractors.price,
+        'fa:n:fairrigate': s.cash < E.up(c, K.irrigation.price), 'fa:n:fatractor': s.cash < E.up(c, K.tractors.price),
       };
       c.fields.forEach((f, i) => {
         if (!f.crop || f.ripeAt <= t) return;

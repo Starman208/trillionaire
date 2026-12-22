@@ -123,8 +123,8 @@
 
   /* ---------- Growing the farm ---------- */
 
-  const nextFieldPrice = c => K.fieldPrices[c.fields.length - K.startFields] ?? null;
-  const nextSiloPrice = c => K.siloPrices[c.siloLevel] ?? null;
+  const nextFieldPrice = c => E.up(c, K.fieldPrices[c.fields.length - K.startFields] ?? null);
+  const nextSiloPrice = c => E.up(c, K.siloPrices[c.siloLevel] ?? null);
   // Pays `price` and does `act` (all upgrades count as invested).
   function spend(s, c, price, act) {
     if (price === null || price === undefined || s.cash < price) return false;
@@ -135,8 +135,8 @@
   }
   const buyField = (s, c) => spend(s, c, nextFieldPrice(c), () => c.fields.push({ crop: null, at: 0, ripeAt: 0, told: false, last: null }));
   const buySilo = (s, c) => spend(s, c, nextSiloPrice(c), () => { c.siloLevel++; });
-  const buyIrrigation = (s, c) => !c.irrigation && spend(s, c, K.irrigation.price, () => { c.irrigation = true; });
-  const buyTractors = (s, c) => !c.tractors && spend(s, c, K.tractors.price, () => { c.tractors = true; });
+  const buyIrrigation = (s, c) => !c.irrigation && spend(s, c, E.up(c, K.irrigation.price), () => { c.irrigation = true; });
+  const buyTractors = (s, c) => !c.tractors && spend(s, c, E.up(c, K.tractors.price), () => { c.tractors = true; });
 
   E.register('farm', {
     create: () => ({

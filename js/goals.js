@@ -76,7 +76,7 @@ const Goals = (() => {
       if (c.busyUntil > t + left * HOUR) continue;
       const next = c.busyUntil > t ? { ...c, level: c.level + 1 } : c;
       if (M[kind].isMaxed(next)) continue;
-      costs.push(kind === 'bank' ? M.bank.upgradeCost(next) : M.leveled.upgradeCost(M.leveled.variant(next), next.level));
+      costs.push(kind === 'bank' ? M.bank.upgradeCost(next) : M.leveled.priceOf(next));
     }
     let money = budget(s, t), n = 0;
     for (const x of costs.sort((a, b) => a - b)) if (n < 3 && (money -= x) >= 0) n++;

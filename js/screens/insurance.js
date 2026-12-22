@@ -66,7 +66,7 @@
             <div class="grow"><div class="name">${l.name}</div><div class="sub">${busy ? `<span>Ready in <span data-live="in:work">${Fmt.time((c.work.until - t) / 1000)}</span></span>`
               : `<span>about ${Fmt.perHr(l.pay, true)} each</span>${has ? '' : `<span>${View.hours(l.hours)}</span>`}`}</div></div>
             ${has ? `<span class="green">${Icon('check', 18)}</span>` : busy ? '<span class="pill blue">Setting up</span>'
-              : l === next ? `<button class="btn small primary" data-act="inline" data-dis="in:no">${Fmt.money(l.price, true)}</button>` : `<span class="muted">${Fmt.money(l.price, true)}</span>`}</div>`;
+              : next && l.id === next.id ? `<button class="btn small primary" data-act="inline" data-dis="in:no">${Fmt.money(next.price, true)}</button>` : `<span class="muted">${Fmt.money(E.up(c, l.price), true)}</span>`}</div>`;
         }).join('')}</div>
         <p class="hint">A policy runs for ${K.policyHours / 24} days. Claims can take all the profit, but never more than that.</p>
         ${View.section('Numbers')}

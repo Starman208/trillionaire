@@ -41,7 +41,7 @@
   // The share of the new vault you pay grows evenly from upCostShare
   // (level 1 → 2) to upCostShareMax (level 34 → 35).
   const costShare = level => B.upCostShare * Math.pow((B.upCostShareMax || B.upCostShare) / B.upCostShare, (level - 1) / (B.levels - 2));
-  const upgradeCost = c => costShare(c.level) * capacity(c.level + 1);
+  const upgradeCost = c => E.up(c, costShare(c.level) * capacity(c.level + 1));
   const upgradeSeconds = (c, s) => E.quick(s, 1) * B.timer1 * Math.pow(B.timerMax / B.timer1, (c.level - 1) / (B.levels - 2));
   const canUpgrade = (s, c) => !isMaxed(c) && !c.busyUntil && s.cash >= upgradeCost(c);
   function upgrade(s, c, now) {

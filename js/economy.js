@@ -54,9 +54,9 @@ const Economy = (() => {
   // Rent + dividends per hour. An Empire boost raises them too; pass
   // raw = true for the amount without it (daily goals use that).
   // id = only that kind ('shares'); leave it out for all of them.
-  const portfolioBase = (s, t, id) => portfolios.filter(p => !id || p.id === id).reduce((a, p) => a + p.incomePerHr(s, t), 0);
+  const portfolioBase = (s, t, id) => portfolios.filter(p => !id || p.id === id).reduce((a, p) => a + p.incomePerHr(s, t), 0) * boardInvest(s);
   // The Empire boost counts for rent and dividends; Dividend season only for shares.
-  const portMult = (p, s, t) => 1 + empireFor(s, t) + (events && p.id === 'shares' ? events.dividends(s, t) : 0);
+  const portMult = (p, s, t) => (1 + empireFor(s, t) + (events && p.id === 'shares' ? events.dividends(s, t) : 0)) * boardInvest(s);
   const portfolioIncome = (s, t) => portfolios.reduce((a, p) => a + p.incomePerHr(s, t) * portMult(p, s, t), 0);
 
   // The net worth chart and company history (js/story.js) plug in here.
@@ -96,6 +96,25 @@ const Economy = (() => {
   // less for a few hours. The only thing that lowers what boostFor gives.
   let orders = null;
   const registerOrders = rules => { orders = rules; };
+
+  // The board of directors (js/board.js) plugs in here. board(s, 'tax') = one
+  // multiplier for the whole empire (1 = no change); keys in data/board.js.
+  let directors = null;
+  const registerBoard = rules => { directors = rules; };
+  const board = (s, key) => (directors ? directors.mult(s, key) : 1);
+  const boardInvest = s => board(s, 'income') * board(s, 'invest');
+  /* What an upgrade of company c costs you: up(c, list price). For everything
+     that makes a company bigger for good (levels, places, land, lines,
+     research, branches, regions), not for what you put in it (vehicles,
+     planes, rides, plants, wells, stock, staff). The company remembers the
+     board's multiplier in c.upCost, so prices only need the company. */
+  const up = (c, price) => (price == null ? price : price * ((c && c.upCost) || 1));
+  // The same for a step from the data files: a copy with the right price.
+  const upOf = (c, step, key = 'price') => (step ? { ...step, [key]: up(c, step[key]) } : null);
+  function setUp(s, c) {
+    const m = board(s, 'upgrades');
+    if (m === 1) delete c.upCost; else c.upCost = m;
+  }
 
   // Daily goals (js/goals.js) plug in here. did() calls out that the
   // player did something: what it was, how many, and when.
@@ -153,6 +172,7 @@ const Economy = (() => {
       nextItem: 1,          // gives each item a unique number
       itemsSpent: 0,
       hq: null,             // your headquarters (see hq.js)
+      board: { seats: [null, null, null] },   // the board of directors (see board.js)
       takeovers: { open: false, n: 0, done: 0, people: {} },   // companies for sale (see takeovers.js)
       giving: { open: false, given: 0, lives: 0, causes: {}, extra: 0 },   // the foundation (see giving.js)
       props: [],            // properties you own (see realestate.js)
@@ -209,16 +229,16 @@ const Economy = (() => {
   // Perks that raise a company's income, as one multiplier.
   const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1)
     * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1) * ((perk(s, 'payments').types || []).includes(c.type) ? perk(s, 'payments').sales : 1)
-    * (strength(c).income || 1) * (path(c).income || 1);
+    * (strength(c).income || 1) * (path(c).income || 1) * board(s, 'income') * board(s, 'business');
   // c = that company's own tax bill (its strength may help); leave it out for what counts for all.
-  const taxPerk = (s, c) => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1) * (strength(c).tax || 1);
+  const taxPerk = (s, c) => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1) * (strength(c).tax || 1) * board(s, 'tax');
   // The headquarters (js/hq.js) plugs in here: its departments make tax,
   // new timers and phone calls a bit better. Each gives a multiplier.
   let office = null;
   const registerOffice = rules => { office = rules; };
   // How long something really takes when it starts now. Use it for upgrades,
   // building, new products and research: until = now + E.quick(s, hours) * HOUR.
-  const quick = (s, time) => time * (office ? office.time(s) : 1);
+  const quick = (s, time) => time * (office ? office.time(s) : 1) * board(s, 'time');
   const callBonus = s => (office ? office.calls(s) : 1);
   // A save from before perks existed: every merged business that ever
   // earned money gets its perk, even if it was closed since.
@@ -283,6 +303,7 @@ const Economy = (() => {
       taxSince: 0,           // when the unpaid tax started building up
       ...made.fields,        // the mechanic's own data (level, fleet…)
     };
+    setUp(s, c);
     s.cash -= made.price;
     s.companies.push(c);
     if (!quiet) {
@@ -299,6 +320,7 @@ const Economy = (() => {
     const n = s.letters[name] || 0;
     s.letters[name] = n + 1;
     Object.assign(c, { uid: s.nextUid++, name: n ? `${name} ${n + 1}` : name, createdAt: now, earned: 0, taxDebt: 0, taxSince: 0 });
+    setUp(s, c);
     s.cash -= price;
     s.companies.push(c);
     deal(s, `Took over ${c.name}`, price);
@@ -846,7 +868,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, path, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

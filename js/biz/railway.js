@@ -76,18 +76,18 @@
     const js = joined(c);
     if (!js.includes(x.a) && !js.includes(x.b)) return 'far';
     if (c.work.length >= K.teams) return 'teams';
-    return s.cash < x.price ? 'cash' : '';
+    return s.cash < E.up(c, x.price) ? 'cash' : '';
   }
   function build(s, c, i, now) {
     if (trackBlocker(s, c, i)) return false;
-    const x = TRACKS[i];
+    const x = E.upOf(c, TRACKS[i]);
     s.cash -= x.price;
     c.invested += x.price;
     c.work.push({ i, endsAt: now + E.quick(s, x.hours) * HOUR });
     return true;
   }
   // Tracks you could start from your network (money and teams aside).
-  const reachable = c => { const js = joined(c); return TRACKS.filter(x => !c.tracks.includes(x.i) && !c.work.some(w => w.i === x.i) && (js.includes(x.a) || js.includes(x.b))); };
+  const reachable = c => { const js = joined(c); return TRACKS.filter(x => !c.tracks.includes(x.i) && !c.work.some(w => w.i === x.i) && (js.includes(x.a) || js.includes(x.b))).map(x => E.upOf(c, x)); };
   // What the manager builds next: the one that pays back fastest.
   const nextTrack = c => reachable(c).sort((x, y) => x.price / x.income - y.price / y.income)[0] || null;
 

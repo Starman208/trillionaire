@@ -100,7 +100,7 @@
   // The next size of a place: { size, price, hours }, or null at the top.
   function step(c, id) {
     const n = sizeOf(c, id), z = K.sizes[n];
-    return z ? { size: n + 1, price: (n ? Math.max(K.leastPrice, place(id).price) : place(id).price) * z.price, hours: z.hours } : null;
+    return z ? { size: n + 1, price: E.up(c, (n ? Math.max(K.leastPrice, place(id).price) : place(id).price) * z.price), hours: z.hours } : null;
   }
   // Why you can't build here now (null = you can).
   function blocker(s, c, id) {

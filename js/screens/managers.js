@@ -274,7 +274,7 @@ const ManagerView = (() => {
   }
 
   /* ---------- The Managers page ---------- */
-  const feesPerHr = (s, t) => s.companies.reduce((a, c) => a + E.incomePerHr(c, t, s) * E.cut(c), 0);
+  const feesPerHr = (s, t) => s.companies.reduce((a, c) => a + E.incomePerHr(c, t, s) * E.cut(c, s), 0);
   UI.screen('managers', {
     title: 'Managers',
     render(p, s, t) {

@@ -63,17 +63,17 @@
 
   /* ---------- Launching cities ---------- */
 
-  const launchCost = id => city(id).market * R.launchHours;
+  const launchCost = (id, c) => E.up(c, city(id).market * R.launchHours);
   function launchBlocker(s, c, id) {
     if (!city(id) || find(c, id)) return 'done';
     if (c.launch) return 'busy';              // one launch at a time
-    if (s.cash < launchCost(id)) return 'cash';
+    if (s.cash < launchCost(id, c)) return 'cash';
     return '';
   }
   function launch(s, c, id, now) {
     if (launchBlocker(s, c, id)) return false;
-    s.cash -= launchCost(id);
-    c.invested += launchCost(id);
+    s.cash -= launchCost(id, c);
+    c.invested += launchCost(id, c);
     c.launch = { id, until: now + city(id).hours * HOUR };
     return true;
   }

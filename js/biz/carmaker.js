@@ -139,7 +139,7 @@
 
   /* ---------- Production lines ---------- */
 
-  const nextLinePrice = c => K.linePrices[c.lines.length - K.startLines] ?? null;
+  const nextLinePrice = c => E.up(c, K.linePrices[c.lines.length - K.startLines] ?? null);
   function buyLine(s, c) {
     const p = nextLinePrice(c);
     if (p === null || s.cash < p) return false;

@@ -95,7 +95,7 @@
   /* ---------- Growing the grid ---------- */
 
   const nextGrid = c => K.grid[c.step + 1] ?? null;
-  const gridCost = c => (nextGrid(c) - gridOf(c)) * K.gridPrice;
+  const gridCost = c => E.up(c, (nextGrid(c) - gridOf(c)) * K.gridPrice);
   const gridHours = (c, s) => E.quick(s, 1) * K.gridHours1 * Math.pow(K.gridHoursLast / K.gridHours1, c.step / (K.grid.length - 2));
   function growBlocker(s, c) {
     if (nextGrid(c) === null) return 'max';

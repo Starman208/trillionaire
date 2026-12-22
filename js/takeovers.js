@@ -200,8 +200,11 @@ const Takeovers = (() => {
   const maxPct = d => Math.ceil(d.price / d.ask * 100 - 1e-9) - 1;
   const canOffer = d => d.left > 0 && minPct(d) <= maxPct(d);
 
+  // What you really pay for a price you agreed on (a director can make it cheaper;
+  // the seller doesn't notice).
+  const pay = (s, price) => Math.round(price * E.board(s, 'fees'));
   // Why you can't buy at this price ('' = you can).
-  const blocker = (s, price) => (E.slotsFree(s) <= 0 ? 'slot' : s.cash < price ? 'cash' : '');
+  const blocker = (s, price) => (E.slotsFree(s) <= 0 ? 'slot' : s.cash < pay(s, price) ? 'cash' : '');
 
   function leave(s, id, now) {
     const x = s.takeovers.people[id];
@@ -233,7 +236,8 @@ const Takeovers = (() => {
     return true;
   }
 
-  function take(s, id, price, now) {
+  function take(s, id, agreed, now) {
+    const price = pay(s, agreed);
     const p = person(id), x = s.takeovers.people[id], d = x.deal;
     const c = build(d, now);
     c.strength = d.strength;
@@ -252,7 +256,7 @@ const Takeovers = (() => {
   }
   E.registerExtra({ update, shift });
 
-  return { person, mood, state, dealOf, amount, minPct, maxPct, canOffer, blocker, offer, accept, walkAway, build, update };
+  return { person, mood, state, dealOf, amount, minPct, maxPct, canOffer, pay, blocker, offer, accept, walkAway, build, update };
 })();
 
 if (typeof module !== 'undefined') module.exports = Takeovers;

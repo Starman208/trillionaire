@@ -55,6 +55,7 @@
         ${View.section('Departments', s.hq.work ? 'One job at a time' : '')}
         <div class="list">${K.depts.map(d => deptRow(s, d, t)).join('')}</div>
         <p class="hint">Research counts for upgrades, buildings, new products and research you start from now on. Not for drug trials, AI training, auctions, mines and contracts.</p>
+        ${BoardView.row(s)}
         ${View.section('Trophy lobby')}${lobbyCard(s)}
         ${View.section('Tower', `${Fmt.count(s.hq.blocks * K.block.storeys)} storeys`)}${towerCard(s)}
         ${View.section('Numbers')}

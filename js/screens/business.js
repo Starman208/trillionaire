@@ -332,6 +332,13 @@
   });
 
   /* ---------- Taxes ---------- */
+  // What makes every tax bill smaller or bigger, in one sentence.
+  function taxHelp(s) {
+    const x = E.taxPerk(s), who = [s.perks.holding && 'Holding company perk', HQ.level(s, 'legal') && 'Legal department', E.board(s, 'tax') !== 1 && 'board of directors'].filter(Boolean);
+    const pct = Math.round(Math.abs(1 - x) * 100);
+    return pct ? ` Your ${who.join(' and ')} then ${who.length > 1 ? 'make' : 'makes'} every bill ${pct}% ${x < 1 ? 'smaller' : 'bigger'}.` : '';
+  }
+
   UI.screen('taxes', {
     title: 'Taxes',
     render(p, s, t) {
@@ -340,7 +347,7 @@
         const frozen = E.isFrozen(c, t);
         return `<div class="card tight">
           <div class="item" style="padding:0 0 8px">${View.logo(c)}<div class="grow"><div class="name">${c.name}</div>
-            <div class="sub">${frozen ? '<span class="pill red">Not earning</span>' : `Rate ${Fmt.pct(E.taxRate(E.incomePerHr(c, t)) * E.taxPerk(s, c), E.taxPerk(s, c) < 1 ? 1 : 0)}`}</div></div></div>
+            <div class="sub">${frozen ? '<span class="pill red">Not earning</span>' : `Rate ${Fmt.pct(E.taxRate(E.incomePerHr(c, t)) * E.taxPerk(s, c), E.taxPerk(s, c) !== 1 ? 1 : 0)}`}</div></div></div>
           ${View.kv('To pay', Fmt.money(c.taxDebt), 'tx:' + c.uid)}
           ${View.kv('Payment term', frozen ? '<span class="red">Overdue</span>' : Fmt.time((E.taxDueAt(c) - t) / 1000), frozen ? null : 'td:' + c.uid)}
           <button class="btn small" style="margin-top:6px;width:100%" data-act="pay" data-arg="${c.uid}">Pay ${c.name}</button>
@@ -359,7 +366,7 @@
         <div class="card tight">${D.taxRates.map((b, i) => View.kv(
           i === 0 ? `Up to ${Fmt.money(b.upToPerHour, true)}/hr` : b.upToPerHour === Infinity ? `Over ${Fmt.money(D.taxRates[i - 1].upToPerHour, true)}/hr` : `Up to ${Fmt.money(b.upToPerHour, true)}/hr`,
           Fmt.pct(b.rate))).join('')}</div>
-        <p class="hint">The rate depends on each company's own hourly income.${E.taxPerk(s) < 1 ? ` Your ${[s.perks.holding ? 'Holding company perk' : '', HQ.level(s, 'legal') ? 'Legal department' : ''].filter(Boolean).join(' and ')} then ${s.perks.holding && HQ.level(s, 'legal') ? 'take' : 'takes'} ${Math.round((1 - E.taxPerk(s)) * 100)}% off every bill.` : ''}</p>`;
+        <p class="hint">The rate depends on each company's own hourly income.${taxHelp(s)}</p>`;
     },
     live(p, s, t) {
       const out = { 't:debt': Fmt.money(E.totalTaxDebt(s)), 't:none': E.totalTaxDebt(s) <= 0 };

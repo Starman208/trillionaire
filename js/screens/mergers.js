@@ -57,7 +57,7 @@
           const owned = s.companies.filter(c => c.type === m.type).length;
           return `<div class="card">
             <div class="item" style="padding:0 0 8px">${View.typeIcon(m.type)}
-              <div class="grow"><div class="name">${ty.name}</div><div class="sub">Opening fee ${Fmt.money(m.fee)}</div></div>
+              <div class="grow"><div class="name">${ty.name}</div><div class="sub">Opening fee ${Fmt.money(Mergers.fee(s, m))}</div></div>
               ${owned ? `<span class="pill green">${Icon('check', 12)} Owned${owned > 1 ? ' ×' + owned : ''}</span>` : ''}</div>
             ${prog.map((x, i) => `<div class="req" style="flex-direction:column;gap:6px">
                 <div style="display:flex;gap:10px;width:100%">
@@ -103,7 +103,7 @@
         // What the total is made of (only worth listing if it's more than the fee).
         const strong = used.filter(c => c.strength);
         const onPath = used.filter(c => c.path);
-        const parts = [`fee ${Fmt.money(m.fee)}`];
+        const parts = [`fee ${Fmt.money(Mergers.fee(s, m))}`];
         if (skip > 0) parts.push(`level skips ${Fmt.money(skip)}`);
         if (tax > 0) parts.push(`their unpaid tax ${Fmt.money(tax)}`);
         // A skipped building with an upgrade running gets cheaper if you wait.
@@ -251,7 +251,7 @@
         const st = PR().stage(c, k), done = k < c.stage, now = k === c.stage;
         return `<div class="item" style="${!done && !now ? 'opacity:.5' : ''}">
           <div class="badge-ic" style="${done ? '--c:var(--green)' : ''}">${Icon(done ? 'check' : now ? E.type(c.type).icon : 'lock', 18)}</div>
-          <div class="grow"><div class="name">${name}</div><div class="sub">${Fmt.money(st.cost, true)} · ${Fmt.time(E.quick(UI.state(), st.hours) * 3600)}</div></div>
+          <div class="grow"><div class="name">${name}</div><div class="sub">${Fmt.money(E.up(c, st.cost), true)} · ${Fmt.time(E.quick(UI.state(), st.hours) * 3600)}</div></div>
           <div class="right green">+${Fmt.perHr(st.gain)}</div></div>`;
       }).join('');
       const card = !x ? `<div class="card center">${Icon('trophy', 30)}<h3 style="margin:8px 0 4px">Programme complete</h3>

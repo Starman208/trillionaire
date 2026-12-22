@@ -123,7 +123,7 @@
         <div class="card">
           ${View.kv('Desks', `${c.seats} of ${Fmt.count(TD.seatsMax)} max`)}
           ${c.deskUntil ? View.kv(`Adding ${c.deskAdd} desks`, View.timerPill('itd:t', (c.deskUntil - t) / 1000))
-            : `<div class="row3" style="margin-top:8px">${TD.seatPacks.map((p, i) => `<button class="btn small stack" data-act="itdesk" data-arg="${i}" data-dis="itd:${i}">+${p.add} desks<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(p.minutes * 60)}</span></button>`).join('')}</div>`}
+            : `<div class="row3" style="margin-top:8px">${T().packs(c).map((p, i) => `<button class="btn small stack" data-act="itdesk" data-arg="${i}" data-dis="itd:${i}">+${p.add} desks<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(p.minutes * 60)}</span></button>`).join('')}</div>`}
         </div>
         ${View.section('Numbers')}
         <div class="card tight">

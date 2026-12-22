@@ -95,12 +95,13 @@ const TakeoverView = (() => {
             ${d.last ? View.kv('Your last offer', Fmt.money(T.amount(d, d.last), true)) : ''}
             <div class="perk on">${Icon(strength(d).icon, 16)}<span><b>${strength(d).name}</b> ${strength(d).text}</span></div>
           </div>
+          ${E.board(s, 'fees') < 1 ? `<p class="hint" style="text-align:center">Your Deal maker takes ${Math.round((1 - E.board(s, 'fees')) * 100)}% off the price you agree on.</p>` : ''}
           ${noSlot ? '<p class="hint" style="text-align:center">You need a free business slot first.</p>' : ''}
           ${can ? `${View.numPicker('pct', { label: 'Your offer', value: p.pct, min: T.minPct(d), max: T.maxPct(d), suffix: '%' })}
             <button class="btn primary" data-act="offer" data-dis="tks:no">Offer <span data-live="tks:sum"></span></button>
             <p class="hint" style="text-align:center">In % of the first asking price. ${d.left === 1 ? 'This is your last offer.' : `You can make ${d.left} more offers.`}</p>`
           : `<p class="hint" style="text-align:center">“${Fmt.money(d.price, true)} is my final price.”</p>`}
-          <button class="btn ${can ? '' : 'primary'}" data-act="accept" data-dis="tks:full">Pay ${Fmt.money(d.price, true)}</button>
+          <button class="btn ${can ? '' : 'primary'}" data-act="accept" data-dis="tks:full">Pay ${Fmt.money(T.pay(s, d.price), true)}</button>
           <div class="row2" style="margin-top:8px"><button class="btn danger" style="margin:0" data-act="walk">End talks</button>
             <button class="btn" style="margin:0" data-act="close-sheet">Decide later</button></div>`;
       },

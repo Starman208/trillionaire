@@ -43,7 +43,7 @@
         ${closed.length ? `${View.section('Open a department')}
         <div class="list">${closed.map(d => `<div class="item"><div class="badge-ic">${Icon(d.icon, 20)}</div>
           <div class="grow"><div class="name">${d.name}</div><div class="sub"><span class="green">${Fmt.perHr(d.rate, true)}</span><span>per busy doctor</span></div></div>
-          <button class="btn small primary" data-act="hoopen" data-arg="${d.id}" data-dis="ho:no:${d.id}">${Fmt.money(d.price, true)}</button></div>`).join('')}</div>` : ''}
+          <button class="btn small primary" data-act="hoopen" data-arg="${d.id}" data-dis="ho:no:${d.id}">${Fmt.money(E.up(c, d.price), true)}</button></div>`).join('')}</div>` : ''}
         ${View.section('Numbers')}
         <div class="card tight">${View.money3(c)}${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'ho:tax')}</div>
         ${View.closeButton(c)}`;
@@ -51,7 +51,7 @@
     live(c, s, t) {
       if (shownUntil && t >= shownUntil) { shownUntil = 0; setTimeout(() => UI.render()); }   // new patients: redraw once
       const out = { 'ho:next': Fmt.time((H().nextDemandAt(c, t) - t) / 1000), 'ho:tax': Fmt.money(c.taxDebt), 'ho:nh': H().canHire(s, c) < 1 };
-      for (const d of K.depts) out['ho:no:' + d.id] = s.cash < d.price;
+      for (const d of K.depts) out['ho:no:' + d.id] = s.cash < E.up(c, d.price);
       return out;
     },
     actions: {

@@ -150,13 +150,14 @@
 
   // Buy an expansion pack (+5 / +10 / +20 places). The places take a
   // while to build (pack.minutes) and only one expansion runs at a time.
+  const packs = c => cfg(c).packs.map(p => E.upOf(c, p));
   function canExpand(s, c, packIndex) {
-    const p = cfg(c).packs[packIndex];
+    const p = packs(c)[packIndex];
     return !!p && !c.expandUntil && c.capacity + p.add <= cfg(c).maxCapacity && s.cash >= p.price;
   }
   function expand(s, c, packIndex, now) {
     if (!canExpand(s, c, packIndex)) return false;
-    const p = cfg(c).packs[packIndex];
+    const p = packs(c)[packIndex];
     s.cash -= p.price;
     c.invested += p.price;
     c.expandAdd = p.add;
@@ -220,6 +221,6 @@
 
     // Extra helpers the screens use:
     cfg, model, priceOf, lifeHours, lifetimeReturn, isActive, used, free, activeCount, wornCount,
-    health, buy, maxBuyable, replaceCost, replace, replaceAll, replacePlan, replaceEverywhere, scrap, canExpand, expand,
+    health, buy, maxBuyable, replaceCost, replace, replaceAll, replacePlan, replaceEverywhere, scrap, packs, canExpand, expand,
   });
 })();

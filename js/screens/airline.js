@@ -67,7 +67,7 @@
           ${View.kv('Launched', `${n} / ${all}`)}
         </div>
         <div class="list">
-          ${AD.regions.map(r => regionRow(r.id, r.name, `Licence ${Fmt.money(r.licence, true)}`)).join('')}
+          ${AD.regions.map(r => regionRow(r.id, r.name, `Licence ${Fmt.money(A().licencePrice(c, r.id), true)}`)).join('')}
           ${regionRow('intl', 'International', `${A().domesticDone(c)}/${A().DOMESTIC} domestic flights needed`)}
         </div>
 
@@ -104,7 +104,7 @@
     render(p, s, t) {
       const c = E.byUid(s, p.uid), rid = p.rid, intl = rid === 'intl';
       const has = A().hasLicence(c, rid), pr = progress(c, rid);
-      const price = intl ? AD.intlLicence : A().region(rid).licence;
+      const price = A().licencePrice(c, rid);
       // Airports: the region's own, or every region's main hub.
       const codes = intl ? AD.regions.map(r => r.airports[0][0]) : A().region(rid).airports.map(a => a[0]);
       // Flights not launched first (cheapest first), launched ones after.

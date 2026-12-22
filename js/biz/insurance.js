@@ -97,7 +97,7 @@
 
   /* ---------- New kinds of insurance ---------- */
 
-  const nextLine = c => K.lines.find(l => !(l.id in c.lines)) || null;
+  const nextLine = c => E.upOf(c, K.lines.find(l => !(l.id in c.lines)));
   function lineBlocker(s, c) {
     if (!nextLine(c)) return 'max';
     if (c.work) return 'busy';

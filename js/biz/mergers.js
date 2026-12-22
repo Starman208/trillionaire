@@ -146,8 +146,10 @@ const Mergers = (() => {
   const ready = (s, m, t, skips) => progress(s, m, t, skips).every(p => p.done);
   // Price of the level skips chosen.
   const skipTotal = (s, m, t, skips) => progress(s, m, t, skips).reduce((a, p) => a + (p.skipped ? p.skipCost : 0), 0);
+  // The opening fee (a director can make it cheaper).
+  const fee = (s, m) => Math.round(m.fee * E.board(s, 'fees'));
   // Fee + level skips + unpaid tax of the companies used up.
-  const cost = (s, m, t, skips) => m.fee + skipTotal(s, m, t, skips) + inputs(s, m, t, skips).reduce((a, c) => a + c.taxDebt, 0);
+  const cost = (s, m, t, skips) => fee(s, m) + skipTotal(s, m, t, skips) + inputs(s, m, t, skips).reduce((a, c) => a + c.taxDebt, 0);
 
   // Why you can't merge yet ('' = you can).
   function blocker(s, m, t, skips) {
@@ -167,19 +169,21 @@ const Mergers = (() => {
     s.companies = s.companies.filter(c => !used.includes(c));
     // Computers round big sums by tiny fractions of a cent. If that leaves
     // you a hair under the fee, call it exact, so opening can't be refused.
-    s.cash = Math.max(s.cash, m.fee);
+    // startCompany takes the full fee, so what you save is put in first.
+    const less = m.fee - fee(s, m);
+    s.cash = Math.max(s.cash + less, m.fee);
     const c = E.startCompany(s, m.type, null, now, true);
     if (!c) return null;                      // can't happen: blocker checked the cash
-    c.invested += worth;
+    c.invested += worth - less;
     c.mergedFrom = used.map(x => x.name);
     s.mergersDone = (s.mergersDone || 0) + 1;
     E.givePerk(s, m.type, now);               // yours for good (data.js → perks)
     E.note(s, now, { k: 'merge', name: c.name, type: c.type, from: c.mergedFrom });
-    E.deal(s, `Created ${c.name}`, m.fee);
+    E.deal(s, `Created ${c.name}`, m.fee - less);
     return c;
   }
 
-  return { byId, measure, progress, inputs, ready, skipTotal, cost, blocker, merge };
+  return { byId, measure, progress, inputs, ready, skipTotal, fee, cost, blocker, merge };
 })();
 
 if (typeof module !== 'undefined') module.exports = Mergers;

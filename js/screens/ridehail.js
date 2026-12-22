@@ -69,7 +69,7 @@
           <div class="list">${rest.map(m => `<div class="item">
             ${Media.photo(m.wiki, 'map-pin', 'thumb')}
             <div class="grow"><div class="name">${m.name}</div><div class="sub">Market ${Fmt.perHr(m.market, true)} · ${m.hours}h</div></div>
-            <button class="btn small primary" data-act="rhlaunch" data-arg="${m.id}" data-dis="rh:nl:${m.id}">${Fmt.money(RH().launchCost(m.id), true)}</button></div>`).join('')}</div>`
+            <button class="btn small primary" data-act="rhlaunch" data-arg="${m.id}" data-dis="rh:nl:${m.id}">${Fmt.money(RH().launchCost(m.id, c), true)}</button></div>`).join('')}</div>`
           : c.cities.length === R.cities.length ? `<div class="card center">${Icon('trophy', 30)}<div style="margin-top:8px">You're live in every city.</div></div>` : ''}
         <p class="hint">You start with ${R.startShare}% of a city. A promo runs ${R.promoHours} hours: the right answer to the news wins ${R.gainRight} points, any other wins ${R.gainWrong}, up to ${R.maxShare}%. Your share then holds for ${R.holdHours} hours before it slips. Reach ${R.maxShare}% once and that city never drops below ${R.wonFloor}%.</p>
         ${View.section('Numbers')}

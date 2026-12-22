@@ -73,17 +73,17 @@
   /* ---------- Warehouses ---------- */
 
   const coming = (c, id) => c.work.filter(w => w.id === id).length;
-  const priceOf = id => place(id).size * K.warehouse;
+  const priceOf = (id, c) => E.up(c, place(id).size * K.warehouse);
   function buildBlocker(s, c, id) {
     if (!place(id)) return 'none';
     if (houses(c, id) + coming(c, id) >= K.most) return 'max';
     if (c.work.length >= K.teams) return 'teams';
-    return s.cash < priceOf(id) ? 'cash' : '';
+    return s.cash < priceOf(id, c) ? 'cash' : '';
   }
   function build(s, c, id, now) {
     if (buildBlocker(s, c, id)) return false;
-    s.cash -= priceOf(id);
-    c.invested += priceOf(id);
+    s.cash -= priceOf(id, c);
+    c.invested += priceOf(id, c);
     c.work.push({ id, endsAt: now + E.quick(s, K.hours) * HOUR });
     return true;
   }

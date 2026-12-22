@@ -81,7 +81,7 @@
   // which = 'bay' or 'show'
   function nextUpgrade(c, which) {
     const k = which === 'bay' ? K.bay : which === 'lot' ? K.lot : K.showroom;
-    return k.upgrades[which === 'bay' ? c.bayLevel : which === 'lot' ? c.lotLevel : c.showLevel] || null;
+    return E.upOf(c, k.upgrades[which === 'bay' ? c.bayLevel : which === 'lot' ? c.lotLevel : c.showLevel]);
   }
   function upgrade(s, c, which, now) {
     const up = nextUpgrade(c, which), key = which + 'Until';

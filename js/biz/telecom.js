@@ -130,7 +130,7 @@
     E.did(s, 'tower', 1, now);
     return true;
   }
-  const nextLicence = c => signal(c.licence + 1) || null;
+  const nextLicence = c => E.upOf(c, signal(c.licence + 1), 'licence');
   function buyLicence(s, c, now) {
     const x = nextLicence(c);
     if (!x || s.cash < x.licence) return false;

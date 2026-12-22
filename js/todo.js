@@ -24,6 +24,7 @@
      robots   { uid, n }             n stores of the Robot maker are full
      teams    { uid, n }             n robot teams wore out and there are robots to replace them
      path     { uid }                a fully built company can choose a path
+     board    { empty, swap }        seats on the board to fill, or that you may swap again
      checks   { uid }                the Payments company's fraud checks are set wrong
      supply   { uid, to }            a supplier with room, and a company nobody supplies yet
      park     { uid, empty, tired, weekend }  no rides yet, rides to refresh, or a wrong ticket price
@@ -158,6 +159,9 @@ const Todo = (() => {
 
     const full = Paths.waiting(s, t);
     if (full) out.push({ kind: 'path', uid: full.uid });
+
+    const seats = Board.empty(s, t), swap = Board.news(s, t).length;
+    if (seats || swap) out.push({ kind: 'board', empty: seats, swap });
 
     const link = Suppliers.unused(s);
     if (link) out.push({ kind: 'supply', uid: link.from.uid, to: link.to.uid });

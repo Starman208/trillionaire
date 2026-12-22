@@ -89,6 +89,35 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 34 details: Board of directors (built 22 Dec 2026, v2.17, agreed with Tushar)
+- Its own page, opened from Headquarters. News about the board goes in the Today tab.
+- 3 seats, 8 made-up directors. Each has one strength and one trade-off for the whole empire.
+- Hiring costs 12 hours of income. A director can be swapped once every 7 days.
+- Doesn't count towards the 3 boosts per company. Numbers are first guesses.
+
+| Director | Strength | Trade-off | |
+|---|---|---|---|
+| Finance | Tax 15% lower | Upgrades cost 5% more | agreed |
+| Growth | Income 6% higher | Tax 10% higher | agreed |
+| Builder | Timers 10% shorter | Income 2% lower | agreed |
+| People | Managers take 8% instead of 10% | Timers 5% longer | filled in by Claude |
+| Investor | Dividends and rent 15% higher | Business income 2% lower | filled in by Claude |
+| Deal maker | Merger fees and takeovers 10% cheaper | Tax 5% higher | filled in by Claude |
+| Events | World event bonuses 25% stronger | Upgrades cost 5% more | filled in by Claude |
+| Thrifty | Upgrades cost 8% less | Income 2% lower | filled in by Claude |
+
+Tushar agreed to 8 directors but saw only the first 3; the other 5 were listed for him afterwards.
+Use them unless he changes them.
+
+Filled in while building (Tushar hasn't seen these yet):
+- You need a headquarters first. "Once every 7 days" is per seat. A swap costs the 12 hours again. Seats can't be emptied.
+- The 12 hours are your steady income without boosts, counted like the weekly race.
+- "Income" is companies, rent and dividends; the Investor's "business income" is companies only.
+- "Upgrades" is what makes a company bigger for good (levels, places, land, lines, research, branches, regions, merged
+  companies' stages). Not vehicles, planes, rides, plants, wells, towers, stock, staff, the headquarters or real estate.
+- People: only managers with a real job (10% → 8%); the 3% tax-only share stays.
+- Level skips in a merger keep their price; only the fee is cheaper.
+
 ### Batch 33 details: Big orders + A rival (built 22 Dec 2026, v2.16, agreed with Tushar)
 Both live on the Today tab. Prizes are cash, not Stars. Nothing is taken from an existing save.
 
@@ -1451,3 +1480,13 @@ Dec 2026 change batch (Tushar), done:
 - `js/rival.js`: a race ends inside `stretch`, without stopping the clock (like the weekly paper). `Rival.pace` = steady income; a
   company that earns nothing per hour counts with its average since opening; unpaid tax is ignored.
 - Both follow the real week: a Stars skip doesn't move them (the work on an order does get done sooner), developer fast-forward does.
+
+### Board of directors (batch 34): technical notes
+- `E.board(s, key)` = one multiplier for everyone on the board (keys at the top of `js/data/board.js`; 1 = no change). Read in
+  `perkIncome` (income, business), `portfolioBase`/`portMult` (income, invest), `taxPerk`, `quick`, `Managers.fullShare`,
+  `Events.pct`/`dividends`, `Mergers.fee(s, m)` and `Takeovers.pay(s, price)`.
+- Upgrade prices: `E.up(c, price)`, or `E.upOf(c, step, key)` for a copy of a data entry. The company remembers the multiplier in
+  `c.upCost` (missing = 1), set by `E.setUp` when a company opens and when the board changes, so price functions only need `c`.
+  Because `upOf` gives a copy, compare steps by id, not with `===`.
+- Takeover talks (secret price, insults) use the price without the discount; it only comes off when you pay.
+- Tax bills from before a director came keep their size: `taxPerk` counts when money is earned.

@@ -38,6 +38,8 @@ Not yet confirmed or tested:
   across five tabs with a finger and Tushar's real save not tried.
 - Batch 29 (Restaurant chain, Suppliers): tapped through in the browser at iPhone size with an invented
   save; Tushar's real save not tried.
+- Batch 34 (Board of directors): tapped through in the browser at iPhone size with an invented save; every company screen
+  opened with three directors. Not tried on the iPhone, in the light theme or on Tushar's save.
 - Batch 33 (Big orders, A rival): tapped through in the browser at iPhone size with an invented save, also in the
   light theme; a real Monday, and Tushar's real save, not tried.
 - Batch 30 (Insurance, Payments): tapped through in the browser at iPhone size with an invented save (the

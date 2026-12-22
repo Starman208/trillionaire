@@ -56,7 +56,7 @@
       const f = F().cfg(c), word = f.vehicleWord;
       const worn = F().wornCount(c, t);
       const wornCost = c.batches.filter(b => !F().isActive(b, t)).reduce((a, b) => a + F().replaceCost(s, c, b), 0);
-      const packs = f.packs.map((p, i) => `<button class="btn stack" data-act="expand" data-arg="${i}" data-dis="pk:${i}">
+      const packs = F().packs(c).map((p, i) => `<button class="btn stack" data-act="expand" data-arg="${i}" data-dis="pk:${i}">
           +${p.add} places<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(E.quick(UI.state(), p.minutes) * 60)}</span></button>`).join('');
       const health = F().health(c, t);
       return `${View.hero(c, `${E.type(c.type).name} · ${Fmt.count(c.capacity)} places`, t)}

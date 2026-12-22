@@ -107,7 +107,7 @@
     return true;
   }
 
-  const roomPrice = c => K.roomPrices[c.rooms - K.rooms] ?? null;
+  const roomPrice = c => E.up(c, K.roomPrices[c.rooms - K.rooms] ?? null);
   function buyRoom(s, c) {
     const price = roomPrice(c);
     if (price === null || s.cash < price) return false;

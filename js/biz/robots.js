@@ -94,7 +94,7 @@
   /* ---------- Production lines ---------- */
 
   const coming = (c, id) => c.work.filter(w => w.id === id).length;
-  const linePrice = (c, id) => { const x = K.linePrice[lines(c, id) + coming(c, id)]; return x ? x * kind(id).perLine : null; };
+  const linePrice = (c, id) => { const x = K.linePrice[lines(c, id) + coming(c, id)]; return x ? E.up(c, x * kind(id).perLine) : null; };
   function buildBlocker(s, c, id) {
     if (!kind(id)) return 'none';
     if (linePrice(c, id) === null) return 'max';

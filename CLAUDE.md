@@ -20,11 +20,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v2.16, cache `trillionaire-v2-49` (batch 33: Big orders, A rival) |
+| Live version | v2.17, cache `trillionaire-v2-50` (batch 34: Board of directors) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | Batch 34 (Board of directors): agreed and ready in SPEC.md. Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
+| Next | Nothing is agreed yet: plan the next batch first. Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
 
 Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
@@ -92,6 +92,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Two paths (batch 32): free, permanent, never for merged companies. A new core business needs a line in
   `js/paths.js` → `FULL` (what "fully built" means).
 - Big orders and the weekly rival (batch 33) pay cash, never Stars. Losing or ignoring them costs nothing.
+- Board of directors (batch 34): not a boost. Upgrade prices go through `E.up(c, price)` (CODE-MAP.md).
 - Photos come from Wikipedia's REST API at runtime (`page/summary/<title>`, 500px thumbs).
   Where an airport's lead image is a logo, data.js uses the city's article.
 - Price ladder (~3× each): Shop $4.9K, Taxi $20K, Shipping $60K, Restaurant $110K, Factory $200K (large $1.5M),
@@ -107,7 +108,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8677) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8678) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

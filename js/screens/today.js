@@ -61,6 +61,9 @@
         title: `${plural(x.n, 'robot team')} worn out`, sub: `${c.name} has robots to replace ${x.n === 1 ? 'it' : 'them'}.` };
       case 'path': return { icon: 'award', tone: 'accent', go: toCompany,
         title: `${c.name} is fully built`, sub: 'Choose a path for it: more income, for free.' };
+      case 'board': return { icon: 'users', tone: 'accent', go: 'data-act="board"',
+        title: x.empty ? `${plural(x.empty, 'empty seat')} on your board` : `You can swap ${plural(x.swap, 'director')}`,
+        sub: x.empty ? 'Hire a director for the whole empire.' : 'Or keep the board as it is.' };
       case 'checks': return { icon: 'receipt', tone: 'accent', go: toCompany,
         title: 'The fraud checks are off', sub: `${c.name}. Read the hints and set them again.` };
       case 'supply': return { icon: 'link', tone: 'accent', go: toCompany,
@@ -154,12 +157,13 @@
   function eventBanner(s, t) {
     const on = Events.running(s, t)[0], x = on || Events.upcoming(s, t)[0];
     if (!x) return '';
-    const e = Events.byId(x.id);
+    const e = Events.byId(x.id), more = Math.round((E.board(s, 'events') - 1) * 100);
+    const about = e.about + (more ? `, ${more}% stronger thanks to your board` : '');
     return `<div class="card tight" style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
       <span class="${on ? 'green' : 'amber'}">${Icon(e.icon, 22)}</span>
       <div class="grow"><b>${e.name}</b>
-        <div class="muted">${on ? `${e.about} · ends in <span data-live="ev:left">${Fmt.time((x.to - t) / 1000)}</span>`
-          : `${e.about} · starts ${Events.when(x.from, t)}`}</div>${eventGoalLine(s, t)}</div>
+        <div class="muted">${on ? `${about} · ends in <span data-live="ev:left">${Fmt.time((x.to - t) / 1000)}</span>`
+          : `${about} · starts ${Events.when(x.from, t)}`}</div>${eventGoalLine(s, t)}</div>
       <span class="pill ${on ? 'green' : 'amber'}">${on ? 'On now' : 'Soon'}</span></div>`;
   }
 
@@ -171,7 +175,7 @@
   const pageKey = (s, t) => [
     Weekly.unread(s), Save.remind(s, t), eventKey(s, t), OrderView.key(s, t), RivalView.key(s),
     ...Calls.waiting(s, t).map(x => x.n),
-    ...Todo.list(s, t).map(x => x.kind + (x.uid || '') + (x.to || '') + (x.kind === 'taxdue' ? ':' + x.n : '')),
+    ...Todo.list(s, t).map(x => x.kind + (x.uid || '') + (x.to || '') + (x.kind === 'taxdue' ? ':' + x.n : x.kind === 'board' ? `:${x.empty}:${x.swap}` : '')),
   ].join();
 
   const caughtUp = () => `<div class="card empty">${Icon('check', 36)}<div><b>All caught up</b><br>No calls or orders, and nothing on your to-do list.</div></div>`;
@@ -208,6 +212,7 @@
       race: () => RivalView.openResult(),
       goalswap: i => GoalsView.openSwap(i),
       wornall: () => openReplaceAll(),
+      board: () => UI.openIn('profile', 'board'),
       alltodo(a, el, p) { p.allTodo = !p.allTodo; },
       savefile() { BackupView.saveFile(); },   // the weekly backup reminder
       backuplater() { Save.later(); },

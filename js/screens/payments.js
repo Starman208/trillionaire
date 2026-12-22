@@ -34,7 +34,7 @@
             <div class="grow"><div class="name">${x.name}</div><div class="sub">${busy ? `<span>Ready in <span data-live="py:until">${Fmt.time((c.until - t) / 1000)}</span></span>`
               : `<span class="green">${Fmt.perHr(x.income, true)}</span>${has ? '' : `<span>${View.hours(x.hours)}</span>`}`}</div></div>
             ${has ? `<span class="green">${Icon('check', 18)}</span>` : busy ? '<span class="pill blue">Connecting</span>'
-              : x === next ? `<button class="btn small primary" data-act="pysign" data-dis="py:no">${Fmt.money(x.price, true)}</button>` : `<span class="muted">${Fmt.money(x.price, true)}</span>`}</div>`;
+              : i === c.signed ? `<button class="btn small primary" data-act="pysign" data-dis="py:no">${Fmt.money(next.price, true)}</button>` : `<span class="muted">${Fmt.money(E.up(c, x.price), true)}</span>`}</div>`;
         }).join('')}</div>
         ${View.section('Numbers')}
         <div class="card tight">${View.kv('Income with perfect checks', Fmt.perHr(P().full(c)))}${View.money3(c)}${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'py:tax')}</div>

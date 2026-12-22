@@ -65,7 +65,7 @@
         ${rest.length ? `${View.section('Get listed in', going ? 'One at a time' : '')}
           <div class="list">${rest.map(r => `<div class="item"><div class="badge-ic">${Icon('map-pin', 20)}</div>
             <div class="grow"><div class="name">${r.name}</div><div class="sub">Market ×${r.mult} · ${r.hours}h</div></div>
-            <button class="btn small primary" data-act="fgenter" data-arg="${r.id}" data-dis="fg:ne:${r.id}">${Fmt.money(r.fee, true)}</button></div>`).join('')}</div>` : ''}
+            <button class="btn small primary" data-act="fgenter" data-arg="${r.id}" data-dis="fg:ne:${r.id}">${Fmt.money(E.up(c, r.fee), true)}</button></div>`).join('')}</div>` : ''}
         ${View.section('Brands', `${c.brands.length} of ${K.maxBrands}`)}
         ${c.brands.length ? `<div class="list">${c.brands.map(b => `<div class="item"><div class="badge-ic">${Icon('basket', 20)}</div>
             <div class="grow"><div class="name">${b.name}</div><div class="sub">${about(b)}</div>

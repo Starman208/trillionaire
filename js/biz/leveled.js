@@ -26,6 +26,9 @@
   // Price of the upgrade from `level` to `level + 1`.
   const upgradeCost = (v, level) => v.upCost1 * Math.pow(v.upGrowth, level - 1);
 
+  // What the next upgrade of this company costs you (a director can change it).
+  const priceOf = c => E.up(c, upgradeCost(variant(c), c.level));
+
   // Price of all the upgrades from level `from` to level `to` added up.
   function upgradesCost(v, from, to) {
     let sum = 0;
@@ -44,7 +47,7 @@
     const v = variant(c);
     if (isMaxed(c)) return { maxed: true };
     if (c.busyUntil) return { busy: true };
-    const cost = upgradeCost(v, c.level);
+    const cost = priceOf(c);
     return {
       cost,
       seconds: upgradeSeconds(v, c.level, s),
@@ -89,6 +92,6 @@
     shift: (c, back) => { c.busyUntil = back(c.busyUntil); },
 
     // Extra helpers the screens use:
-    variant, incomeAt, upgradeCost, upgradesCost, upgradeSeconds, isMaxed, upgradePlan, upgrade,
+    variant, incomeAt, upgradeCost, priceOf, upgradesCost, upgradeSeconds, isMaxed, upgradePlan, upgrade,
   });
 })();

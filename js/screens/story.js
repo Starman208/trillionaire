@@ -222,7 +222,7 @@ const Chart = (() => {
     { id: 'all',    name: 'All' },
     { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge', 'rival'] },
-    { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'gift'] },
+    { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'director', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
     { id: 'things', name: 'Investments & items', kinds: ['prop', 'unprop', 'share', 'unshare', 'item', 'unitem'] },
   ];
@@ -266,6 +266,7 @@ const Chart = (() => {
     rival: x => ({ icon: 'trophy', color: 'var(--green)', title: `Won the race against ${Rival.person(x.id).name}`, sub: `Income +${Fmt.pct(x.mine, 1)}, theirs +${Fmt.pct(x.target, 1)}` }),
     badge: x => { const b = D.badges.find(y => y.id === x.id); return { icon: b.icon, color: 'var(--amber)', title: `Badge: ${b.name}`, sub: b.desc }; },
     hq: x => { const d = E.D.hq.depts.find(y => y.id === x.what); return { icon: d ? d.icon : 'building', color: 'var(--accent)', title: d ? `${d.name} department complete` : x.what === 'open' ? 'Opened your headquarters' : 'Moved your headquarters', sub: d ? 'Your headquarters' : HQ.city(x.city).name }; },
+    director: x => { const d = Board.person(x.id); return { icon: 'users', color: d.color, title: `${d.name} joined the board`, sub: x.old ? `Instead of ${Board.person(x.old).name}` : d.good }; },
     gift: x => { const k = Giving.cause(x.cause); return { icon: k.icon, color: k.color, title: k.names[x.i], sub: `${Fmt.count(E.D.giving.projects[x.i].lives)} lives changed` }; },
     prop:   x => { const m = RealEstate.model(x.id), c = RealEstate.catOf(x.id); return { icon: c.icon, color: c.color, title: `Bought ${m.name}`, sub: m.where, right: Fmt.money(x.price, true) }; },
     unprop: x => { const m = RealEstate.model(x.id), c = RealEstate.catOf(x.id); return { icon: c.icon, color: c.color, title: `Sold ${m.name}`, sub: m.where, right: '+' + Fmt.money(x.got, true) }; },

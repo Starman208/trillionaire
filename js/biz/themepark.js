@@ -102,7 +102,7 @@
     return back;
   }
 
-  const landPrice = c => K.landPrices[(c.plots - K.startPlots) / K.landStep] ?? null;
+  const landPrice = c => E.up(c, K.landPrices[(c.plots - K.startPlots) / K.landStep] ?? null);
   function buyLand(s, c) {
     const price = landPrice(c);
     if (price === null || s.cash < price) return false;

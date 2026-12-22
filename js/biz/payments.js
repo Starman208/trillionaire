@@ -48,7 +48,7 @@
     return true;
   }
 
-  const nextShop = c => K.shops[c.signed] || null;
+  const nextShop = c => E.upOf(c, K.shops[c.signed]);
   function shopBlocker(s, c) {
     if (!nextShop(c)) return 'max';
     if (c.until) return 'busy';

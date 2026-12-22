@@ -59,7 +59,7 @@
     return true;
   }
 
-  const nextLinePrice = c => K.linePrices[c.lines.length - K.startLines.length] ?? null;
+  const nextLinePrice = c => E.up(c, K.linePrices[c.lines.length - K.startLines.length] ?? null);
   function buyLine(s, c) {
     const p = nextLinePrice(c);
     if (p === null || s.cash < p) return false;
@@ -71,7 +71,7 @@
 
   /* ---------- Research ---------- */
 
-  const nextStep = c => K.steps[c.node + 1] || null;
+  const nextStep = c => E.upOf(c, K.steps[c.node + 1], 'cost');
   const canResearch = (s, c) => !!nextStep(c) && !c.research && s.cash >= nextStep(c).cost;
   function startResearch(s, c, now) {
     if (!canResearch(s, c)) return false;

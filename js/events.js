@@ -76,9 +76,9 @@ const Events = (() => {
   const upcoming = (s, t) => state(s).list.filter(x => x.from > t);
   const sum = (list, key) => list.reduce((a, x) => a + (byId(x.id).bonus[key] || 0), 0);
 
-  // Extra income for one company right now (0.4 = +40%).
-  const pct = (s, c, t) => sum(running(s, t), c.type);
-  const dividends = (s, t) => sum(running(s, t), 'dividends');
+  // Extra income for one company right now (0.4 = +40%). A director can make it stronger.
+  const pct = (s, c, t) => sum(running(s, t), c.type) * E.board(s, 'events');
+  const dividends = (s, t) => sum(running(s, t), 'dividends') * E.board(s, 'events');
 
   // "tomorrow at 9:00", "Thursday at 21:00", "today at 18:00"
   function when(at, t) {

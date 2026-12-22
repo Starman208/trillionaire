@@ -12,7 +12,7 @@
   const houses = n => plural(n, 'warehouse');
 
   const buildButton = (c, p) => (G().houses(c, p.id) + G().coming(c, p.id) >= K.most ? `<span class="green">${Icon('check', 18)}</span>`
-    : `<button class="btn small" data-act="dgbuild" data-arg="${p.id}" data-dis="dg:n:${p.id}" aria-label="Build a warehouse in ${p.name}">${Icon('plus', 13)} ${Fmt.money(G().priceOf(p.id), true)}</button>`);
+    : `<button class="btn small" data-act="dgbuild" data-arg="${p.id}" data-dis="dg:n:${p.id}" aria-label="Build a warehouse in ${p.name}">${Icon('plus', 13)} ${Fmt.money(G().priceOf(p.id, c), true)}</button>`);
   const comingText = (c, p) => { const n = G().coming(c, p.id); return n ? `<span>+${n} being built</span>` : ''; };
 
   function placeCard(c, p, t) {

@@ -121,10 +121,11 @@
   const skillSum = list => list.reduce((a, x) => a + x.s, 0);
 
   /* ---------- Desks (office), one expansion at a time ---------- */
-  const canExpand = (s, c, i) => !!T.seatPacks[i] && !c.deskUntil && s.cash >= T.seatPacks[i].price && c.seats + T.seatPacks[i].add <= T.seatsMax;
+  const packs = c => T.seatPacks.map(p => E.upOf(c, p));
+  const canExpand = (s, c, i) => !!T.seatPacks[i] && !c.deskUntil && s.cash >= packs(c)[i].price && c.seats + T.seatPacks[i].add <= T.seatsMax;
   function expand(s, c, i, now) {
     if (!canExpand(s, c, i)) return false;
-    const p = T.seatPacks[i];
+    const p = packs(c)[i];
     s.cash -= p.price;
     c.invested += p.price;
     c.deskAdd = p.add;
@@ -364,7 +365,7 @@
 
     // Extra helpers the screens use:
     role, roleOf, project, chance, freeSeats, wagesPerHr, interviewCost, interview, advancedCost,
-    advancedHire, fire, matches, fireWhere, inArea, freeIn, skillSum, canExpand, expand, pickFrom,
+    advancedHire, fire, matches, fireWhere, inArea, freeIn, skillSum, packs, canExpand, expand, pickFrom,
     team, hoursFor, start, startMany, maxStarts, recent, repeatPlan, repeat, repeatable, repeatAll, togglePin, pending, canResume, resume,
   });
 })();

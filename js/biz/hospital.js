@@ -93,9 +93,9 @@
     E.did(s, 'doctor', n, now);
     return true;
   }
-  const nextDept = c => K.depts.find(d => !isOpen(c, d.id)) || null;      // the cheapest closed one
+  const nextDept = c => E.upOf(c, K.depts.find(d => !isOpen(c, d.id)));      // the cheapest closed one
   function openDept(s, c, id, now) {
-    const d = dept(id);
+    const d = E.upOf(c, dept(id));
     if (!d || isOpen(c, id) || s.cash < d.price) return false;
     s.cash -= d.price;
     c.invested += d.price;

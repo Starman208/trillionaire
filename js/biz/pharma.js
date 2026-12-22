@@ -81,7 +81,7 @@
     return true;
   }
 
-  const labPrice = c => K.labPrices[c.labs.length - K.labs] ?? null;
+  const labPrice = c => E.up(c, K.labPrices[c.labs.length - K.labs] ?? null);
   function buyLab(s, c) {
     const price = labPrice(c);
     if (price === null || s.cash < price) return false;

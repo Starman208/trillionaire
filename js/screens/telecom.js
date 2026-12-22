@@ -48,7 +48,7 @@
           <div class="grow"><div class="name">${x.name}: pays ${Math.round(x.pay / K.signals[0].pay)}×</div>
             <div class="sub"><span>${{ round: 'Reaches 8 squares around it', cross: 'Reaches 4 squares next to it', none: 'Only its own square' }[x.reach]}</span></div>
             <div class="sub"><span>${Fmt.money(x.price, true)} a tower, ${View.hours(x.hours)}</span></div></div>
-          ${c.licence >= x.g ? `<div class="right">${Icon('check', 18)}</div>` : x === next ? `<button class="btn small primary" data-act="tclic" data-dis="tc:nl">Licence ${Fmt.money(x.licence, true)}</button>` : `<div class="right">${Icon('lock', 18)}</div>`}</div>`).join('')}</div>
+          ${c.licence >= x.g ? `<div class="right">${Icon('check', 18)}</div>` : next && x.g === next.g ? `<button class="btn small primary" data-act="tclic" data-dis="tc:nl">Licence ${Fmt.money(next.licence, true)}</button>` : `<div class="right">${Icon('lock', 18)}</div>`}</div>`).join('')}</div>
         <p class="hint">A square pays for its best signal only, so overlap earns nothing. A newer tower keeps the older signals.</p>
         ${View.section('Numbers')}
         <div class="card tight">${View.money3(c)}${View.kv('Unpaid tax', Fmt.money(c.taxDebt), 'tc:tax')}</div>
