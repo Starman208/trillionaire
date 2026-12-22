@@ -204,7 +204,7 @@ shop ($2.38T) bring it to $82B/hr. A setting 1, 2, 3 or 4 steps off keeps 92, 78
 
 ### Batch 29 details: Suppliers + Restaurant chain (built 22 Dec 2026, v2.12, agreed with Tushar)
 As built: 12 branches with the best menu average about $0.93M/hr ($10.3M invested). Every guest pays
-$40; dishes move up to 20 popularity points at midnight. Slots 31 to 36 cost 400Qa to 400Qi. Today
+$40; dishes move up to 20 popularity points at midnight. Slots 31 to 36 cost 400Qa to 400Qi (cheaper since v3.2, see SPEC.md). Today
 speaks up when the menu earns under 85% of the day's best, and when a supplier link is free.
 **Restaurant chain** ($110K, up to ~$1M/hr with 12 branches; merges into the Delivery giant, batch 31)
 - Choose 6 of 18 dishes. Each has a cost, a cooking speed and a popularity. Too many slow dishes and

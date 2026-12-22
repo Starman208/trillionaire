@@ -33,7 +33,7 @@ const Save = (() => {
 
   // Fill in anything an older v2 save might be missing.
   function migrate(s) {
-    const fresh = Economy.newGame(Date.now()), old = !s.story, noPerks = !s.perks;
+    const fresh = Economy.newGame(Date.now()), old = !s.story, noPerks = !s.perks, oldSlots = !s.slotRefund;
     for (const k in fresh) if (s[k] === undefined) s[k] = fresh[k];
     s.settings = { ...fresh.settings, ...s.settings };
     // A save from before the net worth chart: fill in what it remembers.
@@ -41,6 +41,13 @@ const Save = (() => {
     if (old) s.story = Story.begin(s);
     // A save from before merger perks: you get the ones you've earned.
     if (noPerks) s.perks = Economy.perksFromHistory(s);
+    // Slots became cheaper in v3.2: pay back the difference for the ones you
+    // bought. Once only: slotRefund (filled in above) marks the save as done.
+    // The developer game got its slots for free, so it gets nothing back.
+    if (oldSlots && !s.dev) {
+      const D = Economy.D;
+      for (let i = 0; i < s.slotsBought; i++) s.cash += (D.slotPricesOld[i] - D.slotPrices[i]) || 0;
+    }
     // A daily goal this version doesn't know (from another version)? Pick new ones.
     if (s.goals.list.some(g => !Goals.KINDS[g.id])) s.goals = fresh.goals;
     return s;

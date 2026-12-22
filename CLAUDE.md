@@ -20,7 +20,7 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v3.1, cache `trillionaire-v3-2` (smaller vaults for the Payments and Holding mergers) |
+| Live version | v3.2, cache `trillionaire-v3-3` (cheaper slots from 15 on; smaller vaults for the Payments and Holding mergers) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |

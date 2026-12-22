@@ -140,6 +140,10 @@ which is the ceiling (was 25). Old saves just get 5 extra free slots.
 Changed by Tushar (22 Dec 2026): smaller vaults for two mergers. Payments needs $20B in the vault (was $50B)
 and Holding $200B (was $420B), so a bank at level 25 and 32 is enough (was 28 and 35). The bank itself is unchanged.
 
+Changed by Tushar (22 Dec 2026, v3.2): cheaper slots from 15 on, because businesses never earned enough for the old
+prices. Slot 15 $250M, 20 $6B, 25 $45B, 30 $250B, 36 $2T (was $400Qi); about $6.8T for all of 15 to 36. Slots 9 to 14
+and the limit of 36 are unchanged. Slots bought at the old prices are paid back once (`slotRefund` in the save).
+
 To explore later, not agreed: start again with a permanent income boost once everything is
 built (after Mars colony).
 

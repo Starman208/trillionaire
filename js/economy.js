@@ -150,6 +150,7 @@ const Economy = (() => {
       totalTaxPaid: 0,
       taxPayments: 0,
       slotsBought: 0,       // extra slots bought on top of the free ones
+      slotRefund: 1,        // 1 = bought at (or paid back to) the cheaper v3.2 prices
       companies: [],        // every company you own (see startCompany)
       nextUid: 1,           // gives each company a unique number
       letters: {},          // "Taxi company A, B, C…" counters
