@@ -84,7 +84,7 @@
     const m = Mergers.byId('payments');
     const run = ids => {
       const s = start(), add = ty => E.startCompany(s, ty, null, T0), ins = add('insurance'), bank = add('bank'), it = add('it');
-      ins.earned = 10e9; it.earned = 2e9; bank.level = D.bank.levels; bank.vault = 50e9; seat(s, ...ids);
+      ins.earned = 10e9; it.earned = 2e9; bank.level = D.bank.levels; bank.vault = 20e9; seat(s, ...ids);
       const cost = s.cash = Mergers.cost(s, m, T0), c = Mergers.merge(s, 'payments', T0);
       return { cost, left: s.cash, c };
     };

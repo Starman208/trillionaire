@@ -196,7 +196,7 @@ shop ($2.38T) bring it to $82B/hr. A setting 1, 2, 3 or 4 steps off keeps 92, 78
 - Manager: decides for you, but is less sharp on tricky cases.
 
 **Payments company** (merger, ~$12B fee, starts ~$4B/hr, up to ~$80B/hr)
-- Needs: Insurance that has earned $10B, Bank with $50B in the vault, IT that has earned $2B.
+- Needs: Insurance that has earned $10B, Bank with $20B in the vault (was $50B until v3.1), IT that has earned $2B.
 - Sign up shops, set how strict fraud checks are: too strict loses customers, too loose lets fraud
   in. The best setting moves every 8 hours, with hints.
 - Manager: adjusts the checks. Signing up shops is a switch.
@@ -809,7 +809,7 @@ Waiting for building levels is the main friction in mergers, so players can pay 
 - The skip money is spent for good: it does **not** go into the new company's value.
 - Examples at 5×: large shop 5→10 $13M; small factory 10→20 $38M; large factory
   25→50 $3.6B, 40→50 $2.7B.
-- Holding's $420B vault stays a real requirement, even though vault size depends on
+- Holding's vault need ($420B, $200B since v3.1) stays a real requirement, even though vault size depends on
   bank levels.
 
 ### Ride-hailing app, as built (details agreed with Tushar, 16 Dec 2026)

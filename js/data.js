@@ -522,7 +522,7 @@ const GameData = {
       effect: 'Earns about $6B/hr from the start. Sign up 12 kinds of shop and set how strict the fraud checks are: the best setting moves every 8 hours, and two hints tell you where to. With everyone signed up it reaches about $80B/hr.',
       needs: [
         { kind: 'earned', type: 'insurance', amount: 10e9, label: 'Insurance company that has earned $10B' },
-        { kind: 'vault', type: 'bank', amount: 50e9, label: 'Bank with $50B in the vault' },
+        { kind: 'vault', type: 'bank', amount: 20e9, label: 'Bank with $20B in the vault' },
         { kind: 'earned', type: 'it', amount: 2e9, label: 'IT company that has earned $2B' },
       ] },
     { id: 'mediagroup', type: 'mediagroup', fee: 20e9,
@@ -564,7 +564,7 @@ const GameData = {
     { id: 'holding', type: 'holding', fee: 100e9,
       effect: 'Earns $60B/hr from the start. 12 stages of acquisitions raise it to about $2T/hr.',
       needs: [
-        { kind: 'vault', type: 'bank', amount: 420e9, label: 'Bank with $420B in the vault' },
+        { kind: 'vault', type: 'bank', amount: 200e9, label: 'Bank with $200B in the vault' },
         { kind: 'shares', amount: 40e9, label: 'Shares worth $40B (you keep them)' },
       ] },
   ],

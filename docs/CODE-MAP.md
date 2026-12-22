@@ -32,7 +32,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Showing one of the player's companies: `View.logo(c)`, not `View.typeIcon(c.type)`.
 - [ ] Anything that uses sideways drags: list it in ui.js `usesSideways`.
 - [ ] New core business (not a merger): a line in `js/paths.js` → `FULL`, what "fully built" means (a test checks it).
-- [ ] Bump `CACHE` in `sw.js` and the version in `js/screens/profile.js` ("Version 3.0"). Run the tests.
+- [ ] Bump `CACHE` in `sw.js` and the version in `js/screens/profile.js` ("Version 3.1"). Run the tests.
 
 ## How the code fits together
 - **Rules (no screen code):** `js/economy.js` is the core (state, slots, time passing, tax,

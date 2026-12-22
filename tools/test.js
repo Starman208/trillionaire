@@ -518,7 +518,7 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   {
     const h = E.newGame(t); h.cash = 2e12; h.slotsBought = 5;
     const b = E.startCompany(h, 'bank', null, t);
-    b.level = 35; b.vault = 420e9; b.vaultAt = t;
+    b.level = 32; b.vault = 200e9; b.vaultAt = t;
     check('a big fortune without shares is not enough for Holding', Mergers.progress(h, hm, t)[0].ok && !Mergers.ready(h, hm, t));
     for (const id of ['wavelink', 'castle']) Shares.buy(h, id, Shares.maxOwn(id), t);
     const had = JSON.stringify(h.shares);

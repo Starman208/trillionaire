@@ -36,9 +36,12 @@
     const ins = add('insurance'), bank = add('bank'), it = add('it'), big = add('bank'), farm = add('farm'), shop = E.startCompany(s, 'shop', 'local', T0);
     ins.earned = 9e9; it.earned = 2e9; for (const b of [bank, big]) b.level = D.bank.levels; bank.vault = 60e9; big.vault = 400e9;
     check('payments merger: $9B of insurance is not enough', Mergers.blocker(s, m, T0) === 'needs'); ins.earned = 10e9;
-    bank.dep = D.bank.deposit.min; bank.loan = D.bank.loan.max; bank.vault = 50e9; const most = E.incomePerHr(bank, T0) + 250e6;
+    bank.dep = D.bank.deposit.min; bank.loan = D.bank.loan.max; bank.vault = 20e9; const most = E.incomePerHr(bank, T0) + 250e6;
     const c = Mergers.merge(s, 'payments', T0);
     check('payments merger: uses up three, keeps the bigger bank', c && c.type === 'payments' && s.companies.includes(big) && !s.companies.includes(bank) && !s.companies.includes(ins) && !s.companies.includes(it));
+    // Agreed 22 Dec 2026: a level 25 bank is big enough for Payments, a level 32 one for Holding.
+    const vault = id => Mergers.byId(id).needs.find(n => n.kind === 'vault').amount, size = E.mechanics.bank.capacity;
+    check('vault needs: level 25 for Payments, 32 for Holding', size(25) >= vault('payments') && size(24) < vault('payments') && size(32) >= vault('holding') && size(31) < vault('holding'));
     check('payments merger: earns more than what it used up, even with fair checks', K.base * 0.85 > most);
     check('payments perk: crops sell for 10% more, shops don\'t', near(E.perkIncome(s, farm), 1.1) && near(E.perkIncome(s, shop), 1));
     const cash = s.cash; E.earnLump(s, farm, 1000, T0, null); check('payments perk: …and it is really paid', near(s.cash - cash, 1100, 1e-3));

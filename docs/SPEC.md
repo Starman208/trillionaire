@@ -137,6 +137,9 @@ Changed by Tushar (19 Dec 2026): 8 free business slots (`freeSlots: 8`), because
 expensive for expanding. The old paid prices now start at slot 9 ($25K) and run to slot 30,
 which is the ceiling (was 25). Old saves just get 5 extra free slots.
 
+Changed by Tushar (22 Dec 2026): smaller vaults for two mergers. Payments needs $20B in the vault (was $50B)
+and Holding $200B (was $420B), so a bank at level 25 and 32 is enough (was 28 and 35). The bank itself is unchanged.
+
 To explore later, not agreed: start again with a permanent income boost once everything is
 built (after Mars colony).
 
