@@ -49,6 +49,10 @@
         sub: `${c.name}. ${x.empty ? 'Put your brands on the shelves.' : 'Put the brands that fit at eye level.'}` };
       case 'menu': return { icon: 'utensils', tone: 'accent', go: toCompany,
         title: 'Tastes have changed', sub: `${c.name}. Another menu would earn more today.` };
+      case 'insure': return { icon: 'shield', tone: 'accent', go: toCompany,
+        title: `${plural(x.n, 'customer')} waiting`, sub: `${c.name}. Accept, charge more or refuse.` };
+      case 'checks': return { icon: 'receipt', tone: 'accent', go: toCompany,
+        title: 'The fraud checks are off', sub: `${c.name}. Read the hints and set them again.` };
       case 'supply': return { icon: 'link', tone: 'accent', go: toCompany,
         title: `Supply ${E.byUid(UI.state(), x.to).name}`, sub: `${c.name} can do it for free. Extra income for the customer.` };
       case 'park': return { icon: 'ferris', tone: 'accent', go: toCompany,

@@ -192,7 +192,8 @@ const Economy = (() => {
   const strength = c => (c && c.strength && D.takeovers.strengths[c.strength]) || {};
   // Perks that raise a company's income, as one multiplier.
   const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1)
-    * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1) * (strength(c).income || 1);
+    * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1) * ((perk(s, 'payments').types || []).includes(c.type) ? perk(s, 'payments').sales : 1)
+    * (strength(c).income || 1);
   // c = that company's own tax bill (its strength may help); leave it out for what counts for all.
   const taxPerk = (s, c) => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1) * (strength(c).tax || 1);
   // The headquarters (js/hq.js) plugs in here: its departments make tax,

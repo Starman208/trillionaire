@@ -100,30 +100,16 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 27. Takeovers (built 22 Dec 2026; details in spec-done.md)
 - [x] 28. Today tab; Empire boost moves to the Stars screen (built 22 Dec 2026; details in spec-done.md)
 - [x] 29. Suppliers + Restaurant chain (built 22 Dec 2026; details in spec-done.md)
-- [ ] 30. Insurance company + Payments company (**agreed 22 Dec 2026, ready to build**; details below)
+- [x] 30. Insurance company + Payments company (built 22 Dec 2026; details in spec-done.md)
 - [ ] 31. Railway + Delivery giant (**agreed 22 Dec 2026, ready to build**; details below)
 - [ ] 32. Robot maker + Two paths (**agreed 22 Dec 2026, ready to build**; details below)
 - Later, no number yet: Big orders, a rival, board of directors (news about them goes in the Today tab; hiring the board gets its own page)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
-### Batches 30 to 32: agreed with Tushar, 22 Dec 2026
+### Batches 31 and 32: agreed with Tushar, 22 Dec 2026
 Numbers marked ~ are first guesses: tune them with `tools/balance.js` while building. Existing saves
 lose nothing; everything here is an addition. Every business also gets the usual extras from the
 checklist (to-dos on Today, daily goals, calls, history, manager job for 10%, light theme).
-
-### Batch 30 details: Insurance company + Payments company
-**Insurance company** ($250M, up to ~$250M/hr; merges into the Payments company)
-- Every 8 hours 6 customers apply, each with 3 clues about their risk. Accept, charge more or refuse.
-- Policies run for 3 days. Claims can shrink the profit, never below zero.
-- Starts with cars; homes, travel, ships and satellites are unlocked later.
-- Manager: decides for you, but is less sharp on tricky cases.
-
-**Payments company** (merger, ~$12B fee, starts ~$4B/hr, up to ~$80B/hr)
-- Needs: Insurance that has earned $10B, Bank with $50B in the vault, IT that has earned $2B.
-- Sign up shops, set how strict fraud checks are: too strict loses customers, too loose lets fraud
-  in. The best setting moves every 8 hours, with hints.
-- Manager: adjusts the checks. Signing up shops is a switch.
-- Perk: buildings, used cars, IT projects and crops sell for 10% more.
 
 ### Batch 31 details: Railway + Delivery giant
 **Railway** ($35B, up to ~$7B/hr; merges into the Delivery giant)

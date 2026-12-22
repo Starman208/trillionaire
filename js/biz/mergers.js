@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    A merger takes some of your companies, USES THEM UP, and opens one
    exclusive company in their place (Clothing brand, Food giant, Ride-hailing app,
-   Car maker, Space agency, Resort group, AI lab, Holding company). The list of mergers and what each needs is in
+   Car maker, Space agency, Payments company, Resort group, AI lab, Holding company). The list of mergers and what each needs is in
    data.js → mergers.
 
    For each requirement we look through your companies for the one that

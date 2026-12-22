@@ -229,6 +229,13 @@
         rows: View.kv('Comes with', `${k.startCrews} crews, 1 open iron mine`) + View.kv('Best mineral earns about', Fmt.perHr(k.minerals[k.minerals.length - 1].perHr)),
       };
     }
+    if (typeId === 'insurance') {
+      const k = D.insurance;
+      return {
+        text: 'Six customers apply every 8 hours. Read their clues, then accept them, charge more or refuse. Policies pay for 3 days, but risky customers make claims. Later you can insure homes, travel, ships and satellites. Also an ingredient for the Payments company.',
+        rows: View.kv('Comes with', 'Car insurance') + View.kv('A car policy pays about', Fmt.perHr(k.lines[0].pay)),
+      };
+    }
     if (typeId === 'power') {
       const k = D.power;
       return {

@@ -18,6 +18,8 @@
      chips    { uid, empty, low }  chip lines standing still, or better off switching
      train    { uid }            AI lab not training, and you can afford it
      menu     { uid }                another restaurant menu would clearly earn more today
+     insure   { uid, n }             customers waiting for an answer from your insurance company
+     checks   { uid }                the Payments company's fraud checks are set wrong
      supply   { uid, to }            a supplier with room, and a company nobody supplies yet
      park     { uid, empty, tired, weekend }  no rides yet, rides to refresh, or a wrong ticket price
      doctors  { uid, gain }          sharing them out again earns `gain` more per hour
@@ -88,6 +90,11 @@ const Todo = (() => {
       if ((ripe && (!E.managed(c) || full)) || empty) out.push({ kind: 'farm', uid: c.uid, ripe: E.managed(c) && !full ? 0 : ripe, empty, full });
     }
     for (const c of ofKind('restaurant')) if (!E.working(c) && K.restaurant.quality(c, t) < D.restaurant.todoAt) out.push({ kind: 'menu', uid: c.uid });
+    for (const c of ofKind('insurance')) {
+      const n = E.working(c) ? 0 : K.insurance.waiting(c, t).length;
+      if (n) out.push({ kind: 'insure', uid: c.uid, n });
+    }
+    for (const c of ofKind('payments')) if (!E.working(c) && K.payments.kept(c, t) < D.payments.todoAt) out.push({ kind: 'checks', uid: c.uid });
     for (const c of ofKind('themepark')) {
       const P = K.themepark, empty = !c.rides.length;
       if (empty ? s.cash < D.themepark.rides[0].price || (E.working(c) && c.manager.expand) : E.working(c)) continue;

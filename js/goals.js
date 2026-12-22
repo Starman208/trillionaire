@@ -158,6 +158,9 @@ const Goals = (() => {
     const b = D.restaurant.branches[c.open + (c.until ? 1 : 0)];
     return !growing(c) && b && c.until <= t + left * HOUR / 2 && b.price <= budget(s, t);
   });
+  // Customers to decide about: those waiting now, or a round that still comes in time.
+  const insurable = (s, t, left) => (byHand(s, 'insurance').some(c => M.insurance.waiting(c, t).length >= 6 || M.insurance.nextRoundAt(c, t) <= t + left * HOUR / 2) ? 6 : 0);
+  const checkable = (s, t, left) => byHand(s, 'payments').some(c => c.set !== M.payments.round(c, t) || M.payments.nextRoundAt(c, t) <= t + left * HOUR / 2);
   // A ride that fits on the land you have, and money for it.
   const rideable = (s, t) => ofKind(s, 'themepark').some(c => !growing(c) &&
     D.themepark.rides.some(k => ['', 'cash'].includes(M.themepark.buildBlocker(s, c, k.id)) && k.price <= budget(s, t)));
@@ -215,6 +218,8 @@ const Goals = (() => {
     harvest:  { size: 'medium', on: 'harvest', need: harvests },
     menu:     { size: 'easy',   on: 'menu',    need: s => (byHand(s, 'restaurant').length ? 1 : 0) },
     branch:   { size: 'medium', on: 'branch',  need: (s, t, left) => (branchable(s, t, left) ? 1 : 0) },
+    insure:   { size: 'medium', on: 'insure',  need: insurable },
+    checks:   { size: 'easy',   on: 'checks',  need: (s, t, left) => (checkable(s, t, left) ? 1 : 0) },
     ride:     { size: 'medium', on: 'ride',    need: (s, t) => (rideable(s, t) ? 1 : 0) },
     freshen:  { size: 'medium', on: 'freshen', need: (s, t, left) => (freshenable(s, t, left) ? 1 : 0) },
     doctors:  { size: 'medium', on: 'doctor',  need: hireable },

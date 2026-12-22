@@ -38,6 +38,8 @@ Not yet confirmed or tested:
   across five tabs with a finger and Tushar's real save not tried.
 - Batch 29 (Restaurant chain, Suppliers): tapped through in the browser at iPhone size with an invented
   save; Tushar's real save not tried.
+- Batch 30 (Insurance, Payments): tapped through in the browser at iPhone size with an invented save (the
+  merger itself only in the tests); Tushar's real save not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

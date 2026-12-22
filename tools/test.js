@@ -10,19 +10,19 @@
 
 // Load the game files the same way in jsc (load) or Node (require).
 if (typeof require === 'undefined') {
-  ['js/data.js', 'js/data/cars.js', 'js/data/office.js', 'js/data/managers.js', 'js/data/themepark.js', 'js/data/hospital.js', 'js/data/tvnet.js', 'js/data/telecom.js', 'js/data/pharma.js', 'js/data/mediagroup.js', 'js/data/resort.js', 'js/data/legacy.js', 'js/data/takeovers.js', 'js/data/restaurant.js', 'js/data/suppliers.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
+  ['js/data.js', 'js/data/cars.js', 'js/data/office.js', 'js/data/managers.js', 'js/data/themepark.js', 'js/data/hospital.js', 'js/data/tvnet.js', 'js/data/telecom.js', 'js/data/pharma.js', 'js/data/mediagroup.js', 'js/data/resort.js', 'js/data/legacy.js', 'js/data/takeovers.js', 'js/data/restaurant.js', 'js/data/insurance.js', 'js/data/payments.js', 'js/data/suppliers.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
    'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js', 'js/biz/ailab.js', 'js/biz/farm.js', 'js/biz/foodgiant.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/themepark.js', 'js/biz/hospital.js', 'js/biz/tvnet.js', 'js/biz/telecom.js', 'js/biz/pharma.js', 'js/biz/mediagroup.js', 'js/biz/resort.js', 'js/biz/restaurant.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/hq.js', 'js/giving.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js', 'js/names.js', 'js/calls.js', 'js/weekly.js', 'js/takeovers.js', 'js/suppliers.js', 'js/save.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/themepark.js', 'js/biz/hospital.js', 'js/biz/tvnet.js', 'js/biz/telecom.js', 'js/biz/pharma.js', 'js/biz/mediagroup.js', 'js/biz/resort.js', 'js/biz/restaurant.js', 'js/biz/insurance.js', 'js/biz/payments.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/hq.js', 'js/giving.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js', 'js/names.js', 'js/calls.js', 'js/weekly.js', 'js/takeovers.js', 'js/suppliers.js', 'js/save.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
-  require('../js/data/cars.js'); require('../js/data/office.js'); require('../js/data/managers.js'); require('../js/data/themepark.js'); require('../js/data/hospital.js'); require('../js/data/tvnet.js'); require('../js/data/telecom.js'); require('../js/data/pharma.js'); require('../js/data/mediagroup.js'); require('../js/data/resort.js'); require('../js/data/legacy.js'); require('../js/data/takeovers.js'); require('../js/data/restaurant.js'); require('../js/data/suppliers.js');
+  require('../js/data/cars.js'); require('../js/data/office.js'); require('../js/data/managers.js'); require('../js/data/themepark.js'); require('../js/data/hospital.js'); require('../js/data/tvnet.js'); require('../js/data/telecom.js'); require('../js/data/pharma.js'); require('../js/data/mediagroup.js'); require('../js/data/resort.js'); require('../js/data/legacy.js'); require('../js/data/takeovers.js'); require('../js/data/restaurant.js'); require('../js/data/insurance.js'); require('../js/data/payments.js'); require('../js/data/suppliers.js');
   global.Economy = require('../js/economy.js');
   require('../js/biz/leveled.js'); require('../js/biz/fleet.js');
   require('../js/biz/construction.js'); require('../js/biz/dealership.js');
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
   require('../js/biz/mining.js'); require('../js/biz/power.js'); require('../js/biz/chips.js'); require('../js/biz/ailab.js');
-  require('../js/biz/farm.js'); require('../js/biz/foodgiant.js'); require('../js/biz/themepark.js'); require('../js/biz/hospital.js'); require('../js/biz/tvnet.js'); require('../js/biz/telecom.js'); require('../js/biz/pharma.js'); require('../js/biz/mediagroup.js'); require('../js/biz/resort.js'); require('../js/biz/restaurant.js');
+  require('../js/biz/farm.js'); require('../js/biz/foodgiant.js'); require('../js/biz/themepark.js'); require('../js/biz/hospital.js'); require('../js/biz/tvnet.js'); require('../js/biz/telecom.js'); require('../js/biz/pharma.js'); require('../js/biz/mediagroup.js'); require('../js/biz/resort.js'); require('../js/biz/restaurant.js'); require('../js/biz/insurance.js'); require('../js/biz/payments.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
   global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.Suppliers = require('../js/suppliers.js'); global.HQ = require('../js/hq.js'); global.Giving = require('../js/giving.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js'); global.Managers = require('../js/managers.js'); global.Names = require('../js/names.js'); global.Calls = require('../js/calls.js'); global.Weekly = require('../js/weekly.js'); global.Takeovers = require('../js/takeovers.js'); global.Save = require('../js/save.js');
@@ -1784,7 +1784,7 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
 
 /* ---- Newer features: each has its own file in tools/tests/ ----
    They can use everything above (check, near, E, D, H). Add the name here. */
-const TEST_FILES = ['cars', 'office', 'managers', 'themepark', 'hospital', 'tvnet', 'telecom', 'pharma', 'mediagroup', 'resort', 'legacy', 'takeovers', 'today', 'restaurant', 'suppliers'];   // e.g. 'football' = tools/tests/football.js
+const TEST_FILES = ['cars', 'office', 'managers', 'themepark', 'hospital', 'tvnet', 'telecom', 'pharma', 'mediagroup', 'resort', 'legacy', 'takeovers', 'today', 'restaurant', 'suppliers', 'insurance', 'payments'];   // e.g. 'football' = tools/tests/football.js
 for (const name of TEST_FILES) {
   const file = `tools/tests/${name}.js`;
   if (typeof require === 'undefined') load(file);

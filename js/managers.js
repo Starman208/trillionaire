@@ -301,6 +301,17 @@ const Managers = (() => {
       });
     },
 
+    // Everyone who applies. (A guess: see guess() in biz/insurance.js.)
+    insurance(w) {
+      const n = M.insurance.decideAll(w.s, w.c, w.t);
+      if (n) w.note('insure', n);
+    },
+
+    // The best setting for the fraud checks.
+    payments(w) {
+      if (M.payments.setBest(w.c, w.t)) w.note('checks', 1);
+    },
+
     // The best menu for today's tastes.
     restaurant(w) {
       if (M.restaurant.setBest(w.c, w.t)) w.note('menu', 1);
@@ -459,6 +470,18 @@ const Managers = (() => {
     foodgiant(w) {
       const { s, c, t } = w, G = M.foodgiant, r = G.nextRegion(c);
       if (r && !c.entering) w.pay(r.fee, 'region', 1, () => G.enter(s, c, r.id, t), true);
+    },
+
+    // The next kind of insurance.
+    insurance(w) {
+      const { s, c, t } = w, I = M.insurance, l = I.nextLine(c);
+      if (l && !c.work) w.invest(l.price, 'insline', 1, () => I.openLine(s, c, t), true);
+    },
+
+    // The next kind of shop.
+    payments(w) {
+      const { s, c, t } = w, P = M.payments, x = P.nextShop(c);
+      if (x && !c.until) w.invest(x.price, 'signup', 1, () => P.signUp(s, c, t), true);
     },
 
     // The next branch, one at a time.

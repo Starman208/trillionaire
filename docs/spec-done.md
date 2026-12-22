@@ -89,6 +89,24 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 30 details: Insurance company + Payments company (built 22 Dec 2026, v2.13, agreed with Tushar)
+As built: Insurance reaches ~$256M/hr with perfect answers, ~$215M/hr with the manager's ($6.35B
+invested). Homes $400M, travel $900M, ships $1.8B, satellites $3B. Customers wait for a day (3 rounds).
+Payments **starts at $6B/hr, not ~$4B**: a bank with $50B in the vault can already earn $4B. 12 kinds of
+shop ($2.38T) bring it to $82B/hr. A setting 1, 2, 3 or 4 steps off keeps 92, 78, 62 or 50%.
+**Insurance company** ($250M, up to ~$250M/hr; merges into the Payments company)
+- Every 8 hours 6 customers apply, each with 3 clues about their risk. Accept, charge more or refuse.
+- Policies run for 3 days. Claims can shrink the profit, never below zero.
+- Starts with cars; homes, travel, ships and satellites are unlocked later.
+- Manager: decides for you, but is less sharp on tricky cases.
+
+**Payments company** (merger, ~$12B fee, starts ~$4B/hr, up to ~$80B/hr)
+- Needs: Insurance that has earned $10B, Bank with $50B in the vault, IT that has earned $2B.
+- Sign up shops, set how strict fraud checks are: too strict loses customers, too loose lets fraud
+  in. The best setting moves every 8 hours, with hints.
+- Manager: adjusts the checks. Signing up shops is a switch.
+- Perk: buildings, used cars, IT projects and crops sell for 10% more.
+
 ### Batch 29 details: Suppliers + Restaurant chain (built 22 Dec 2026, v2.12, agreed with Tushar)
 As built: 12 branches with the best menu average about $0.93M/hr ($10.3M invested). Every guest pays
 $40; dishes move up to 20 popularity points at midnight. Slots 31 to 36 cost 400Qa to 400Qi. Today
@@ -1340,3 +1358,13 @@ Dec 2026 change batch (Tushar), done:
   companies that are gone count as nothing and are deleted at the next `advance`.
 - "Earns a tenth": income per hour right now, or for sellers (Farm, Oil & Gas…) the average since opening.
 - Screens: `SupplierView.line` and `.button` sit in `View.hero`. Tests: tools/tests/restaurant.js, suppliers.js.
+
+### Insurance and Payments (batch 30): technical notes
+- `js/biz/insurance.js`: customer number n belongs to round floor(n / 6); everything about them comes from
+  `E.mix(seed, n, …)`, only decisions (`done`) and `policies` are saved. `c.lines[id]` = the first round
+  with that kind, so people already waiting never change. Rounds count from `createdAt`.
+- A clue has points (-2 … +2). Sum -2 or less = low risk, 2 or more = high. The manager's `guess()` counts every
+  clue as 1, which makes it right about 84% of the time.
+- Claims are worked out per policy per round (`claims`), so income is steady inside a round; `books()` stops at 0.
+- `js/biz/payments.js`: best setting = 5 + fraud level - hurry level, both from `E.mix(seed, round, …)`.
+- Perk `payments`: in `perkIncome`, for the types in `D.perks.payments.types` (they only earn by selling).

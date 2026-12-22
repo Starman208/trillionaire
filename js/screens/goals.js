@@ -38,6 +38,8 @@ const GoalsView = (() => {
     harvest:  n => ({ icon: 'sprout',  title: `Harvest ${plural(n, 'field')}` }),
     menu:     () => ({ icon: 'utensils', title: 'Put a new dish on the menu', sub: 'In your restaurants' }),
     branch:   () => ({ icon: 'store', title: 'Open a restaurant branch' }),
+    insure:   n => ({ icon: 'shield', title: `Decide about ${plural(n, 'customer')}`, sub: 'In your insurance company' }),
+    checks:   () => ({ icon: 'receipt', title: 'Set the fraud checks', sub: 'In your Payments company' }),
     ride:     () => ({ icon: 'ferris', title: 'Build a ride', sub: 'In your theme park' }),
     freshen:  () => ({ icon: 'refresh', title: 'Refresh a ride', sub: 'In your theme park' }),
     doctors:  n => ({ icon: 'stethoscope', title: `Hire ${plural(n, 'doctor')}` }),
