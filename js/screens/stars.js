@@ -2,9 +2,9 @@
    screens/stars.js — STARS (the premium currency)
    ---------------------------------------------------------------------
    Opened from the Stars counter in the top bar (or Profile). Shows your
-   Stars, the check-in streak, this week's and today's goals (drawn by
-   screens/goals.js), skip time, boosts that are running, and every
-   milestone ladder with how far along you are.
+   Stars, the check-in streak, a line that opens today's goals, skip
+   time, the Empire boost, boosts that are running, and every milestone
+   ladder with how far along you are.
    ===================================================================== */
 
 (() => {
@@ -20,10 +20,24 @@
     </div>`;
   }
 
+  // Empire boost: how much is running, and when the last one ends.
+  const empireEnd = (s, t) => Math.max(0, ...E.activeBoosts(s, -1, t).map(b => b.endsAt));
+  function empireCard(s, t) {
+    const pct = E.empireFor(s, t);
+    return `<button class="card item" style="margin-top:14px" data-act="empire">
+      <div class="badge-ic" style="--c:var(--amber)">${Icon('zap')}</div>
+      <div class="grow"><div class="name">Empire boost</div>
+        <div class="sub">${pct ? `+${Math.round(pct * 100)}% · <span data-live="st:emp">${Fmt.time((empireEnd(s, t) - t) / 1000)}</span> left` : 'Companies, rent and dividends'}</div></div>
+      ${Icon('chevron-right', 18)}</button>`;
+  }
+
+  let boostsShown = 0;      // how many running boosts are on screen
+
   UI.screen('stars', {
     title: 'Stars',
     render(p, s, t) {
       const running = (s.boosts || []).filter(b => b.endsAt > t);
+      boostsShown = running.length;
       const name = b => (b.uid === -1 ? 'Empire (rent and dividends too)'
         : b.uid ? (E.byUid(s, b.uid) || { name: 'Closed company' }).name : 'Every business');
       // Skip time: one button per size; greyed out when you can't afford it
@@ -58,10 +72,10 @@
           <div class="big-label">Stars · ${Fmt.count(s.starsEarned || 0)} earned, ${Fmt.count(s.starsSpent || 0)} spent</div>
         </div>
         ${streakCard(s)}
-        <p class="hint">Stars come from your daily check-in, daily and weekly goals, world events and milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, on the Business tab to boost every business, on Profile for an Empire boost, or here to skip time.</p>
+        <p class="hint">Stars come from your daily check-in, daily and weekly goals, world events and milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, on the Business tab to boost every business, or here to skip time or start an Empire boost.</p>
         ${s.dev ? '<p class="hint">Developer mode: milestones are off and daily goals pay nothing; you start with plenty of Stars.</p>' : ''}
 
-        ${GoalsView.card(s, t)}
+        ${GoalsView.summary(s, t)}
 
         ${View.section('Skip time')}
         <div class="card">
@@ -69,6 +83,8 @@
           <p class="hint" style="margin-bottom:0">Jumps your whole game ahead, as if you'd been away: income, upgrades, managers and the tax clock all move.
             ${s.dev ? 'No daily limit in developer mode.' : `${left} of ${ST.skipCapHours} hours left today.`}</p>
         </div>
+
+        ${empireCard(s, t)}
 
         ${View.section('Boosts running', running.length || '')}
         ${running.length ? `<div class="card tight">${running.map((b, i) => View.kv(`+${Math.round(b.pct * 100)}% · ${name(b)}`,
@@ -79,12 +95,16 @@
         <div class="list">${ladders}</div>`;
     },
     live(p, s, t) {
-      const out = { 'st:n': Fmt.count(s.stars) };
-      (s.boosts || []).filter(b => b.endsAt > t).forEach((b, i) => { out['st:b' + i] = Fmt.time((b.endsAt - t) / 1000); });
-      return GoalsView.live(s, t, out);
+      const out = { 'st:n': Fmt.count(s.stars), 'st:emp': Fmt.time((empireEnd(s, t) - t) / 1000) };
+      const running = (s.boosts || []).filter(b => b.endsAt > t);
+      // A boost just ran out: redraw once.
+      if (running.length !== boostsShown) { boostsShown = running.length; setTimeout(() => UI.render()); }
+      running.forEach((b, i) => { out['st:b' + i] = Fmt.time((b.endsAt - t) / 1000); });
+      return out;
     },
     actions: {
-      goalswap: i => GoalsView.openSwap(i),
+      goals: () => UI.openIn('today', 'today'),
+      empire: () => View.openBoost(-1),
       skip(h) {
         const s = UI.state(), hours = Number(h), t = UI.now();
         const go = () => {

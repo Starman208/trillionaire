@@ -39,6 +39,7 @@ const UI = (() => {
     // The game still opens on Business.
     { id: 'investing', label: 'Investing', icon: 'trending-up' },
     { id: 'business',  label: 'Business',  icon: 'briefcase' },
+    { id: 'today',     label: 'Today',     icon: 'checklist' },
     { id: 'items',     label: 'Items',     icon: 'gem' },
     { id: 'profile',   label: 'Profile',   icon: 'user' },
   ];
@@ -102,19 +103,32 @@ const UI = (() => {
 
     $('tabs').innerHTML = TABS.map(x =>
       `<button data-act="tab" data-arg="${x.id}" class="${x.id === tab ? 'active' : ''}">` +
-      `${Icon(x.icon, 24)}${x.label}<i class="dot" data-show="g:dot-${x.id}" hidden></i></button>`).join('');
+      `${Icon(x.icon, 24)}${x.label}` +
+      (x.id === 'today' ? '<i class="count" data-show="g:today-on" data-live="g:today" hidden></i>'
+        : `<i class="dot" data-show="g:dot-${x.id}" hidden></i>`) + '</button>').join('');
 
     Media.fill($('screen'));
     if (sheet) renderSheet();
+    countedAt = 0;                         // something may have changed: count again
     refresh();
   }
 
-  // Values shown on every screen (cash, red dots on tabs).
+  // The number on the Today tab. Counting looks through every company, so
+  // do it once a second (and after every tap), not 5×/sec.
+  let counted = 0, countedAt = 0;
+  function todayCount(t) {
+    if (Math.abs(t - countedAt) >= 1000) { counted = Todo.count(S, t); countedAt = t; }
+    return counted;
+  }
+
+  // Values shown on every screen (cash, red dots and the number on tabs).
   function globalLive(t) {
     const due = Economy.closestTaxDue(S);
     return {
       'g:cash': Fmt.money(S.cash),
       'g:stars': starsShort(),
+      'g:today': todayCount(t),
+      'g:today-on': todayCount(t) > 0,
       'g:dot-profile': due - t < Economy.D.taxWarnHours * Economy.HOUR,
     };
   }

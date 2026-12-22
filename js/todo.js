@@ -3,8 +3,10 @@
    ---------------------------------------------------------------------
    Looks through your companies and lists the things worth doing, most
    urgent first. It only LOOKS: it never changes the save, and nothing
-   here is stored. screens/business.js turns each entry into a row.
+   here is stored. screens/today.js turns each entry into a row.
 
+   Todo.count(s, t) → the number on the Today tab: to-dos, waiting calls
+                      and an unread newspaper (unfinished goals don't count)
    Todo.list(s, t) → [{ kind, ... }]
      taxlate  { n }                companies stopped by overdue tax
      strike   { uid }              IT staff stopped: no cash for wages
@@ -144,6 +146,8 @@ const Todo = (() => {
     return out;
   }
 
-  return { list, dueSoon };
+  const count = (s, t) => list(s, t).length + Calls.waiting(s, t).length + (Weekly.unread(s) ? 1 : 0);
+
+  return { list, dueSoon, count };
 })();
 if (typeof module !== 'undefined') module.exports = Todo;

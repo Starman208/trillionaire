@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    backup      save a backup file, restore a daily copy, a file or a code
    Also here:
-     BackupView.card      the weekly reminder on the Business tab
+     BackupView.card      the weekly reminder on the Today tab
      BackupView.offer     "your save can't be read" when the game opens
      BackupView.full      "your game isn't being saved"
    The rules behind it (what is stored where) are in js/save.js.
@@ -160,7 +160,7 @@
     },
   });
 
-  /* ---------- The weekly reminder (Business tab) ---------- */
+  /* ---------- The weekly reminder (Today tab) ---------- */
   function card(s, t) {
     if (!Save.remind(s, t)) return '';
     const last = Save.lastBackup();

@@ -278,6 +278,9 @@ a { color: var(--accent); text-decoration: none; }
 #tabs button.active { color: var(--accent); }
 .dot { position: absolute; top: 4px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 2px solid var(--bg); }
 .dot.amber { background: var(--amber); }
+/* The number on the Today tab. */
+.count { position: absolute; top: 1px; left: calc(50% + 5px); min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--red); border: 2px solid var(--bg); color: #fff; font-size: 10px; font-style: normal; font-weight: 700; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.count[hidden] { display: none; }
 
 /* ---------- Bottom sheet (pop-ups) ---------- */
 #sheet-root { position: fixed; inset: 0; z-index: 20; display: none; }

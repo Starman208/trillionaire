@@ -89,6 +89,31 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 28 details: the Today tab (built 22 Dec 2026, v2.11, agreed with Tushar)
+Layout only: no prices, income, Stars or save changes.
+
+**Bottom bar:** Investing · Business · **Today** · Items · Profile (check-list icon). The game still
+opens on Business.
+
+**Moves from Business to Today, in this order:** phone calls waiting; world event banner; to-do
+list; this week's challenge and daily goals; backup reminder; Sunday newspaper (at the top while unread).
+
+**Stays on Business:** income, wages, manager fees, Boost for every business, Start a business,
+Mergers, slots, Managers, My companies. Income is the first thing on the page.
+
+**Number on the Today icon:** to-dos + waiting calls + an unread newspaper. Unfinished goals don't
+count. Hidden at zero. It must stay right while another tab is open.
+
+**Nothing to do:** Today shows "All caught up", with the goals and newspaper below.
+
+**Going back:** a company opened from a to-do goes back to Today.
+
+**Stars screen:** the Empire boost card moves here from Profile, below Skip time and above "Boosts
+running". The full goals list becomes one line ("Daily goals: 2 of 3 done") that opens Today.
+Streak and milestones stay. Update the hint text that says where to find the Empire boost.
+
+Later features (big orders, the rival's race, board news) go in Today; hiring the board gets its own page.
+
 ### Batch 27 details: Takeovers (built 22 Dec 2026, v2.10, agreed with Tushar)
 Numbers marked ~ are first guesses: tune them while building with `tools/balance.js`.
 
@@ -1267,3 +1292,15 @@ Dec 2026 change batch (Tushar), done:
   `c.premium` = price paid minus what is in it (display only, not in net worth).
 - Strengths are read with `E.strength(c)` in: perkIncome, taxPerk(s, c), taxHours(c), boostFor,
   Managers.share, fleet lifeHours(type, m, s, c).
+
+### Today tab (batch 28): technical notes
+- `js/screens/today.js`: to-do rows (`todoText`), event banner, replace-all sheet and the page. Moved
+  out of business.js. Test: tools/tests/today.js.
+- `Todo.count(s, t)` = to-dos + waiting calls + unread newspaper. ui.js shows it on the tab from any
+  tab: counted once a second and again after every redraw (`countedAt = 0`).
+- The page redraws once when `pageKey` changes (a call, a bill, an event, a new to-do), checked once a
+  second. A new kind of card on Today needs a line in `pageKey`, and in `Todo.count` if it counts.
+- "All caught up" shows when the count is 0; the backup reminder doesn't count.
+- `GoalsView.card(s, t)` lost its `small` argument (only Today draws it); a paid weekly challenge is
+  hidden. `GoalsView.summary` is the one line on the Stars screen.
+- The Stars screen redraws once when any boost runs out.

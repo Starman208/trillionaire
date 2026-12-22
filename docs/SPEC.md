@@ -98,7 +98,35 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 25. Headquarters, Charitable foundation (built 22 Dec 2026; details in spec-done.md)
 - [x] 26. Resort group, 250 Stars a day, Oil & Gas in the Space agency, stronger boosts (built 22 Dec 2026; details in spec-done.md)
 - [x] 27. Takeovers (built 22 Dec 2026; details in spec-done.md)
+- [x] 28. Today tab; Empire boost moves to the Stars screen (built 22 Dec 2026; details in spec-done.md)
+- [ ] 29. Suppliers + Restaurant chain (idea and order agreed; details not agreed yet)
+- [ ] 30. Insurance company + Payments company (same)
+- [ ] 31. Railway + Delivery giant (same)
+- [ ] 32. Robot maker + Two paths (same)
+- Later, no number yet: Big orders, a rival, board of directors (news about them goes in the Today tab; hiring the board gets its own page)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
+
+### Ideas for batches 29 to 32 and later (Tushar liked them all, 22 Dec 2026)
+Prices are first guesses. Each batch still needs its planning session.
+- **Suppliers** (29): link companies for a small bonus (Farm → Restaurant, Oil & Gas → Airline, Chip
+  maker → IT). Each can supply only a few others.
+- **Restaurant chain** (29, ~$110K, merges into Delivery giant): build a menu, balancing cost,
+  cooking speed and popularity as tastes change. Can't be merged until batch 31.
+- **Insurance company** (30, ~$250M, merges into Payments company): read each customer's risk clues,
+  then accept, refuse or charge more.
+- **Payments company** (30) = Insurance + Bank + IT: sign up shops, set how strict fraud checks are.
+- **Railway** (31, ~$35B, merges into Delivery giant): join real cities with track, split trains
+  between passengers and cargo.
+- **Delivery giant** (31) = Restaurant + Railway + Shipping: place warehouses on a map, promise
+  delivery times (faster pays more, needs more warehouses).
+- **Robot maker** (32) = Chip maker + Large factory + Mining: build robots, sell them or put them to
+  work in your own companies.
+- **Two paths** (32): a fully built company picks a permanent direction (an airline: luxury earns
+  more, budget needs fewer check-ins).
+- **Big orders** (later): a customer needs several of your companies at once, within 48 hours.
+  Missing one costs nothing.
+- **A rival** (later): someone from the rich list races you each week for a prize; you never lose anything.
+- **Board of directors** (later): hire 3 people with empire-wide skills, each with a trade-off.
 
 **Rule (Tushar, 22 Dec 2026):** every new core business must be an ingredient of a merger. Agree
 which one in the batch's planning session.
@@ -140,7 +168,7 @@ next to the neighbouring businesses. Ask Tushar only if one can't balance.
 - 12-hour heads-up before it starts ("Travel boom starts tomorrow at 9:00").
 - Picked only from events that help something you own (at the time it's chosen). Repeatable:
   chosen from the save's seed + time, so reloads and long offline gaps give the same events.
-- Shown as a banner on the Business tab and a line in Company history (`Economy.note`).
+- Shown as a banner on the Today tab and a line in Company history (`Economy.note`).
   Counts like a boost: in `advance`, `earnLump` and `incomePerHr(c,t,s)`.
 - Events:
 

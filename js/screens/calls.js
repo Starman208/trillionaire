@@ -1,5 +1,5 @@
 /* =====================================================================
-   screens/calls.js — PHONE CALLS: the cards on the Business tab and the
+   screens/calls.js — PHONE CALLS: the cards on the Today tab and the
    sheet where you answer. Rules: js/calls.js, stories: js/data/office.js
    ===================================================================== */
 

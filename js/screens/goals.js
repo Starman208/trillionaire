@@ -2,11 +2,12 @@
    screens/goals.js — THE DAILY GOALS CARD
    ---------------------------------------------------------------------
    Draws this week's challenge, today's three goals and, while a world
-   event runs, its goal (rules: js/goals.js). The same card is used
-   in two places: the Business tab, where it shrinks to one line once
-   everything is done, and the Stars screen, where it's always full.
+   event runs, its goal (rules: js/goals.js). The card is on the
+   Today tab and shrinks to one line once everything is done; the Stars
+   screen has one line that opens it.
 
-     GoalsView.card(s, t, small)   the card's HTML ('' = no goals yet)
+     GoalsView.card(s, t)          the card's HTML ('' = no goals yet)
+     GoalsView.summary(s, t)       "Daily goals: 2 of 3 done", opens Today
      GoalsView.live(s, t, out)     adds its changing numbers to `out`
      GoalsView.text(goal)          { icon, title } of one goal
      GoalsView.openSwap(i)         the "swap this goal?" sheet
@@ -84,26 +85,33 @@ const GoalsView = (() => {
   const row = (s, g, i, t) => line(g, text(g), i, Goals.stars(i),
     Goals.swapOptions(s, i, t).length ? `<button class="icon-btn" data-act="goalswap" data-arg="${i}" aria-label="Swap this goal">${Icon('refresh', 18)}</button>` : '');
 
-  // This week's challenge (hidden on the Business tab once it's paid).
-  function weekCard(s, t, small) {
+  // This week's challenge (hidden once it's paid).
+  function weekCard(s, t) {
     const w = s.week;
-    if (!w || !Goals.WEEKLY[w.id] || t >= w.until || (small && w.paid)) return '';
+    if (!w || !Goals.WEEKLY[w.id] || t >= w.until || w.paid) return '';
     return `<div class="section"><h3>This week</h3><span class="aside"><span data-live="goal:wleft">${Fmt.time((w.until - t) / 1000)}</span> left</span></div>
       <div class="list" style="margin-bottom:14px">${line(w, WEEK_WORDS[w.id](w.need), 'w', G.week.stars)}</div>`;
   }
 
-  function card(s, t, small) {
-    return weekCard(s, t, small) + dayCard(s, t, small);
+  const card = (s, t) => weekCard(s, t) + dayCard(s, t);
+
+  // One line for the Stars screen (its button is the 'goals' action there).
+  function summary(s, t) {
+    const gs = s.goals;
+    if (!gs.list.length || t >= gs.until) return '';
+    const done = gs.list.filter(g => g.have >= g.need).length;
+    return `<button class="card item" data-act="goals"><div class="badge-ic" style="--c:var(--${gs.bonus ? 'green' : 'accent'})">${Icon('checklist', 20)}</div>
+      <div class="grow name">Daily goals: ${done} of ${gs.list.length} done</div>${Icon('chevron-right', 18)}</button>`;
   }
 
-  function dayCard(s, t, small) {
+  function dayCard(s, t) {
     const gs = s.goals;
     if (!gs.list.length || t >= gs.until) return '';
     const done = gs.list.filter(g => g.have >= g.need).length;
     const clock = `<span data-live="goal:left">${left(s, t)}</span>`;
     const ev = Goals.eventNow(s, t);
     const evLine = ev ? line(ev, eventText(ev), 'e', G.event.stars) : '';
-    if (small && gs.bonus && (!ev || ev.paid)) {
+    if (gs.bonus && (!ev || ev.paid)) {
       return `<div class="card tight goals-done"><span class="green">${Icon('check', 18)}</span>
         <span class="grow">Daily goals done</span><span class="muted">New in ${clock}</span></div>`;
     }
@@ -137,5 +145,5 @@ const GoalsView = (() => {
     });
   }
 
-  return { card, live, text, eventText, openSwap };
+  return { card, summary, live, text, eventText, openSwap };
 })();

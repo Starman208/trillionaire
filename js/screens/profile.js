@@ -38,8 +38,6 @@
 
   const fmtAge = ms => Fmt.time(ms / 1000);
 
-  let empShown = false;     // is a running Empire boost on screen?
-
   /* ---------- Profile home ---------- */
   UI.screen('profile', {
     title: 'Profile',
@@ -70,10 +68,6 @@
       const earned = (p.allEarners ? earners : earners.slice(0, 3))
         .map(x => `<div class="item">${x.icon}<div class="grow name">${x.name}</div><div class="right">${Fmt.money(x.v)}</div></div>`).join('');
       const due = E.closestTaxDue(s);
-      // Empire boosts running: how much, and when the last one ends.
-      const empire = E.empireFor(s, t), empireEnd = Math.max(0, ...E.activeBoosts(s, -1, t).map(b => b.endsAt));
-      empShown = empire > 0;
-
       const badges = D.badges.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}">${Icon(b.icon, 24)}${b.name}</div>`).join('');
 
       const setting = (to, icon, name, value) => `<button class="item" data-act="open" data-to="${to}">
@@ -93,13 +87,6 @@
           <div class="grow"><div class="name">Taxes</div>
             <div class="sub">${due === Infinity ? 'Nothing owed' : `Next payment in <span data-live="p:due">${Fmt.time((due - t) / 1000)}</span>`}</div></div>
           <div class="right" data-live="p:debt">${Fmt.money(E.totalTaxDebt(s))}</div>${Icon('chevron-right', 18)}
-        </button>
-
-        <button class="card item" style="margin-bottom:10px" data-act="empire">
-          <div class="badge-ic" style="--c:var(--amber)">${Icon('zap')}</div>
-          <div class="grow"><div class="name">Empire boost</div>
-            <div class="sub">${empire ? `+${Math.round(empire * 100)}% · <span data-live="p:emp">${Fmt.time((empireEnd - t) / 1000)}</span> left` : 'Companies, rent and dividends'}</div></div>
-          ${Icon('chevron-right', 18)}
         </button>
 
         ${TakeoverView.card(s, t, rank)}
@@ -157,23 +144,20 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Version 2.10 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 2.11 · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);
-      // The Empire boost just ran out: redraw its card once.
-      if (empShown && !E.empireFor(s, t)) { empShown = false; setTimeout(() => UI.render()); }
       return {
         'p:nw': Fmt.money(E.netWorth(s, t)), 'p:debt': Fmt.money(E.totalTaxDebt(s)),
         'p:hq': s.hq && s.hq.work ? Fmt.time((s.hq.work.endsAt - t) / 1000) : '',
         'p:due': Fmt.time((due - t) / 1000),
-        'p:emp': Fmt.time((Math.max(0, ...E.activeBoosts(s, -1, t).map(b => b.endsAt)) - t) / 1000), 'p:earned': Fmt.money(s.totalEarned), 'p:age': fmtAge(t - s.createdAt),
+        'p:earned': Fmt.money(s.totalEarned), 'p:age': fmtAge(t - s.createdAt),
         ...Chart.live(s, t),
       };
     },
     actions: {
       range: id => Chart.setRange(id),
-      empire: () => View.openBoost(-1),
       earners(arg, el, p) { p.allEarners = !p.allEarners; },
       reset() {
         UI.confirm({

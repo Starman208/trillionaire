@@ -1,7 +1,7 @@
 /* =====================================================================
    screens/weekly.js — THE SUNDAY NEWSPAPER
    ---------------------------------------------------------------------
-   WeeklyView.card(s)   the card on the Business tab
+   WeeklyView.card(s)   the card on the Today tab
    weekly               the newspaper page, with the last 8 to look back at
    Which facts are in it is decided by js/weekly.js; the words are here.
    ===================================================================== */

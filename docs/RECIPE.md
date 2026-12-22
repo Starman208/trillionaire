@@ -93,7 +93,7 @@ Shared pieces: `View.numPicker`, `View.qtySheet`, `View.openBoost` (see screens/
 | `js/icons.js` | new icons: `name: '<path d="…"/>'` (24×24, stroke) |
 | `js/screens/business.js` → about text | `if (typeId === 'xx') return { text: '…', rows: View.kv('Comes with', '…') };` |
 | `js/todo.js` | `for (const c of ofKind('xx')) if (…) out.push({ kind: 'xx', uid: c.uid, … });` plus a line in its header comment. Skip what a manager does (`E.working(c)`) |
-| `js/screens/business.js` → `todoText` | `case 'xx': return { icon, tone: 'accent', go: toCompany, title: '…', sub: \`${c.name}. …\` };` |
+| `js/screens/today.js` → `todoText` | `case 'xx': return { icon, tone: 'accent', go: toCompany, title: '…', sub: \`${c.name}. …\` };` |
 | `js/goals.js` → `KINDS` | `what: { size: 'medium', on: 'what', need: (s, t, left) => 0 or a number }` (need = how many are possible now) |
 | `js/screens/goals.js` → `WORDS` | `what: n => ({ icon: '…', title: \`Do ${plural(n, 'thing')}\` }),` |
 | `js/managers.js` → `JOBS` | `xx(w) { const { s, c, t } = w; …; if (n) w.note('what', n); }`. Paying: `w.pay(cost, 'what', 1, () => doIt())`; expensive jobs: `w.invest(…)`, which leaves enough for the tax |
