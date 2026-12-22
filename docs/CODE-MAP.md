@@ -54,6 +54,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - World events (`js/events.js`, saved in `s.events`) count like boosts: `boostFor` adds them, so
   `advance`, `earnLump` and `incomePerHr(c,t,s)` already include them. Dividend season goes
   through `portMult`. Add a new event in data.js → `worldEvents` only.
+- Takeovers (`js/takeovers.js`): a bought company has `c.strength`; read it with `E.strength(c)`. Pass the
+  company to `E.taxPerk(s, c)`, `E.taxHours(c)` and `F.lifeHours(type, m, s, c)`.
 - Headquarters (`js/hq.js`) plugs in with `Economy.registerOffice`: `E.taxPerk`, `E.quick`, `E.callBonus`.
 - Extras (`js/calls.js`, `js/weekly.js`) plug in with `Economy.registerExtra` (hooks listed there).
 - Boosts (`s.boosts`) apply in `advance` and `earnLump`; `E.incomePerHr(c,t,s)` includes them

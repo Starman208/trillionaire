@@ -482,7 +482,7 @@
         const frozen = E.isFrozen(c, t);
         return `<div class="card tight">
           <div class="item" style="padding:0 0 8px">${View.logo(c)}<div class="grow"><div class="name">${c.name}</div>
-            <div class="sub">${frozen ? '<span class="pill red">Not earning</span>' : `Rate ${Fmt.pct(E.taxRate(E.incomePerHr(c, t)) * E.taxPerk(s), E.taxPerk(s) < 1 ? 1 : 0)}`}</div></div></div>
+            <div class="sub">${frozen ? '<span class="pill red">Not earning</span>' : `Rate ${Fmt.pct(E.taxRate(E.incomePerHr(c, t)) * E.taxPerk(s, c), E.taxPerk(s, c) < 1 ? 1 : 0)}`}</div></div></div>
           ${View.kv('To pay', Fmt.money(c.taxDebt), 'tx:' + c.uid)}
           ${View.kv('Payment term', frozen ? '<span class="red">Overdue</span>' : Fmt.time((E.taxDueAt(c) - t) / 1000), frozen ? null : 'td:' + c.uid)}
           <button class="btn small" style="margin-top:6px;width:100%" data-act="pay" data-arg="${c.uid}">Pay ${c.name}</button>

@@ -53,7 +53,8 @@ const Managers = (() => {
   const works = c => has(c) && !taxOnly(c);
   // What a manager with a real job takes: less with the Pharma perk.
   const fullShare = s => K.share * (E.perk(s, 'pharma').managerShare || 1);
-  const share = (c, s) => (taxOnly(c) ? K.taxOnlyShare : fullShare(s));
+  // A taken-over company with a great team pays half.
+  const share = (c, s) => (taxOnly(c) ? K.taxOnlyShare : fullShare(s)) * (E.strength(c).manager || 1);
   const cut = (c, s) => (has(c) ? share(c, s) : 0);
 
   /* ---------- Hiring and settings ---------- */
@@ -606,7 +607,7 @@ const Managers = (() => {
     for (const c of s.companies) {
       if (!has(c)) continue;
       // No debt yet? The 72 hours start with the first dollar, so now.
-      at(c.taxDebt > 0 ? payAt(c) : t + (D.taxDeadlineHours - K.taxHoursEarly) * HOUR);
+      at(c.taxDebt > 0 ? payAt(c) : t + (E.taxHours(c) - K.taxHoursEarly) * HOUR);
       if (mech(c) === 'dealership') at(c.manager.nextAt);
       if (mech(c) === 'clothing' && works(c)) { at(c.nextLaunch); at(M.clothing.nextTrendsAt(t)); }
       if (c.manager.need > 0) need = Math.min(need, c.manager.need);

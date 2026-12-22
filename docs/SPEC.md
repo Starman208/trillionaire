@@ -97,7 +97,7 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 24. Pharma company, Media group (built 22 Dec 2026; details in spec-done.md)
 - [x] 25. Headquarters, Charitable foundation (built 22 Dec 2026; details in spec-done.md)
 - [x] 26. Resort group, 250 Stars a day, Oil & Gas in the Space agency, stronger boosts (built 22 Dec 2026; details in spec-done.md)
-- [ ] 27. Takeovers (needs planning)
+- [x] 27. Takeovers (built 22 Dec 2026; details in spec-done.md)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
 **Rule (Tushar, 22 Dec 2026):** every new core business must be an ingredient of a merger. Agree
@@ -116,9 +116,7 @@ Tushar picked these from a list of suggestions. The numbers are examples, not de
 
 **Picked from Claude's suggestions**
 - Phone calls, weekly report, company names and logos: built as batch 20.
-- **Takeovers:** people on the World rich list own companies you can buy. You offer, they counter,
-  you raise or walk away. A bought company can have an odd strength (a taxi firm whose cars last
-  20% longer).
+- Takeovers: built as batch 27.
 - **Headquarters:** one building of your own in a real city. Add floors: legal (slightly lower
   tax), research (shorter timers), trophy lobby. Somewhere to spend spare cash.
 - **Charitable foundation:** give money to hospitals, schools or a vaccine. Earns nothing; adds a

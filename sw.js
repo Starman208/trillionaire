@@ -8,18 +8,18 @@
    new files instead of using their old copies.
    ===================================================================== */
 
-const CACHE = 'trillionaire-v2-42';
+const CACHE = 'trillionaire-v2-43';
 const PHOTOS = 'trillionaire-photos';   // real photos; kept across versions
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
-  'js/data.js', 'js/data/cars.js', 'js/data/office.js', 'js/data/managers.js', 'js/data/themepark.js', 'js/data/hospital.js', 'js/data/tvnet.js', 'js/data/telecom.js', 'js/data/pharma.js', 'js/data/mediagroup.js', 'js/data/resort.js', 'js/data/legacy.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
+  'js/data.js', 'js/data/cars.js', 'js/data/office.js', 'js/data/managers.js', 'js/data/themepark.js', 'js/data/hospital.js', 'js/data/tvnet.js', 'js/data/telecom.js', 'js/data/pharma.js', 'js/data/mediagroup.js', 'js/data/resort.js', 'js/data/legacy.js', 'js/data/takeovers.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
   'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js', 'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js',
-  'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/ailab.js', 'js/biz/farm.js', 'js/biz/foodgiant.js', 'js/biz/themepark.js', 'js/biz/hospital.js', 'js/biz/tvnet.js', 'js/biz/telecom.js', 'js/biz/pharma.js', 'js/biz/mediagroup.js', 'js/biz/resort.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/hq.js', 'js/giving.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/events.js', 'js/managers.js', 'js/names.js', 'js/calls.js', 'js/weekly.js', 'js/save.js',
+  'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/ailab.js', 'js/biz/farm.js', 'js/biz/foodgiant.js', 'js/biz/themepark.js', 'js/biz/hospital.js', 'js/biz/tvnet.js', 'js/biz/telecom.js', 'js/biz/pharma.js', 'js/biz/mediagroup.js', 'js/biz/resort.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/hq.js', 'js/giving.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/events.js', 'js/managers.js', 'js/names.js', 'js/calls.js', 'js/weekly.js', 'js/takeovers.js', 'js/save.js',
   'js/icons.js', 'js/format.js', 'js/media.js', 'js/ui.js',
   'js/screens/common.js', 'js/screens/business.js', 'js/screens/leveled.js',
   'js/screens/fleet.js', 'js/screens/construction.js', 'js/screens/dealership.js',
   'js/screens/it.js', 'js/screens/bank.js', 'js/screens/oil.js', 'js/screens/airline.js', 'js/screens/mining.js', 'js/screens/power.js', 'js/screens/chips.js', 'js/screens/mergers.js', 'js/screens/ridehail.js', 'js/screens/carmaker.js', 'js/screens/ailab.js', 'js/screens/farm.js', 'js/screens/foodgiant.js', 'js/screens/themepark.js', 'js/screens/hospital.js', 'js/screens/tvnet.js', 'js/screens/telecom.js', 'js/screens/pharma.js', 'js/screens/mediagroup.js', 'js/screens/resort.js', 'js/screens/items.js', 'js/screens/realestate.js', 'js/screens/goals.js', 'js/screens/managers.js', 'js/screens/stars.js',
-  'js/screens/story.js', 'js/screens/shares.js', 'js/screens/hq.js', 'js/screens/giving.js', 'js/screens/names.js', 'js/screens/calls.js', 'js/screens/weekly.js', 'js/screens/profile.js', 'js/screens/backup.js', 'js/main.js',
+  'js/screens/story.js', 'js/screens/shares.js', 'js/screens/hq.js', 'js/screens/giving.js', 'js/screens/names.js', 'js/screens/calls.js', 'js/screens/weekly.js', 'js/screens/takeovers.js', 'js/screens/profile.js', 'js/screens/backup.js', 'js/main.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

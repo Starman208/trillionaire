@@ -12,8 +12,8 @@
 const ManagerView = (() => {
   const E = Economy, K = E.D.managers;
   const mech = c => E.type(c.type).mechanic;
-  const pct = c => Math.round(Managers.share(c, UI.state()) * 100) + '%';
-  const full = () => Math.round(Managers.fullShare(UI.state()) * 100) + '%';
+  const pct = c => Math.round(Managers.share(c, UI.state()) * 1000) / 10 + '%';
+  const full = c => Math.round(Managers.fullShare(UI.state()) * (E.strength(c).manager || 1) * 100) + '%';
 
   /* ---------- Words for each business ----------
        jobs    what they always do (besides paying tax)
@@ -179,12 +179,12 @@ const ManagerView = (() => {
           ${waiting(c) ? `<p style="color:var(--amber)">Short of cash: the next job needs ${Fmt.money(c.manager.need, true)}${s.keepCash ? `, including the ${Fmt.money(s.keepCash, true)} managers must leave alone` : ''}.</p>` : ''}
           ${old ? `<div class="card"><b>New: a real job</b><div class="mgr-jobs" style="margin-top:8px">${w.jobs.map(x => `<div>${Icon('plus', 16)}<span>${x}</span></div>`).join('')}</div>
             <p class="hint">Until you switch, this manager only pays tax, for ${pct(c)}.</p>
-            <button class="btn primary" data-act="newjob">Give them this job for ${full()}</button></div>` : ''}
+            <button class="btn primary" data-act="newjob">Give them this job for ${full(c)}</button></div>` : ''}
           ${!old && (w.invest || Managers.canGrow(c)) ? `<div class="list" style="background:var(--surface-2)">
             ${w.invest ? toggle('invest', m.invest, w.invest[0], w.invest[1]) : ''}
             ${mech(c) === 'fleet' ? toggle('expand', m.expand, 'Buy more places', m.models.length ? 'Whenever the fleet is full' : 'Choose a model first')
               : w.grow ? toggle('expand', m.expand, w.grow[0], w.grow[1]) : ''}</div>` : ''}
-          ${byswitch ? `<p class="hint">The manager takes ${full()} while this is on, and ${Math.round(K.taxOnlyShare * 100)}% while it's off. It goes off by itself once everything is built.</p>` : ''}
+          ${byswitch ? `<p class="hint">The manager takes ${full(c)} while this is on, and ${Math.round(K.taxOnlyShare * (E.strength(c).manager || 1) * 1000) / 10}% while it's off. It goes off by itself once everything is built.</p>` : ''}
           ${mech(c) === 'fleet' ? modelList(c, s, m, p) : ''}
           ${mech(c) === 'mining' ? `<p class="mgr-head">Mineral to look for</p><div class="seg">${E.D.mining.minerals.map(x =>
             `<button data-act="mineral" data-arg="${x.id}" class="${x.id === m.mineral ? 'on' : ''}">${x.name}</button>`).join('')}</div>

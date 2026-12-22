@@ -220,7 +220,7 @@ const Chart = (() => {
   /* ---------- Company history ---------- */
   const FILTERS = [
     { id: 'all',    name: 'All' },
-    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best', 'crop', 'brand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
@@ -237,6 +237,7 @@ const Chart = (() => {
   const ROWS = {
     open:  x => ({ icon: E.type(x.type).icon, color: E.type(x.type).accent, title: `Opened ${x.name}` }),
     close: x => ({ icon: 'trash', color: 'var(--red)', title: `Closed ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
+    takeover: x => ({ icon: 'briefcase', color: E.type(x.type).accent, title: `Took over ${x.name}`, sub: `From ${x.from} for ${Fmt.money(x.price, true)}` }),
     merge: x => ({ icon: 'merge', color: E.type(x.type).accent, title: `Merged into ${x.name}`, sub: 'Used up ' + x.from.join(', ') }),
     car:   x => ({ icon: 'car', color: E.type('carmaker').accent, title: `First car designed: ${x.name}`, sub: buyers(x.group) }),
     crop:  x => { const k = E.mechanics.farm.crop(x.crop); return { icon: k.icon, color: E.type('farm').accent, title: `First ${k.name.toLowerCase()} harvested`, sub: x.name }; },

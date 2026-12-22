@@ -89,6 +89,59 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 27 details: Takeovers (built 22 Dec 2026, v2.10, agreed with Tushar)
+Numbers marked ~ are first guesses: tune them while building with `tools/balance.js`.
+
+**Where it goes**
+- The World rich list card on Profile becomes tappable and opens a list of 10 **made-up** people
+  (never real billionaires), with the player placed among them by fortune. The rank number
+  itself (`richRank` in js/weekly.js) stays as it is.
+- Each person has one company for sale: show its size, income, strength and asking price.
+- Opens at $10M net worth, so the early pacing doesn't change.
+
+**What you can buy**
+- 10 types: Shop, Taxi, Shipping, Factory, Theme park, Hospital group, Oil & Gas, Power, Telecom,
+  Airline. No merged companies.
+- Each is ~40 to 70% built. After buying, it is run like any other company of that type.
+- Needs a free business slot. Comes without a manager.
+- A week after selling, that person offers a different company.
+
+**Making a deal**
+- Asking price ~1.5x what building it yourself would cost. Secret lowest price ~1.1 to 1.35x.
+- Up to 4 offers; they counter each one. Personality is the clue: in a hurry (drops quickly),
+  proud (walks out over low offers), careful (small steps), friendly (one extra offer).
+- If talks fail nothing is lost: they return after 24 hours with a new secret price.
+
+**Strengths: one per bought company, never a weakness**
+
+| Strength | Effect |
+|---|---|
+| Loyal customers | Earns 15% more |
+| Clever accountants | 25% less tax |
+| Great team | Its manager takes half the usual share |
+| Relaxed tax office | 7 days to pay tax, not 3 |
+| Big fans | Boosts on it are 50% stronger |
+| Careful drivers (Taxi, Shipping only) | New vehicles last 20% longer |
+
+**How it fits with the rest**
+- Mergers: a bought company can be used up in one, but its strength is lost; warn first.
+  "Has earned $X" starts from zero when you buy it.
+- Closing it pays the usual 30% of its value: buying to resell must never make a profit.
+- Two badges and a line in Company history. No Stars.
+- No new manager job (buying is a one-off choice).
+- Existing save: nothing changes until the player buys something.
+
+As built, choices the details didn't cover:
+- After the last offer the seller names a final price: pay it or end the talks. Leaving the sheet
+  ("Decide later") keeps the talks where they are.
+- Offers are whole % of the first asking price, from 50%, each higher than the last. An offer you
+  can't pay, or without a free slot, isn't made (and doesn't use one up).
+- Proud people walk out below 85% of their secret lowest price.
+- Shops for sale are Large chains, factories are Large factories.
+- Names: the seller's last name + a word ("Quenby Cabs"). "Invested" shows what you paid.
+- "Big fans" makes bought and phone-call boosts stronger, not world events.
+- Badges: Dealmaker (1 takeover), Empire builder (5).
+
 ### Batch 26 details: Resort group, 250 Stars a day, Oil & Gas in a merger, stronger boosts (built 22 Dec 2026, agreed with Tushar)
 Numbers marked ~ are first guesses: tune them with `tools/balance.js`.
 
@@ -1202,3 +1255,15 @@ Dec 2026 change batch (Tushar), done:
   invested). Then by hand ~$180B/hr, once a day ~$164B, routes never changed ~$138B, manager
   ~$182B before its 10%. About the same starting in May.
 - A complete Oil & Gas company makes ~$11B/hr, a new Space agency $0.25B rising to ~$20B.
+
+### Takeovers (batch 27): technical notes
+- `js/data/takeovers.js` (people, moods, strengths), `js/takeovers.js` (rules, plugs in with
+  `registerExtra`), `js/screens/takeovers.js` (`richlist` screen, `TakeoverView.card/line/talk`).
+- A deal in `s.takeovers.people[id].deal` is only numbers. `Takeovers.build(deal, now)` makes the
+  company on a scratch save with 1e18 cash, using the normal rules with every timer finished, and
+  `Math.random` swapped for `E.mix` so the same seed gives the same company. If a mechanic's
+  rules change, open deals can come out slightly different from the price shown; harmless.
+- `Economy.adopt` takes the finished company into the real save. `c.strength` = strength id,
+  `c.premium` = price paid minus what is in it (display only, not in net worth).
+- Strengths are read with `E.strength(c)` in: perkIncome, taxPerk(s, c), taxHours(c), boostFor,
+  Managers.share, fleet lifeHours(type, m, s, c).

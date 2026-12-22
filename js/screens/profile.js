@@ -102,12 +102,7 @@
           ${Icon('chevron-right', 18)}
         </button>
 
-        <div class="card item" style="margin-bottom:10px">
-          <div class="badge-ic" style="--c:var(--amber)">${Icon('trophy')}</div>
-          <div class="grow"><div class="name">World rich list</div>
-            <div class="sub">${rank === 1 ? 'Richer than anyone alive' : `About ${Fmt.count(rank - 1)} people are richer`}</div></div>
-          <div class="right" style="font-size:20px;font-weight:700">#${Fmt.count(rank)}</div>
-        </div>
+        ${TakeoverView.card(s, t, rank)}
 
         <button class="card item" style="margin-bottom:10px" data-act="open" data-to="history">
           <div class="badge-ic" style="--c:var(--green)">${Icon('clock')}</div>
@@ -130,6 +125,7 @@
         ${View.section('Statistics')}
         <div class="card tight">
           ${View.kv('Companies', `${s.companies.length}`)}
+          ${s.takeovers.done ? View.kv('Companies taken over', Fmt.count(s.takeovers.done)) : ''}
           ${View.kv('Mergers completed', Fmt.count(s.mergersDone || 0))}
           ${View.kv('Vehicles on the road', Fmt.count(vehicles))}
           ${D.items.cats.map(k => View.kv(k.name + ' owned', Fmt.count(Items.owned(s, k.id).length) + (k.unique ? ' / ' + k.list.length : ''))).join('')}
@@ -161,7 +157,7 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Version 2.9 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 2.10 · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);

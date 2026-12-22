@@ -135,6 +135,7 @@ const Economy = (() => {
       nextItem: 1,          // gives each item a unique number
       itemsSpent: 0,
       hq: null,             // your headquarters (see hq.js)
+      takeovers: { open: false, n: 0, done: 0, people: {} },   // companies for sale (see takeovers.js)
       giving: { open: false, given: 0, lives: 0, causes: {}, extra: 0 },   // the foundation (see giving.js)
       props: [],            // properties you own (see realestate.js)
       propsSpent: 0,        // money put into property (buying + improving)
@@ -181,10 +182,14 @@ const Economy = (() => {
     s.perks[typeId] = now;
     return true;
   };
+  // The strength of a company you took over (data/takeovers.js), or an empty
+  // object: strength(c).income || 1.
+  const strength = c => (c && c.strength && D.takeovers.strengths[c.strength]) || {};
   // Perks that raise a company's income, as one multiplier.
   const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1)
-    * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1);
-  const taxPerk = s => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1);
+    * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1) * (strength(c).income || 1);
+  // c = that company's own tax bill (its strength may help); leave it out for what counts for all.
+  const taxPerk = (s, c) => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1) * (strength(c).tax || 1);
   // The headquarters (js/hq.js) plugs in here: its departments make tax,
   // new timers and phone calls a bit better. Each gives a multiplier.
   let office = null;
@@ -266,6 +271,19 @@ const Economy = (() => {
     return c;
   }
 
+  // Takes in a company that was built somewhere else (a takeover). It gets
+  // a number, its own name and a clean start: nothing earned or owed yet.
+  function adopt(s, c, name, price, now) {
+    const n = s.letters[name] || 0;
+    s.letters[name] = n + 1;
+    Object.assign(c, { uid: s.nextUid++, name: n ? `${name} ${n + 1}` : name, createdAt: now, earned: 0, taxDebt: 0, taxSince: 0 });
+    s.cash -= price;
+    s.companies.push(c);
+    deal(s, `Took over ${c.name}`, price);
+    did(s, 'open', 1, now);
+    return c;
+  }
+
   // Closing returns 30% of the value (after paying its tax debt).
   const CLOSE_REFUND = 0.3;
   function closeValue(s, c, now) {
@@ -291,8 +309,10 @@ const Economy = (() => {
   function taxRate(perHr) {
     return D.taxRates.find(b => perHr <= b.upToPerHour).rate;
   }
+  // Hours it has to pay its tax.
+  const taxHours = c => strength(c).taxHours || D.taxDeadlineHours;
   // The moment this company's unpaid tax becomes overdue.
-  const taxDueAt = c => c.taxDebt > 0 ? c.taxSince + D.taxDeadlineHours * HOUR : Infinity;
+  const taxDueAt = c => c.taxDebt > 0 ? c.taxSince + taxHours(c) * HOUR : Infinity;
   // Overdue companies earn nothing until their tax is paid.
   const isFrozen = (c, t) => c.taxDebt > 0 && t >= taxDueAt(c);
 
@@ -359,7 +379,8 @@ const Economy = (() => {
      grew it (c.invested), plus spending a mechanic keeps apart from its
      value, e.g. vehicles or clothing collections (its putIn). Running
      costs such as wages, fuel and repairs don't count. Display only. */
-  const invested = c => c.invested + (mech(c).putIn ? mech(c).putIn(c) : 0);
+  // (premium: what you paid for a taken-over company above what is in it.)
+  const invested = c => c.invested + (mech(c).putIn ? mech(c).putIn(c) : 0) + (c.premium || 0);
   const paidBack = c => (invested(c) > 0 ? c.earned / invested(c) : 0);
 
   const totalIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s), 0);
@@ -377,7 +398,7 @@ const Economy = (() => {
     if (fee) { c.manager.paid += fee; if (report) report.fees += fee; }
     // Tax builds up as a debt; the 72-hour clock starts with it.
     if (c.taxDebt === 0) c.taxSince = t;
-    c.taxDebt += amount * rate * taxPerk(s);
+    c.taxDebt += amount * rate * taxPerk(s, c);
   }
 
   // Tax rate on one-off sales (buildings, cars) for this company.
@@ -462,7 +483,7 @@ const Economy = (() => {
         if (e > t && e < next) next = e;
         // Tax deadline. A company with no debt yet starts its 72h clock
         // the moment it earns, i.e. now (t).
-        const due = c.taxDebt > 0 ? taxDueAt(c) : t + D.taxDeadlineHours * HOUR;
+        const due = c.taxDebt > 0 ? taxDueAt(c) : t + taxHours(c) * HOUR;
         if (due > t && due < next) next = due;
       }
       // An investment changing (an improvement finishing) is one too.
@@ -603,7 +624,7 @@ const Economy = (() => {
   // uid 0 = every company, -1 = Empire boost (companies + rent + dividends).
   const boostFor = (s, c, t) => (s.boosts || [])
     .filter(b => b.endsAt > t && (b.uid <= 0 || b.uid === c.uid))
-    .reduce((a, b) => a + b.pct, 0) + (events ? events.pct(s, c, t) : 0);   // world events too
+    .reduce((a, b) => a + b.pct, 0) * (strength(c).boosts || 1) + (events ? events.pct(s, c, t) : 0);   // world events too
   // The Empire boost on its own: what rent and dividends get.
   const empireFor = (s, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === -1).reduce((a, b) => a + b.pct, 0);
   const activeBoosts = (s, uid, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === uid);
@@ -773,6 +794,8 @@ const Economy = (() => {
       garage:   () => (s.items || []).filter(x => x.cat === 'car').length >= 10,
       jetset:   () => ['plane', 'yacht'].every(k => (s.items || []).some(x => x.cat === k)),
       art:      () => (s.items || []).filter(x => x.cat === 'art').length >= 10,
+      takeover: () => s.takeovers.done >= 1,
+      raider:   () => s.takeovers.done >= 5,
       kind:     () => s.giving.lives >= 1e6,
       hope:     () => s.giving.lives >= 1e8,
       humanity: () => s.giving.lives >= 1e9,
@@ -792,7 +815,7 @@ const Economy = (() => {
 
   return {
     D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
-    registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, taxPerk, perksFromHistory,
+    registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
     startPrice, canStart, startCompany, closeValue, closeCompany, byUid,

@@ -32,6 +32,8 @@ Not yet confirmed or tested:
   an invented save; Tushar's real save not tried.
 - Batch 26 (Resort group, boosts): tapped through in the browser at iPhone size with an invented
   save (the merger itself only in the tests); the light theme and Tushar's real save not tried.
+- Batch 27 (Takeovers): tapped through in the browser at iPhone size with an invented save (rich list,
+  an offer, a purchase, ending talks, the merger warning); Tushar's real save not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

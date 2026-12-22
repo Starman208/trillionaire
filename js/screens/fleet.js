@@ -14,8 +14,8 @@
   const vIcon = c => (c.type === 'taxi' ? 'taxi' : 'truck');
 
   // "48h" for cars; "750,000 km · ~50h" for trucks.
-  function lifeText(typeId, m) {
-    const s = UI.state(), h = F().lifeHours(typeId, m, s);
+  function lifeText(typeId, m, c) {
+    const s = UI.state(), h = F().lifeHours(typeId, m, s, c);
     return m.lifeKm ? `${Fmt.count(Math.round(m.lifeKm * h / F().lifeHours(typeId, m)))} km` : `${Math.round(h)}h`;
   }
 
@@ -131,7 +131,7 @@
       const cls = p.cls || f.classes[0].id;
       const chips = f.classes.map(k => `<button class="${k.id === cls ? 'on' : ''}" data-act="cls" data-arg="${k.id}">${k.name}</button>`).join('');
       const cards = f.models.filter(m => m.cls === cls).map(m => {
-        const ret = F().lifetimeReturn(c.type, m, s);
+        const ret = F().lifetimeReturn(c.type, m, s, c);
         return `<div class="card vehicle">
           ${Media.photo(m.wiki, vIcon(c), 'wide')}
           <div class="top"><div class="grow"><div class="name" style="font-weight:600;font-size:17px">${m.name}</div>
@@ -139,7 +139,7 @@
             <div class="money" style="font-weight:700;font-size:17px">${Fmt.money(F().priceOf(s, m))}</div></div>
           <div class="stats">
             <div class="stat"><div class="k">Income</div><div class="v green">${Fmt.money(m.incomeHr, true)}/hr</div></div>
-            <div class="stat"><div class="k">Lasts</div><div class="v">${lifeText(c.type, m)}</div></div>
+            <div class="stat"><div class="k">Lasts</div><div class="v">${lifeText(c.type, m, c)}</div></div>
             <div class="stat"><div class="k">Returns</div><div class="v">${ret >= 10 ? Math.round(ret) : ret.toFixed(1)}×</div></div>
           </div>
           <button class="btn primary" data-act="pick" data-arg="${m.id}" data-dis="vm:${m.id}">Buy</button>
@@ -170,7 +170,7 @@
         p.n = Math.max(1, Math.min(p.n || 1, max || 1));
         return `${Media.photo(m.wiki, vIcon(c), 'wide')}
           <h2>${m.name}</h2>
-          <p>${Fmt.money(price)} each · earns ${Fmt.perHr(m.incomeHr)} · lasts ${lifeText(c.type, m)}</p>
+          <p>${Fmt.money(price)} each · earns ${Fmt.perHr(m.incomeHr)} · lasts ${lifeText(c.type, m, c)}</p>
           <div class="stepper">
             <button class="icon-btn" data-act="dec">${Icon('minus', 20)}</button>
             <div class="qty">${p.n}</div>

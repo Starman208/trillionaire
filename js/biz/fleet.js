@@ -20,9 +20,10 @@
   const model = (typeId, modelId) => D.fleet[typeId].models.find(m => m.id === modelId);
 
   // Lifespan of a model in hours. Trucks: km ÷ km driven per hour.
-  // Pass the save (s) to include the Ride-hailing app's perk.
-  function lifeHours(typeId, m, s) {
-    const more = E.perk(s, 'ridehail').vehicleLife || 1;
+  // Pass the save (s) to include the Ride-hailing app's perk, and the
+  // company (c) for the strength of one you took over.
+  function lifeHours(typeId, m, s, c) {
+    const more = (E.perk(s, 'ridehail').vehicleLife || 1) * (E.strength(c).life || 1);
     return (m.lifeHr || m.lifeKm / D.fleet[typeId].kmPerHour[m.cls]) * more;
   }
   // What you pay for one: the Car maker's perk takes 10% off.
@@ -49,7 +50,7 @@
 
   // Everything a model returns over its life, as a multiple of its price
   // (2.0 = it earns back twice what it cost). Shown on the buy screen.
-  const lifetimeReturn = (typeId, m, s) => m.incomeHr * lifeHours(typeId, m, s) / priceOf(s, m);
+  const lifetimeReturn = (typeId, m, s, c) => m.incomeHr * lifeHours(typeId, m, s, c) / priceOf(s, m);
 
   // Everything ever paid for vehicles. Saves from before this was kept
   // start from what the vehicles you have now cost new.
@@ -61,7 +62,7 @@
     if (!m || n < 1 || n > free(c) || s.cash < priceOf(s, m) * n) return false;
     s.cash -= priceOf(s, m) * n;
     c.vehSpent = vehSpent(c) + priceOf(s, m) * n;   // for "Invested"
-    const endsAt = now + lifeHours(c.type, m, s) * HOUR;
+    const endsAt = now + lifeHours(c.type, m, s, c) * HOUR;
     // Same model bought at the same moment → join the batch.
     const same = c.batches.find(b => b.model === modelId && b.boughtAt === now);
     if (same) same.n += n;
@@ -83,7 +84,7 @@
     c.vehSpent = vehSpent(c) + replaceCost(s, c, b);
     s.cash -= replaceCost(s, c, b);
     b.boughtAt = now;
-    b.endsAt = now + lifeHours(c.type, model(c.type, b.model), s) * HOUR;
+    b.endsAt = now + lifeHours(c.type, model(c.type, b.model), s, c) * HOUR;
     E.did(s, 'vehicle', b.n, now);
     return true;
   }
@@ -130,7 +131,7 @@
     const plan = replacePlan(s, t);
     for (const { c, b, m, n } of plan.jobs) {
       if (!n) continue;
-      const fresh = { model: b.model, n, boughtAt: t, endsAt: t + lifeHours(c.type, m, s) * HOUR };
+      const fresh = { model: b.model, n, boughtAt: t, endsAt: t + lifeHours(c.type, m, s, c) * HOUR };
       if (n === b.n) Object.assign(b, fresh);
       else { b.n -= n; c.batches.push(fresh); }      // the rest stay worn out
     }

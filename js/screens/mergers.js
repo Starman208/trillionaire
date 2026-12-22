@@ -101,6 +101,7 @@
         const used = Mergers.inputs(s, m, t, skips), cost = Mergers.cost(s, m, t, skips);
         const skip = Mergers.skipTotal(s, m, t, skips), tax = used.reduce((a, c) => a + c.taxDebt, 0);
         // What the total is made of (only worth listing if it's more than the fee).
+        const strong = used.filter(c => c.strength);
         const parts = [`fee ${Fmt.money(m.fee)}`];
         if (skip > 0) parts.push(`level skips ${Fmt.money(skip)}`);
         if (tax > 0) parts.push(`their unpaid tax ${Fmt.money(tax)}`);
@@ -110,6 +111,7 @@
           icon: 'merge', title: `Open ${m.type === 'ailab' ? 'an' : 'a'} ${E.type(m.type).name}?`,
           body: `These companies will be <b>used up</b>: ${used.map(c => c.name).join(', ')}.<br><br>
             Cost: <b>${Fmt.money(cost)}</b>${parts.length > 1 ? ` (${parts.join(' + ')})` : ''}.${
+            strong.length ? `<br><br><b>Careful:</b> ${strong.map(c => `${c.name} loses its strength (${D.takeovers.strengths[c.strength].name})`).join(', ')}.` : ''}${
             skip > 0 ? '<br><br>Skip money is spent for good: it does not count toward the new company\'s value.' : ''}${
             soon.length ? `<br><br>${soon.map(c => c.name).join(' and ')} ${soon.length > 1 ? 'have upgrades' : 'has an upgrade'} running. Skipping costs less once it finishes.` : ''}`,
           ok: 'Merge',
