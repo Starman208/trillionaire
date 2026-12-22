@@ -4,7 +4,8 @@
    All colours are "variables" (--name) defined per THEME below. The
    theme is chosen by <html data-theme="…">, which main.js sets from
    your saved settings. To add a theme: copy one block, rename it, and
-   add it to the THEMES list in js/screens/profile.js.
+   add it to the THEMES list in js/screens/profile.js. A light theme
+   also goes in every ":is(…)" rule that lists the light themes.
    ===================================================================== */
 
 /* ---------- Themes ---------- */
@@ -42,6 +43,57 @@
   --bg: #f2f3f7; --surface: #ffffff; --surface-2: #eceef3;
   --line: rgba(0,0,0,.08); --text: #121318; --muted: #6b7080;
   --accent: #2563eb; --green: #0b7f57; --amber: #9a5f06; --red: #c9302a;
+  --shadow: 0 1px 2px rgba(0,0,0,.05);
+}
+/* Batch 37. Income stays green, warnings amber, overdue red: only the shade changes. */
+[data-theme="gold"] {
+  --bg: #0b0a07; --surface: #171510; --surface-2: #221f17;
+  --line: rgba(255,225,150,.08); --text: #f2f2f5; --muted: #989080;
+  --accent: #d9b04c; --accent-text: #1a1405;
+  --green: #34d399; --amber: #ff8f3d; --red: #f0605a;
+}
+[data-theme="ember"] {
+  --bg: #0f0a08; --surface: #1b1411; --surface-2: #281d18;
+  --line: rgba(255,190,150,.08); --text: #f2f2f5; --muted: #a08d84;
+  --accent: #e8703a; --accent-text: #1c0a03;
+  --green: #34d399; --amber: #f7c23c; --red: #f2556a;
+}
+[data-theme="rosewood"] {
+  --bg: #10070a; --surface: #1d1015; --surface-2: #2b181f;
+  --line: rgba(255,170,195,.08); --text: #f2f2f5; --muted: #a5878f;
+  --accent: #f07fa4; --accent-text: #26060f;
+  --green: #34d399; --amber: #f5a524; --red: #f5543f;
+}
+[data-theme="ocean"] {
+  --bg: #041012; --surface: #0b1c1f; --surface-2: #122a2e;
+  --line: rgba(130,235,245,.08); --text: #f2f2f5; --muted: #7fa0a4;
+  --accent: #2cc8d6; --accent-text: #03181b;
+  --green: #4ade80; --amber: #f5a524; --red: #f0605a;
+}
+[data-theme="espresso"] {
+  --bg: #0e0b09; --surface: #1c1714; --surface-2: #29221d;
+  --line: rgba(255,225,200,.08); --text: #f2f2f5; --muted: #a3958a;
+  --accent: #d9b796; --accent-text: #20150c;
+  --green: #34d399; --amber: #f59a24; --red: #f0605a;
+}
+[data-theme="mono"] {
+  --bg: #0c0c0c; --surface: #171717; --surface-2: #222222;
+  --line: rgba(255,255,255,.08); --text: #f2f2f5; --muted: #929292;
+  --accent: #f0f0f0; --accent-text: #111111;
+  --green: #34d399; --amber: #f5a524; --red: #f0605a;
+}
+[data-theme="ivory"] {
+  --bg: #f5f0e4; --surface: #fffdf7; --surface-2: #ece5d5;
+  --line: rgba(70,50,10,.10); --text: #1b1812; --muted: #6a6353;
+  --accent: #1f5c42; --accent-text: #ffffff;
+  --green: #0a7049; --amber: #925806; --red: #ba2c26;
+  --shadow: 0 1px 2px rgba(0,0,0,.05);
+}
+[data-theme="blush"] {
+  --bg: #faf0f2; --surface: #ffffff; --surface-2: #f4e4e8;
+  --line: rgba(90,10,40,.09); --text: #1c1216; --muted: #746067;
+  --accent: #a81e5b; --accent-text: #ffffff;
+  --green: #0a7049; --amber: #925806; --red: #bf2d1a;
   --shadow: 0 1px 2px rgba(0,0,0,.05);
 }
 
@@ -148,6 +200,7 @@ a { color: var(--accent); text-decoration: none; }
 .btn.primary { background: var(--accent); color: var(--accent-text); }
 .btn.danger { background: transparent; color: var(--red); }
 .btn.warn { background: var(--amber); color: #111; }
+[data-theme="ivory"] .btn.warn, [data-theme="blush"] .btn.warn { color: #fff; }   /* their amber is dark */
 /* Not possible right now: grey, but the price stays readable. */
 .btn.btn:disabled { background: var(--surface-2); color: var(--muted); opacity: .85; }
 .btn .sub { font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; }
@@ -190,7 +243,7 @@ a { color: var(--accent); text-decoration: none; }
 }
 /* On white, a company's own colour is too pale to read: make it darker. */
 .pill[style*="--c"] { color: var(--c); }
-[data-theme="light"] .badge-ic, [data-theme="light"] .pill[style*="--c"] { color: color-mix(in srgb, var(--c, var(--accent)) 58%, #000); }
+:is([data-theme="light"], [data-theme="ivory"], [data-theme="blush"]) .badge-ic, :is([data-theme="light"], [data-theme="ivory"], [data-theme="blush"]) .pill[style*="--c"] { color: color-mix(in srgb, var(--c, var(--accent)) 58%, #000); }
 .badge-ic.lg { width: 56px; height: 56px; border-radius: 16px; }
 
 /* Status pills */
@@ -390,7 +443,7 @@ textarea {
 .num-box input { width: 84px; border: 0; background: none; color: var(--text); font: inherit;
   font-size: 17px; text-align: right; outline: none; }
 .picker input[type=range] { width: 100%; margin: 12px 0 6px; accent-color: var(--accent); height: 28px; }
-.qty-chips button.on { background: var(--accent); color: #fff; }
+.qty-chips button.on { background: var(--accent); color: var(--accent-text); }
 
 /* Airline: airports in a row you can swipe sideways */
 .hub-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
@@ -508,9 +561,9 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 
 /* ---------- Power company: today's chart (screens/power.js) ---------- */
 /* Four colours picked so colour-blind players can tell neighbours apart;
-   the light theme needs its own, slightly different set. */
+   the light themes need their own, slightly different set. */
 :root { --pw-nuclear: #338ced; --pw-solar: #e76624; --pw-wind: #00a888; --pw-gas: #d28e05; }
-[data-theme="light"] { --pw-nuclear: #257de0; --pw-solar: #f47230; --pw-wind: #00b894; --pw-gas: #f2a600; }
+:is([data-theme="light"], [data-theme="ivory"], [data-theme="blush"]) { --pw-nuclear: #257de0; --pw-solar: #f47230; --pw-wind: #00b894; --pw-gas: #f2a600; }
 .pw-nuclear { background: var(--pw-nuclear); }
 .pw-solar { background: var(--pw-solar); }
 .pw-wind { background: var(--pw-wind); }

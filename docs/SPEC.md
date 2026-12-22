@@ -9,7 +9,7 @@ Only decisions and work still to come. Finished work is described in `docs/spec-
 |---|---|
 | Platform | iPhone Home Screen web app (PWA), static files, no server, no accounts |
 | Look | **Dark mode first**: black / dark-grey backgrounds; blue accent (like the mockups' blue) |
-| Themes | Theme picker in Settings with several dark themes (e.g. OLED Black, Graphite, Midnight Blue, Forest, Plum) and optionally one light theme. Implement with CSS variables on `<html data-theme="…">`, saved in the save file |
+| Themes | Theme picker in Settings with several dark themes (e.g. OLED Black, Graphite, Midnight Blue, Forest, Plum) and three light ones (Light, plus Ivory and Blush in batch 37). All free. Implement with CSS variables on `<html data-theme="…">`, saved in the save file |
 | Icons | Minimalist **flat 2D line/solid icons**, no 3D renders. Bundle an open-source SVG set locally (e.g. Tabler Icons or Lucide, MIT) so it works offline. Replace v1's emoji |
 | Real media | **Real names and real photos** for cars (and trucks, planes, airports, paintings where it fits). See spec-done.md → "Real-world media" |
 | Taxes | **Tax deadline is ON**: tax accrues per business; must be paid by hand at least every 72 h, or that income stops until paid. Show a Taxes screen like `8D0034C8`. Rates by hourly income like the PDF (4% … 16%). Add a clear warning/notification well before the deadline. Optional "auto-pay" upgrade can be considered later, ask first |
@@ -107,6 +107,7 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 34. Board of directors (built 22 Dec 2026; details in spec-done.md)
 - [x] 35. Testing and polish, released as v3.0 (built 22 Dec 2026; details in spec-done.md)
 - [x] 36. Expansion levels + smaller Holding, v3.3 (built 22 Dec 2026; details in spec-done.md)
+- [x] 37. More themes: 8 new ones, 14 in all, v3.4 (built 22 Dec 2026; details in spec-done.md)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
 **Rule (Tushar, 22 Dec 2026):** every new core business must be an ingredient of a merger. Agree

@@ -20,7 +20,15 @@
     { id: 'midnight', name: 'Midnight Blue', bg: '#0f1628', dot: '#4c8dff' },
     { id: 'forest',   name: 'Forest',        bg: '#0f1a15', dot: '#2fb87f' },
     { id: 'plum',     name: 'Plum',          bg: '#18111d', dot: '#a274f5' },
-    { id: 'light',    name: 'Light',         bg: '#ffffff', dot: '#2563eb' },
+    { id: 'gold',     name: 'Black & Gold',  bg: '#171510', dot: '#d9b04c' },
+    { id: 'ember',    name: 'Ember',         bg: '#1b1411', dot: '#e8703a' },
+    { id: 'rosewood', name: 'Rosewood',      bg: '#1d1015', dot: '#f07fa4' },
+    { id: 'ocean',    name: 'Ocean',         bg: '#0b1c1f', dot: '#2cc8d6' },
+    { id: 'espresso', name: 'Espresso',      bg: '#1c1714', dot: '#d9b796' },
+    { id: 'mono',     name: 'Mono',          bg: '#171717', dot: '#f0f0f0' },
+    { id: 'light',    name: 'Light',         bg: '#ffffff', dot: '#2563eb', light: true },
+    { id: 'ivory',    name: 'Ivory',         bg: '#fffdf7', dot: '#1f5c42', light: true },
+    { id: 'blush',    name: 'Blush',         bg: '#ffffff', dot: '#a81e5b', light: true },
   ];
   const NUMFMTS = [
     { id: 'short',  name: 'Short',          ex: '$4.1M' },
@@ -147,7 +155,7 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Version 3.3 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 3.4 · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);
@@ -177,10 +185,12 @@
   UI.screen('theme', {
     title: 'Theme',
     render(p, s) {
-      return `<div class="list">${THEMES.map(th => `<button class="item" data-act="set" data-arg="${th.id}">
+      // One list per heading; `light: true` decides which one a theme is in.
+      const list = themes => `<div class="list">${themes.map(th => `<button class="item" data-act="set" data-arg="${th.id}">
         <div class="swatch" style="background:${th.bg}"><i style="background:${th.dot}"></i></div>
         <div class="grow name">${th.name}</div>
         ${s.settings.theme === th.id ? `<span class="check">${Icon('check', 20)}</span>` : ''}</button>`).join('')}</div>`;
+      return View.section('Dark') + list(THEMES.filter(x => !x.light)) + View.section('Light') + list(THEMES.filter(x => x.light));
     },
     actions: { set(id) { const s = UI.state(); s.settings.theme = id; applySettings(s); } },
   });

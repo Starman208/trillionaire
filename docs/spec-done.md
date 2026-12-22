@@ -89,6 +89,33 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 37: More themes (agreed and built 22 Dec 2026, v3.4)
+- 8 new themes next to the 6 existing ones, which don't change. All free, no unlocking. No
+  "Automatic" (follow the iPhone) option.
+- Same place: Profile → Settings → Theme. The list gets two headings: **Dark** (Graphite, OLED Black,
+  Midnight Blue, Forest, Plum, Black & Gold, Ember, Rosewood, Ocean, Espresso, Mono) and **Light**
+  (Light, Ivory, Blush).
+- Save: nothing changes; everyone stays on their current theme (`settings.theme` just gets new ids).
+- Income stays green, warnings amber, overdue red in every theme; shades differ where they would look
+  like the accent. All text and button colours below reach 4.5:1 contrast on every background.
+
+| Theme | id | bg | surface | surface-2 | line | text | muted | accent | accent-text | green | amber | red |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Black & Gold | `gold` | #0b0a07 | #171510 | #221f17 | rgba(255,225,150,.08) | #f2f2f5 | #989080 | #d9b04c | #1a1405 | #34d399 | #ff8f3d | #f0605a |
+| Ember | `ember` | #0f0a08 | #1b1411 | #281d18 | rgba(255,190,150,.08) | #f2f2f5 | #a08d84 | #e8703a | #1c0a03 | #34d399 | #f7c23c | #f2556a |
+| Rosewood | `rosewood` | #10070a | #1d1015 | #2b181f | rgba(255,170,195,.08) | #f2f2f5 | #a5878f | #f07fa4 | #26060f | #34d399 | #f5a524 | #f5543f |
+| Ocean | `ocean` | #041012 | #0b1c1f | #122a2e | rgba(130,235,245,.08) | #f2f2f5 | #7fa0a4 | #2cc8d6 | #03181b | #4ade80 | #f5a524 | #f0605a |
+| Espresso | `espresso` | #0e0b09 | #1c1714 | #29221d | rgba(255,225,200,.08) | #f2f2f5 | #a3958a | #d9b796 | #20150c | #34d399 | #f59a24 | #f0605a |
+| Mono | `mono` | #0c0c0c | #171717 | #222222 | rgba(255,255,255,.08) | #f2f2f5 | #929292 | #f0f0f0 | #111111 | #34d399 | #f5a524 | #f0605a |
+| Ivory | `ivory` | #f5f0e4 | #fffdf7 | #ece5d5 | rgba(70,50,10,.10) | #1b1812 | #6a6353 | #1f5c42 | #ffffff | #0a7049 | #925806 | #ba2c26 |
+| Blush | `blush` | #faf0f2 | #ffffff | #f4e4e8 | rgba(90,10,40,.09) | #1c1216 | #746067 | #a81e5b | #ffffff | #0a7049 | #925806 | #bf2d1a |
+
+- Ivory and Blush also need the light theme's `--shadow`, and every `[data-theme="light"]` rule in
+  style.css (badge/pill colours, Power chart colours) must cover them too.
+- Look for fixed colours in the CSS and screens (e.g. white text on an accent button) that break with
+  pale accents: Mono, Espresso, Black & Gold.
+- Test: every theme in `THEMES` has a CSS block. Browser: check a few screens in Mono, Ivory and Blush.
+
 ## Batch 36: Expansion levels + smaller Holding (agreed and built 22 Dec 2026)
 **Why:** older businesses must stay relevant. Today a fully built Shop stops at $0.9M/hr while late mergers earn
 $55B to $530B. Goal: every older business can end at about $20B to $50B/hr; the late mergers stay ahead, so new ones stay exciting.
@@ -1548,3 +1575,11 @@ Dec 2026 change batch (Tushar), done:
   orders, suppliers, rival). The hospital's to-do compares with the hospital's own income for the same reason.
 - Prices go through `E.upOf`, times through `E.quick`, Finish now works. Managers don't expand companies.
 - Holding: only `cost1` changed (200e9 → 75e9): $803B/hr at the end, $35.06T for all stages.
+
+### Themes (batch 37)
+- A theme = a `[data-theme="<id>"]` block in style.css + a line in `THEMES` (`js/screens/profile.js`; `light: true` puts it
+  under the Light heading). `bg`/`dot` there are the preview: the block's `--surface` and `--accent`.
+- Rules for light themes list all of them in `:is(…)` (badge/pill colours, Power chart). `tools/tests/themes.js` checks this,
+  that every theme has a block, and 4.5:1 contrast for the 8 new themes.
+- On an accent background always use `--accent-text`, never `#fff` (the quantity chips did; Forest's chips now have dark text).
+- `.btn.warn` has white text in Ivory and Blush (their amber is dark). Light still has dark text there, as before.
