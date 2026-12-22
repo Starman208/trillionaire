@@ -89,6 +89,44 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 38: Expansion by business size (agreed and built 22 Dec 2026, v3.5)
+**Why:** every business gets the same three steps (batch 36), and the four biggest even get half of Worldwide. Price and
+income should follow the size of the business: starters stay worth expanding, but advanced businesses get a bit more.
+
+**Five groups**, by what a fully built company earns on its own per hour (each about 10x the one before):
+
+| Group | Own income/hr | Businesses |
+|---|---|---|
+| 1 | under ~$10M | Shop, Farm, Restaurant, Dealership |
+| 2 | ~$10M-100M | Taxi, Shipping, Factory, Construction, IT, Theme park, Hospital, Clothing |
+| 3 | ~$100M-1B | Mining, Insurance, TV network, Food giant, Ride-hailing |
+| 4 | ~$1B-10B | Power, Telecom, Chip maker, Railway, Car maker |
+| 5 | over $10B | Oil & Gas, Airline, Bank, Space agency |
+
+**Numbers** (extra income per hour, price, hours to pay back):
+
+| Group | National | Continental | Worldwide | All three |
+|---|---|---|---|---|
+| 1 | +$100M, $5B, 50h | +$1B, $60B, 60h | +$12B, $840B, 70h | +$13.1B |
+| 2 | +$150M, $7B, 47h | +$1.5B, $84B, 56h | +$16B, $1.04T, 65h | +$17.65B |
+| 3 | +$200M, $9B, 45h | +$2B, $106B, 53h | +$20B, $1.24T, 62h | +$22.2B |
+| 4 (as before) | +$300M, $12B, 40h | +$3B, $150B, 50h | +$25B, $1.5T, 60h | +$28.3B |
+| 5 | +$500M, $18B, 36h | +$4.5B, $205B, 46h | +$28B, $1.54T, 55h | +$33B |
+
+- The half-size Worldwide for the big four (`smallLast`) goes away.
+- Agreed results: Shop about $14B/hr (this replaces batch 36's "$20B to $50B" goal for starters), Oil & Gas $44B,
+  Airline $47B, Space agency $53B, Bank about $58B (up to $75B with the widest gap; above Pharma, below Payments).
+- Unchanged: build times (12h, 24h, 48h), what "fully built" means, one expanded company per type, tax, boosts, managers,
+  and keeping the steps after a merger.
+- **Existing save:** bought steps stay and earn the new income. Once only: for each step bought at the old price (a running
+  one too, and steps waiting in `s.expanded`), a lower new price pays the difference back; a higher one costs nothing.
+  With a director's discount, only the same share is paid back (never more than was paid). `paid` goes down by the refund,
+  so net worth stays the same. Needs a "done" mark in the save, like `slotRefund`.
+
+**Measured when building** (per hour, fully built, after costs): Taxi $22M (500 Phantoms), Construction $9.7M per site with no
+limit on sites, Dealership $3M-7M, IT $51M, Clothing $12M. Taxi and Construction were planned in group 1; Tushar moved both
+to group 2 before publishing. A Shop ends at $13.1B/hr before boosts.
+
 ## Batch 37: More themes (agreed and built 22 Dec 2026, v3.4)
 - 8 new themes next to the 6 existing ones, which don't change. All free, no unlocking. No
   "Automatic" (follow the iPhone) option.
@@ -1583,3 +1621,10 @@ Dec 2026 change batch (Tushar), done:
   that every theme has a block, and 4.5:1 contrast for the 8 new themes.
 - On an accent background always use `--accent-text`, never `#fff` (the quantity chips did; Forest's chips now have dark text).
 - `.btn.warn` has white text in Ivory and Blush (their amber is dark). Light still has dark text there, as before.
+
+### Expansion by business size (batch 38)
+- `GameData.expansion.groups`: `types`, and `price` / `income` with one number per step. `Expansion.stepOf(type, i)` looks up
+  the group; null for a type in no group. A test checks that all 26 businesses are in exactly one.
+- One-time refund: `Expansion.payBackOld(s)`, called by `Save.migrate` when the save has no `expandRefund`. The prices from
+  before are in `oldPrice` / `oldSmallLast`; only the refund uses them. Share paid back = `paid` / old list prices, at most 1.
+- To change these prices again: this mark is used up, so it needs a new mark and new "old" prices.

@@ -108,6 +108,7 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 35. Testing and polish, released as v3.0 (built 22 Dec 2026; details in spec-done.md)
 - [x] 36. Expansion levels + smaller Holding, v3.3 (built 22 Dec 2026; details in spec-done.md)
 - [x] 37. More themes: 8 new ones, 14 in all, v3.4 (built 22 Dec 2026; details in spec-done.md)
+- [x] 38. Expansion by business size, v3.5 (built 22 Dec 2026; details in spec-done.md)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
 **Rule (Tushar, 22 Dec 2026):** every new core business must be an ingredient of a merger. Agree

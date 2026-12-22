@@ -33,7 +33,7 @@ const Save = (() => {
 
   // Fill in anything an older v2 save might be missing.
   function migrate(s) {
-    const fresh = Economy.newGame(Date.now()), old = !s.story, noPerks = !s.perks, oldSlots = !s.slotRefund;
+    const fresh = Economy.newGame(Date.now()), old = !s.story, noPerks = !s.perks, oldSlots = !s.slotRefund, oldSteps = !s.expandRefund;
     for (const k in fresh) if (s[k] === undefined) s[k] = fresh[k];
     s.settings = { ...fresh.settings, ...s.settings };
     // A save from before the net worth chart: fill in what it remembers.
@@ -48,6 +48,8 @@ const Save = (() => {
       const D = Economy.D;
       for (let i = 0; i < s.slotsBought; i++) s.cash += (D.slotPricesOld[i] - D.slotPrices[i]) || 0;
     }
+    // Expansion prices changed in v3.5: the same idea, also once only.
+    if (oldSteps) Expansion.payBackOld(s);
     // A daily goal this version doesn't know (from another version)? Pick new ones.
     if (s.goals.list.some(g => !Goals.KINDS[g.id])) s.goals = fresh.goals;
     return s;

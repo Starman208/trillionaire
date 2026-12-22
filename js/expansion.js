@@ -38,10 +38,11 @@ const Expansion = (() => {
 
   /* ---------- The steps ---------- */
   // Step i (0 = National) for a kind of business, at the list price.
+  // Price and income come from the group the business is in.
+  const groupOf = type => K.groups.find(g => g.types.includes(type)) || null;
   function stepOf(type, i) {
-    if (i >= N) return null;
-    const x = { i, ...K.steps[i] }, small = K.smallLast;
-    return i === N - 1 && small.types.includes(type) ? { ...x, price: small.price, income: small.income } : x;
+    const g = groupOf(type);
+    return g && i < N ? { i, ...K.steps[i], price: g.price[i], income: g.income[i] } : null;
   }
   const done = c => (c.expand ? c.expand.n : 0);
   const busy = c => !!(c.expand && c.expand.until);
@@ -95,6 +96,28 @@ const Expansion = (() => {
     }
   }
 
+  /* ---------- New prices since batch 38 ---------- */
+  // Steps bought at the old price that are cheaper now: pay back the
+  // difference. Steps that became dearer cost nothing extra. save.js calls
+  // this once per save.
+  function payBackOld(s) {
+    const old = (type, i) => (i === N - 1 && K.oldSmallLast.types.includes(type) ? K.oldSmallLast.price : K.oldPrice[i]);
+    const one = (type, x, steps) => {
+      let list = 0, less = 0;                 // old prices added up, and how much lower they are now
+      for (let i = 0; i < steps; i++) {
+        list += old(type, i);
+        less += Math.max(0, old(type, i) - stepOf(type, i).price);
+      }
+      if (!list) return;
+      // Bought with a director's discount? Then you get that share back.
+      const back = less * Math.min(1, x.paid / list);
+      x.paid -= back;                         // cash up, paid down: net worth stays the same
+      s.cash += back;
+    };
+    for (const c of s.companies) if (c.expand) one(c.type, c.expand, done(c) + (busy(c) ? 1 : 0));
+    for (const type in s.expanded) one(type, s.expanded[type], s.expanded[type].n);
+  }
+
   E.registerExpansion({
     income,
     nextEvent: c => (busy(c) ? c.expand.until : Infinity),
@@ -115,7 +138,7 @@ const Expansion = (() => {
     waitingValue: s => Object.values(s.expanded || {}).reduce((a, x) => a + x.paid, 0),
   });
 
-  return { can, needs, isFull, stepOf, done, busy, next, income, holder, blocker, start, waiting, keep, giveBack };
+  return { can, needs, isFull, groupOf, stepOf, payBackOld, done, busy, next, income, holder, blocker, start, waiting, keep, giveBack };
 })();
 
 if (typeof module !== 'undefined') module.exports = Expansion;

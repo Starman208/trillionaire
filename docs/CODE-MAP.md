@@ -33,8 +33,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Anything that uses sideways drags: list it in ui.js `usesSideways`.
 - [ ] New core business (not a merger): a line in `js/paths.js` → `FULL`, what "fully built" means (a test checks it).
 - [ ] Should it be able to expand? Core businesses can by themselves (they use `FULL` in paths.js); a merger needs a line in
-      `js/expansion.js` → `FULL` (ask Tushar first).
-- [ ] Bump `CACHE` in `sw.js` and the version in `js/screens/profile.js` ("Version 3.4"). Run the tests.
+      `js/expansion.js` → `FULL` (ask Tushar first). Both need their id in a group in `js/data/expansion.js` (by own income).
+- [ ] Bump `CACHE` in `sw.js` and the version in `js/screens/profile.js` ("Version 3.5"). Run the tests.
 
 ## How the code fits together
 - **Rules (no screen code):** `js/economy.js` is the core (state, slots, time passing, tax,

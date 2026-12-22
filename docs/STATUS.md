@@ -1,6 +1,7 @@
 # Status: not yet confirmed, and open questions (read only when asked about status)
 
 Not yet confirmed or tested:
+- Batch 38 (v3.5): the one-time expansion refund on the real save (only tested with made-up saves).
 - Batch 37 (v3.4): colours measured in the browser on the 5 tabs and 8 company screens (Mono, Espresso, Black & Gold, Ivory,
   Blush); Ember, Rosewood and Ocean only by the contrast test. Not seen on the iPhone, nor most pop-up sheets.
 - Batch 36 (v3.3): not tried on the iPhone yet: the Expansion row and sheet with the real save, and a real merger that uses up
