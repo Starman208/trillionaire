@@ -89,6 +89,24 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 33 details: Big orders + A rival (built 22 Dec 2026, v2.16, agreed with Tushar)
+Both live on the Today tab. Prizes are cash, not Stars. Nothing is taken from an existing save.
+
+**Big orders**
+- Every 48 to 54 hours a made-up customer asks for 2 or 3 of your companies. The first comes an hour after you own 3.
+  One open at a time. 24 stories need certain businesses, 4 fit any companies (1 in 5 orders, or when nothing else fits).
+- 48 hours to send everyone. A company sent earns 25% less for 6 hours. Paid when the last one is sent.
+- Pays 4 hours of the whole empire's income when it came in, and always at least twice what the work costs.
+- "No thanks" takes the card away (until you send someone). If a company it still needs is closed or merged, the order ends.
+
+**A rival**
+- Races run from Monday 0:00 to Sunday midnight against one of the 10 people on the rich list, never the same twice running.
+- What counts: growth of income per hour. Boosts, world events, suppliers, robot teams and big orders don't count; paths and perks do.
+- Target: your average growth over the last 3 weeks x a level (1.1x harder after a win, 0.85x after a loss, between
+  0.6 and 1.6). Always +2% to +300%. First race: the Sunday papers, or +10% without any.
+- Prize: 6 hours of income, collected on Today. A prize you forget is added to the next result. Wins on Profile and in
+  Company history.
+
 ### Batch 32 details: Robot maker + Two paths (built 22 Dec 2026, v2.15, agreed with Tushar)
 **Robot maker** (merger, $80B fee): needs a Chip maker with 5nm chips, a Large factory at stage 50 and Mining that
 has earned $2B. As built: $10B/hr steady + production lines; $15B/hr at the start, $345B/hr at usual prices with
@@ -1424,3 +1442,12 @@ Dec 2026 change batch (Tushar), done:
   maker's `applyEvents` tells it. Teams keep working if the Robot maker is closed.
 - `js/paths.js`: `Paths.steps(c)` = [{ label, have, need, ok }]. `Todo` asks `Paths.waiting` (first company that can choose).
 - `E.rushCost(ms, s)` and `E.rushAllCost(c, t, s)`: pass the save, or the Robot maker's perk is left out.
+
+### Big orders and A rival (batch 33): technical notes
+- `js/orders.js`: `c.orderEnds` = when the work is done. `E.boostFor` = (1 + `E.bonusFor`) x 0.75 - 1 while working, so every
+  `amount * (1 + boostFor)` is right. Show `E.bonusFor` on screens ("+40% boost"), use `boostFor` for money.
+- Prizes go to `s.cash` and `s.prizes`, not to `totalEarned` or a company: a big prize for a Farm would raise its average,
+  which Suppliers and phone calls look at.
+- `js/rival.js`: a race ends inside `stretch`, without stopping the clock (like the weekly paper). `Rival.pace` = steady income; a
+  company that earns nothing per hour counts with its average since opening; unpaid tax is ignored.
+- Both follow the real week: a Stars skip doesn't move them (the work on an order does get done sooner), developer fast-forward does.

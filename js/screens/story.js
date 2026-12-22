@@ -221,7 +221,7 @@ const Chart = (() => {
   const FILTERS = [
     { id: 'all',    name: 'All' },
     { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
-    { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
+    { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge', 'rival'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
     { id: 'things', name: 'Investments & items', kinds: ['prop', 'unprop', 'share', 'unshare', 'item', 'unitem'] },
@@ -263,6 +263,7 @@ const Chart = (() => {
       const b = D.badges.find(y => Story.WORTH_BADGES[y.id] === x.goal);
       return { icon: 'trending-up', color: 'var(--green)', title: `Net worth passed ${words(x.goal)}`, sub: b ? `Badge: ${b.name}` : '' };
     },
+    rival: x => ({ icon: 'trophy', color: 'var(--green)', title: `Won the race against ${Rival.person(x.id).name}`, sub: `Income +${Fmt.pct(x.mine, 1)}, theirs +${Fmt.pct(x.target, 1)}` }),
     badge: x => { const b = D.badges.find(y => y.id === x.id); return { icon: b.icon, color: 'var(--amber)', title: `Badge: ${b.name}`, sub: b.desc }; },
     hq: x => { const d = E.D.hq.depts.find(y => y.id === x.what); return { icon: d ? d.icon : 'building', color: 'var(--accent)', title: d ? `${d.name} department complete` : x.what === 'open' ? 'Opened your headquarters' : 'Moved your headquarters', sub: d ? 'Your headquarters' : HQ.city(x.city).name }; },
     gift: x => { const k = Giving.cause(x.cause); return { icon: k.icon, color: k.color, title: k.names[x.i], sub: `${Fmt.count(E.D.giving.projects[x.i].lives)} lives changed` }; },

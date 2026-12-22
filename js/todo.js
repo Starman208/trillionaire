@@ -5,8 +5,8 @@
    urgent first. It only LOOKS: it never changes the save, and nothing
    here is stored. screens/today.js turns each entry into a row.
 
-   Todo.count(s, t) → the number on the Today tab: to-dos, waiting calls
-                      and an unread newspaper (unfinished goals don't count)
+   Todo.count(s, t) → the number on the Today tab: to-dos, waiting calls,
+                      an open big order, a race result and an unread newspaper (unfinished goals don't count)
    Todo.list(s, t) → [{ kind, ... }]
      taxlate  { n }                companies stopped by overdue tax
      strike   { uid }              IT staff stopped: no cash for wages
@@ -176,7 +176,7 @@ const Todo = (() => {
     return out;
   }
 
-  const count = (s, t) => list(s, t).length + Calls.waiting(s, t).length + (Weekly.unread(s) ? 1 : 0);
+  const count = (s, t) => list(s, t).length + Calls.waiting(s, t).length + (Weekly.unread(s) ? 1 : 0) + (Orders.open(s, t) ? 1 : 0) + (s.rival.result ? 1 : 0);
 
   return { list, dueSoon, count };
 })();

@@ -137,5 +137,5 @@ const TakeoverView = (() => {
   // On a company's own screen: what its strength is (nothing for the ones you built).
   const line = c => (c.strength ? `<div class="perk on" style="text-align:left">${Icon(K.strengths[c.strength].icon, 16)}<span><b>${K.strengths[c.strength].name}</b> ${K.strengths[c.strength].text}</span></div>` : '');
 
-  return { card, line, talk };
+  return { card, line, talk, face };
 })();

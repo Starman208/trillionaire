@@ -23,7 +23,7 @@ const View = (() => {
   function hero(c, subtitle, t, big) {
     const s = UI.state();
     big = big || { value: Fmt.perHr(E.incomePerHr(c, t, s)), label: 'Income per hour', live: 'c:income' };
-    const boost = E.boostFor(s, c, t);
+    const boost = E.bonusFor(s, c, t);
     return `<div class="hero" style="--c:${Names.look(c).color}">
       ${logo(c, 28, 'lg')}
       <h2>${c.name}</h2>
@@ -39,6 +39,7 @@ const View = (() => {
         <button class="btn small" data-act="rush-co" data-arg="${c.uid}" ${E.timers(c, t).length ? '' : 'disabled'}>${Icon('clock', 16)} Finish now</button>
       </div>
       ${TakeoverView.line(c)}
+      ${OrderView.line(c)}
       ${PathView.line(c)}
       ${SupplierView.line(c)}
       ${RobotView.line(c)}

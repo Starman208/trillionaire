@@ -92,6 +92,11 @@ const Economy = (() => {
   let teams = null;
   const registerTeams = rules => { teams = rules; };
 
+  // Big orders (js/orders.js) plug in here: a company working on one earns
+  // less for a few hours. The only thing that lowers what boostFor gives.
+  let orders = null;
+  const registerOrders = rules => { orders = rules; };
+
   // Daily goals (js/goals.js) plug in here. did() calls out that the
   // player did something: what it was, how many, and when.
   let goals = null;
@@ -135,6 +140,9 @@ const Economy = (() => {
       milestones: {},       // 'networth:2' → time that step was reached
       events: { list: [], slot: null },   // world events (see events.js)
       calls: { next: 0, n: 0, list: [], last: [] },   // phone calls (see calls.js)
+      orders: { next: 0, n: 0, done: 0, now: null, last: [] },   // big orders (see orders.js)
+      rival: { from: 0, until: 0, id: null, base: 0, target: 0, level: 1, hist: [], n: 0, wins: 0, result: null },   // the weekly race (see rival.js)
+      prizes: 0,            // cash won with big orders and races (not in totalEarned)
       weekly: null,         // the Sunday paper; starts at the first look (see weekly.js)
       boosts: [],           // [{ uid (0 = every company, -1 = Empire boost), pct, endsAt }]
       skips: { until: 0, hours: 0 },   // Stars time skips used today (until = next midnight)
@@ -509,6 +517,8 @@ const Economy = (() => {
       for (const b of s.boosts || []) if (b.endsAt > t && b.endsAt < next) next = b.endsAt;
       // So does a robot team wearing out.
       if (teams) next = Math.min(next, teams.nextEvent(s, t));
+      // And a company finishing its work on a big order.
+      if (orders) next = Math.min(next, orders.nextEvent(s, t));
       // World events starting or ending change income too.
       if (events) { const e = events.nextEvent(s, t); if (e > t && e < next) next = e; }
       // Managers stop the clock when they have something to do.
@@ -638,10 +648,13 @@ const Economy = (() => {
   // Extra income share for a company right now: 0.5 = +50%.
   // Company boosts, all-business boosts and Empire boosts add up.
   // uid 0 = every company, -1 = Empire boost (companies + rent + dividends).
-  const boostFor = (s, c, t) => (s.boosts || [])
+  const bonusFor = (s, c, t) => (s.boosts || [])
     .filter(b => b.endsAt > t && (b.uid <= 0 || b.uid === c.uid))
     .reduce((a, b) => a + b.pct, 0) * (strength(c).boosts || 1) + (events ? events.pct(s, c, t) : 0)   // world events too
     + (suppliers ? suppliers.pct(s, c, t) : 0) + (teams ? teams.pct(c, t) : 0);
+  // The same, with a big order taken off: 25% less of everything it earns.
+  // Income is always  amount * (1 + boostFor), so this is all it takes.
+  const boostFor = (s, c, t) => (1 + bonusFor(s, c, t)) * (orders ? orders.slow(c, t) : 1) - 1;
   // The Empire boost on its own: what rent and dividends get.
   const empireFor = (s, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === -1).reduce((a, b) => a + b.pct, 0);
   const activeBoosts = (s, uid, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === uid);
@@ -833,7 +846,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, path, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,
@@ -841,7 +854,7 @@ const Economy = (() => {
     taxRate, taxDueAt, isFrozen, totalTaxDebt, closestTaxDue, payTax, payAllTaxes, canSettle,
     incomePerHr, totalIncomePerHr, invested, paidBack, costPerHr, totalCostPerHr, earnLump, advance, shiftTime,
     value, businessValue, itemsValue, investValue, netWorth, checkBadges,
-    boostFor, empireFor, activeBoosts, boostTiers, boostHours, boostsFull, buyBoost, skipLeft, skipFreezes, skip, timers, rushCost, rush, rushAllCost, rushAll,
+    boostFor, bonusFor, empireFor, activeBoosts, boostTiers, boostHours, boostsFull, buyBoost, skipLeft, skipFreezes, skip, timers, rushCost, rush, rushAllCost, rushAll,
     checkMilestones, milestoneProgress,
   };
 })();

@@ -1,8 +1,8 @@
 /* =====================================================================
    screens/today.js — THE TODAY TAB
    ---------------------------------------------------------------------
-   Everything that wants your attention, on one page: phone calls, the
-   world event, the to-do list, goals, the backup reminder and the Sunday
+   Everything that wants your attention, on one page: phone calls, big
+   orders, the world event, the to-do list, goals, the weekly race, the backup reminder and the Sunday
    newspaper. Most cards are drawn by their own file (CallsView,
    GoalsView, BackupView, WeeklyView); the to-do rows and the event
    banner are drawn here. The number on the tab's icon is Todo.count.
@@ -169,12 +169,12 @@
   // Looking takes some work, so live() only does it once a second.
   let shown = '', lookedAt = 0;
   const pageKey = (s, t) => [
-    Weekly.unread(s), Save.remind(s, t), eventKey(s, t),
+    Weekly.unread(s), Save.remind(s, t), eventKey(s, t), OrderView.key(s, t), RivalView.key(s),
     ...Calls.waiting(s, t).map(x => x.n),
     ...Todo.list(s, t).map(x => x.kind + (x.uid || '') + (x.to || '') + (x.kind === 'taxdue' ? ':' + x.n : '')),
   ].join();
 
-  const caughtUp = () => `<div class="card empty">${Icon('check', 36)}<div><b>All caught up</b><br>No calls, and nothing on your to-do list.</div></div>`;
+  const caughtUp = () => `<div class="card empty">${Icon('check', 36)}<div><b>All caught up</b><br>No calls or orders, and nothing on your to-do list.</div></div>`;
 
   UI.screen('today', {
     title: 'Today',
@@ -184,9 +184,9 @@
       lookedAt = t;
       const fresh = Weekly.unread(s);
       return (fresh ? WeeklyView.card(s) : '')
-        + CallsView.cards(s, t) + eventBanner(s, t)
+        + RivalView.result(s) + CallsView.cards(s, t) + OrderView.card(s, t) + eventBanner(s, t)
         + (Todo.count(s, t) ? todoCard(p, s, t) : caughtUp())
-        + GoalsView.card(s, t) + BackupView.card(s, t)
+        + GoalsView.card(s, t) + RivalView.card(s, t) + BackupView.card(s, t)
         + (fresh ? '' : WeeklyView.card(s));
     },
     live(p, s, t) {
@@ -198,10 +198,14 @@
       if (soon.length) out['b:due'] = Fmt.time((Math.min(...soon.map(E.taxDueAt)) - t) / 1000);
       if (ev) out['ev:left'] = Fmt.time((ev.to - t) / 1000);
       CallsView.live(s, t, out);
+      OrderView.live(s, t, out);
+      RivalView.live(s, t, out);
       return GoalsView.live(s, t, out);
     },
     actions: {
       call: n => CallsView.open(Number(n)),
+      order: () => OrderView.open(),
+      race: () => RivalView.openResult(),
       goalswap: i => GoalsView.openSwap(i),
       wornall: () => openReplaceAll(),
       alltodo(a, el, p) { p.allTodo = !p.allTodo; },

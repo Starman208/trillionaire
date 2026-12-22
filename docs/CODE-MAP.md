@@ -60,6 +60,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - Suppliers (`js/suppliers.js`, who supplies whom in `js/data/suppliers.js`): the customer stores `c.supply`; the
   bonus is part of `boostFor`. How many customers: `Suppliers.most(s)`.
 - Robot teams (`js/teams.js`): the company they work in stores `c.bots` (end times); also part of `boostFor`.
+- Big orders (`js/orders.js`): the only thing that lowers income; `boostFor` includes it, `bonusFor` is without it (for showing).
+- The weekly rival (`js/rival.js`): `Rival.pace(s, t)` = steady income, no boosts. Prizes: `s.cash` + `s.prizes`, never `totalEarned`.
 - Two paths (`js/paths.js`, numbers in `js/data/paths.js`): `c.path`, read with `E.path(c)` in `perkIncome`, `taxHours`
   and `Managers.share`.
 - Headquarters (`js/hq.js`) plugs in with `Economy.registerOffice`: `E.taxPerk`, `E.quick`, `E.callBonus`.

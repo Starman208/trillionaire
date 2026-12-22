@@ -103,14 +103,29 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 30. Insurance company + Payments company (built 22 Dec 2026; details in spec-done.md)
 - [x] 31. Railway + Delivery giant (built 22 Dec 2026; details in spec-done.md)
 - [x] 32. Robot maker + Two paths (built 22 Dec 2026; details in spec-done.md)
-- Later, no number yet: Big orders, a rival, board of directors (news about them goes in the Today tab; hiring the board gets its own page)
+- [x] 33. Big orders + A rival (built 22 Dec 2026; details in spec-done.md)
+- [ ] 34. Board of directors (details agreed 22 Dec 2026, below): **ready**
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
-### Ideas for later (Tushar liked them, 22 Dec 2026; details not agreed)
-- **Big orders** (later): a customer needs several of your companies at once, within 48 hours.
-  Missing one costs nothing.
-- **A rival** (later): someone from the rich list races you each week for a prize; you never lose anything.
-- **Board of directors** (later): hire 3 people with empire-wide skills, each with a trade-off.
+### Batch 34 details: Board of directors (agreed with Tushar, 22 Dec 2026)
+- Its own page, opened from Headquarters. News about the board goes in the Today tab.
+- 3 seats, 8 made-up directors. Each has one strength and one trade-off for the whole empire.
+- Hiring costs 12 hours of income. A director can be swapped once every 7 days.
+- Doesn't count towards the 3 boosts per company. Numbers are first guesses.
+
+| Director | Strength | Trade-off | |
+|---|---|---|---|
+| Finance | Tax 15% lower | Upgrades cost 5% more | agreed |
+| Growth | Income 6% higher | Tax 10% higher | agreed |
+| Builder | Timers 10% shorter | Income 2% lower | agreed |
+| People | Managers take 8% instead of 10% | Timers 5% longer | filled in by Claude |
+| Investor | Dividends and rent 15% higher | Business income 2% lower | filled in by Claude |
+| Deal maker | Merger fees and takeovers 10% cheaper | Tax 5% higher | filled in by Claude |
+| Events | World event bonuses 25% stronger | Upgrades cost 5% more | filled in by Claude |
+| Thrifty | Upgrades cost 8% less | Income 2% lower | filled in by Claude |
+
+Tushar agreed to 8 directors but saw only the first 3; the other 5 were listed for him afterwards.
+Use them unless he changes them.
 
 **Rule (Tushar, 22 Dec 2026):** every new core business must be an ingredient of a merger. Agree
 which one in the batch's planning session.
