@@ -6,7 +6,7 @@
    when the supplier is big enough. It's free. Who can supply whom, and
    the numbers, are in data/suppliers.js.
 
-   A supplier has at most 2 customers, a customer 1 supplier. A link
+   A supplier has at most 2 customers (3 after the Delivery giant merger), a customer 1 supplier. A link
    stays for at least a day. It ends when either company is gone (closed
    or merged).
 
@@ -19,6 +19,8 @@ const Suppliers = (() => {
   const E = (typeof Economy !== 'undefined') ? Economy : require('./economy.js');
   const K = E.D.suppliers, HOUR = E.HOUR;
 
+  // Customers a supplier can have (the Delivery giant's perk: 3).
+  const most = s => E.perk(s, 'delivery').customers || K.customers;
   const isSupplier = c => !!K.supplies[c.type];
   const canSupply = (from, to) => (K.supplies[from.type] || []).includes(to.type);
   // Your companies this one could supply (or supplies already).
@@ -48,7 +50,7 @@ const Suppliers = (() => {
   function blocker(s, from, to, t) {
     if (!from || !to || !canSupply(from, to)) return 'type';
     if (supplierOf(s, to) === from) return 'already';
-    if (customersOf(s, from).length >= K.customers) return 'full';
+    if (customersOf(s, from).length >= most(s)) return 'full';
     return lockedUntil(s, to, t) ? 'wait' : '';
   }
   // Also takes a customer over from another supplier.
@@ -66,7 +68,7 @@ const Suppliers = (() => {
   // For Today: a supplier with room, and a customer nobody supplies yet.
   function unused(s) {
     for (const from of s.companies) {
-      if (!isSupplier(from) || customersOf(s, from).length >= K.customers) continue;
+      if (!isSupplier(from) || customersOf(s, from).length >= most(s)) continue;
       const to = options(s, from).find(c => !supplierOf(s, c));
       if (to) return { from, to };
     }
@@ -80,7 +82,7 @@ const Suppliers = (() => {
     shift(s, back) { for (const c of s.companies) if (c.supply) c.supply.at = back(c.supply.at); },
   });
 
-  return { isSupplier, canSupply, options, supplierOf, customersOf, earns, bonus, pct, lockedUntil, blocker, link, unlink, unused };
+  return { most, isSupplier, canSupply, options, supplierOf, customersOf, earns, bonus, pct, lockedUntil, blocker, link, unlink, unused };
 })();
 
 if (typeof module !== 'undefined') module.exports = Suppliers;

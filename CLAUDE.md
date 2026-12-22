@@ -20,11 +20,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v2.13, cache `trillionaire-v2-46` (batch 30: Insurance, Payments) |
+| Live version | v2.14, cache `trillionaire-v2-47` (batch 31: Railway, Delivery giant) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | Batches 31 and 32: agreed, ready to build in order, one fresh session each (31 = Railway + Delivery giant). Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
+| Next | Batch 32 (Robot maker + Two paths): agreed, ready to build in a fresh session. Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
 
 Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
@@ -83,7 +83,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Stars a day (batch 26): check-in streak 20→50, daily goals 200 (250 a day together), weekly challenge 150, world
   event goal 40, endless milestones. None of it pays in dev mode.
 - At most 3 boosts on one company at a time; all-business and Empire boosts have no limit.
-- Every new core business must be an ingredient of a merger (the Restaurant waits for batch 31).
+- Every new core business must be an ingredient of a merger.
 - Managers must usually do a real job, not just pay tax (SPEC.md → "Rule for managers").
 - Tax: each company owes 4%…16% of what it earns (by its own hourly income). Unpaid for 72h →
   it stops earning until paid. Safety net: `Economy.canSettle`.
@@ -93,7 +93,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
   Where an airport's lead image is a logo, data.js uses the city's article.
 - Price ladder (~3× each): Shop $4.9K, Taxi $20K, Shipping $60K, Restaurant $110K, Factory $200K (large $1.5M),
   Farm $350K, Construction $600K, Dealership $1.5M, IT $5M, Theme park $10M, Bank $20M, Hospital group $35M, Oil & Gas $64M, Mining $160M, Insurance $250M,
-  TV network $400M, Power $1B, Telecom $2.5B, Chip maker $6B, Airline $13B. Tushar likes the pacing: don't rebalance existing
+  TV network $400M, Power $1B, Telecom $2.5B, Chip maker $6B, Airline $13B, Railway $35B. Tushar likes the pacing: don't rebalance existing
   businesses to make room.
 
 ## Testing
@@ -104,7 +104,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8674) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8675) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

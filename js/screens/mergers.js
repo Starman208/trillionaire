@@ -31,7 +31,7 @@
       const what = r.kind === 'fields' ? 'fields' : r.type === 'shipping' ? 'trucks' : 'cars';
       return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} ${what}${r.kind === 'sold' ? ' sold' : ''}` : 'None yet';
     }
-    if (['doctors', 'channels', 'plots', 'flights'].includes(r.kind)) {
+    if (['doctors', 'channels', 'plots', 'flights', 'branches', 'cities'].includes(r.kind)) {
       const c = p.uid && E.byUid(s, p.uid);
       return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} ${r.kind}` : 'None yet';
     }

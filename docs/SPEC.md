@@ -101,29 +101,15 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 28. Today tab; Empire boost moves to the Stars screen (built 22 Dec 2026; details in spec-done.md)
 - [x] 29. Suppliers + Restaurant chain (built 22 Dec 2026; details in spec-done.md)
 - [x] 30. Insurance company + Payments company (built 22 Dec 2026; details in spec-done.md)
-- [ ] 31. Railway + Delivery giant (**agreed 22 Dec 2026, ready to build**; details below)
+- [x] 31. Railway + Delivery giant (built 22 Dec 2026; details in spec-done.md)
 - [ ] 32. Robot maker + Two paths (**agreed 22 Dec 2026, ready to build**; details below)
 - Later, no number yet: Big orders, a rival, board of directors (news about them goes in the Today tab; hiring the board gets its own page)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
-### Batches 31 and 32: agreed with Tushar, 22 Dec 2026
+### Batch 32: agreed with Tushar, 22 Dec 2026
 Numbers marked ~ are first guesses: tune them with `tools/balance.js` while building. Existing saves
 lose nothing; everything here is an addition. Every business also gets the usual extras from the
 checklist (to-dos on Today, daily goals, calls, history, manager job for 10%, light theme).
-
-### Batch 31 details: Railway + Delivery giant
-**Railway** ($35B, up to ~$7B/hr; merges into the Delivery giant)
-- Join 16 real cities in **Europe** with track. Split trains between passengers (busy by day) and
-  cargo (busy at night).
-- Manager: re-splits the trains. Building track is a switch.
-
-**Delivery giant** (merger, ~$60B fee, starts ~$15B/hr, up to ~$250B/hr)
-- Needs: Restaurant with 10 branches, Railway with 10 cities, Shipping with 500 trucks.
-- Place warehouses on a world map and promise 3-day, next-day or same-day delivery. Faster pays more
-  but needs more warehouses. A broken promise pays less. December is busier.
-- Manager: sets promises you can keep. Building warehouses is a switch.
-- Perk: every supplier can have 3 customers.
-- Building it: remove the Restaurant exception in `tools/tests/resort.js` ("used in a merger").
 
 ### Batch 32 details: Robot maker + Two paths
 **Robot maker** (merger, ~$80B fee, starts ~$15B/hr, up to ~$350B/hr)

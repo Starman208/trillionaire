@@ -39,6 +39,8 @@ const GoalsView = (() => {
     menu:     () => ({ icon: 'utensils', title: 'Put a new dish on the menu', sub: 'In your restaurants' }),
     branch:   () => ({ icon: 'store', title: 'Open a restaurant branch' }),
     insure:   n => ({ icon: 'shield', title: `Decide about ${plural(n, 'customer')}`, sub: 'In your insurance company' }),
+    split:    () => ({ icon: 'train', title: 'Change the split of your trains', sub: 'In your Railway' }),
+    promise:  () => ({ icon: 'box', title: 'Change a delivery promise', sub: 'In your Delivery giant' }),
     checks:   () => ({ icon: 'receipt', title: 'Set the fraud checks', sub: 'In your Payments company' }),
     ride:     () => ({ icon: 'ferris', title: 'Build a ride', sub: 'In your theme park' }),
     freshen:  () => ({ icon: 'refresh', title: 'Refresh a ride', sub: 'In your theme park' }),

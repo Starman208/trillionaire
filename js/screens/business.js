@@ -229,6 +229,13 @@
         rows: View.kv('Comes with', `${k.startCrews} crews, 1 open iron mine`) + View.kv('Best mineral earns about', Fmt.perHr(k.minerals[k.minerals.length - 1].perHr)),
       };
     }
+    if (typeId === 'railway') {
+      const k = D.railway, first = E.mechanics.railway.TRACKS[0];
+      return {
+        text: 'Join 16 European cities with track. Split 10 trains between passengers, who travel by day, and cargo, which moves at night; the news shifts it a little. Also an ingredient for the Delivery giant.',
+        rows: View.kv('Comes with', `${first.a.name} to ${first.b.name}`) + View.kv('Earns from the start, up to', Fmt.perHr(k.base + first.income)),
+      };
+    }
     if (typeId === 'insurance') {
       const k = D.insurance;
       return {

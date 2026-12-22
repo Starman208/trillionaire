@@ -95,6 +95,7 @@ const GameData = {
     { id: 'telecom',      name: 'Telecom',          icon: 'antenna',   accent: '#4bb8c9', mechanic: 'telecom', from: 2.5e9 },
     { id: 'chips',        name: 'Chip maker',       icon: 'chip',      accent: '#5aa0c8', mechanic: 'chips',   from: 6e9 },
     { id: 'airline',      name: 'Airline',          icon: 'plane',     accent: '#4ba3e3', mechanic: 'airline',    from: 13e9 },
+    { id: 'railway',      name: 'Railway',          icon: 'train',     accent: '#6fa86a', mechanic: 'railway',    from: 35e9 },
     // Merged companies: never on the "Start a business" grid, only made
     // on the Mergers screen (merger: true). `from` = the opening fee.
     { id: 'clothing',     name: 'Clothing brand',   icon: 'shirt',     accent: '#d4729b', mechanic: 'clothing',  from: 25e6, merger: true },
@@ -107,6 +108,7 @@ const GameData = {
     { id: 'mediagroup',   name: 'Media group',      icon: 'film',      accent: '#d8635f', mechanic: 'mediagroup', from: 20e9, merger: true },
     { id: 'resort',       name: 'Resort group',     icon: 'palm',      accent: '#2fb0a8', mechanic: 'resort',    from: 30e9, merger: true },
     { id: 'ailab',        name: 'AI lab',           icon: 'brain',     accent: '#8f7af0', mechanic: 'ailab',     from: 50e9, merger: true },
+    { id: 'delivery',     name: 'Delivery giant',   icon: 'box',       accent: '#d99a4a', mechanic: 'delivery',  from: 60e9, merger: true },
     { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
   ],
 
@@ -462,6 +464,8 @@ const GameData = {
        node    a chip maker whose research reached step `step`
        fields  a farm with `count` fields
        plots   a theme park with `count` plots of land
+       branches a restaurant chain with `count` branches
+       cities  a railway that joins `count` cities
        flights an airline with `count` flights launched
        shares  your shares are worth `amount` (you keep them)
        hotel   you own a hotel in Real estate (you keep it)
@@ -542,6 +546,13 @@ const GameData = {
         { kind: 'grid', type: 'power', amount: 20000, label: 'Power company with a 20,000 MW grid' },
         { kind: 'node', type: 'chips', step: 3, label: 'Chip maker that can make 5nm chips' },
       ] },
+    { id: 'delivery', type: 'delivery', fee: 60e9,
+      effect: 'Earns about $15B/hr from the start. Build warehouses in 12 places around the world and promise 3-day, next-day or same-day delivery: orders change every 12 hours, and a promise you can\'t keep pays little. Fully built it reaches about $250B/hr.',
+      needs: [
+        { kind: 'branches', type: 'restaurant', count: 10, label: 'Restaurant chain with 10 branches' },
+        { kind: 'cities', type: 'railway', count: 10, label: 'Railway that joins 10 cities' },
+        { kind: 'cars', type: 'shipping', count: 500, label: 'Shipping company with 500 trucks running' },
+      ] },
     { id: 'holding', type: 'holding', fee: 100e9,
       effect: 'Earns $60B/hr from the start. 12 stages of acquisitions raise it to about $2T/hr.',
       needs: [
@@ -575,6 +586,7 @@ const GameData = {
     mediagroup: { boostTime: 1.25,  text: 'Boosts you buy with Stars last 25% longer' },
     resort:   { rent: 1.1,          text: 'Rent from Real estate is 10% higher' },
     ailab:    { everything: 1.03,   text: 'Every company earns 3% more' },
+    delivery: { customers: 3,       text: 'Every supplier can have 3 customers' },
     holding:  { tax: 0.9,           text: 'All tax bills are 10% smaller' },
   },
 

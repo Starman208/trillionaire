@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    A merger takes some of your companies, USES THEM UP, and opens one
    exclusive company in their place (Clothing brand, Food giant, Ride-hailing app,
-   Car maker, Space agency, Payments company, Resort group, AI lab, Holding company). The list of mergers and what each needs is in
+   Car maker, Space agency, Payments company, Resort group, AI lab, Delivery giant, Holding company). The list of mergers and what each needs is in
    data.js → mergers.
 
    For each requirement we look through your companies for the one that
@@ -79,6 +79,14 @@ const Mergers = (() => {
       if (c.type !== req.type) return null;
       return { have: c.plots, need: req.count };
     }
+    if (req.kind === 'branches') {
+      if (c.type !== req.type) return null;
+      return { have: c.open, need: req.count };
+    }
+    if (req.kind === 'cities') {              // joined by a railway
+      if (c.type !== req.type) return null;
+      return { have: M.railway.joined(c).length, need: req.count };
+    }
     if (req.kind === 'flights') {
       if (c.type !== req.type) return null;
       return { have: c.flights.length, need: req.count };
@@ -121,7 +129,7 @@ const Mergers = (() => {
         x.frac = Math.min(1, x.have / x.need);
         x.ok = req.kind === 'trucks' ? x.long >= req.long && x.city >= req.city : x.have >= x.need;
         // Several taxi fleets (or banks, airlines…) big enough? Use up the smallest one.
-        const smaller = ['cars', 'vault', 'doctors', 'flights', 'earned'].includes(req.kind) && best && best.ok && x.ok && x.have < best.have;
+        const smaller = ['cars', 'vault', 'doctors', 'flights', 'earned', 'branches', 'cities'].includes(req.kind) && best && best.ok && x.ok && x.have < best.have;
         if (!best || x.frac > best.frac || (x.ok && !best.ok) || smaller) best = { ...x, uid: c.uid };
       }
       if (!best) return { req, have: 0, need: 1, frac: 0, ok: false, done: false, skipCost: 0, skipped: false, uid: 0 };

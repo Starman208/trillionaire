@@ -567,3 +567,12 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 .tc-key { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; font-size: 12px; color: var(--muted); }
 .tc-key span { display: flex; align-items: center; gap: 5px; }
 .tc-key .tc-sq { width: 14px; height: 14px; border-radius: 4px; }
+
+/* Dot maps (Railway, Delivery giant): js/screens/dotmap.js */
+.dotmap { display: block; width: 100%; height: auto; overflow: visible; }
+.dotmap .land { fill: none; stroke: var(--muted); stroke-opacity: .3; stroke-width: .6; stroke-linecap: round; }
+.dotmap line { stroke: var(--accent); stroke-width: .28; stroke-dasharray: .4 .4; }
+.dotmap line.on { stroke-dasharray: none; }
+.dotmap circle { fill: var(--surface); stroke: var(--muted); stroke-width: .2; }
+.dotmap circle.on { fill: var(--accent); stroke: var(--text); }
+.dotmap text { fill: var(--text); text-anchor: middle; font-weight: 600; }

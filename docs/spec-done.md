@@ -89,6 +89,26 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 31 details: Railway + Delivery giant (built 22 Dec 2026, v2.14, agreed with Tushar)
+As built: Railway starts at up to $0.95B/hr (London to Paris) and reaches $6.89B/hr with all 22 tracks ($282B
+invested). 10 trains; the best split is 7 passenger trains by day (8:00 to 20:00) and 3 by night, moved by up
+to 3 by the news. Day and night have their own split, and the coming one can be set early.
+Delivery giant: $8.5B/hr + warehouses; starts ~$15.6B/hr, about $250B/hr with 12 places × 5 warehouses ($6.4T).
+Orders change every **12** hours (with 8, a manager earned more than playing by hand 4 times a day).
+3-day pays 25%, next-day 55%, same-day 100%, broken 20%. December: 20% more orders, each pays 25% more.
+**Railway** ($35B, up to ~$7B/hr; merges into the Delivery giant)
+- Join 16 real cities in **Europe** with track. Split trains between passengers (busy by day) and
+  cargo (busy at night).
+- Manager: re-splits the trains. Building track is a switch.
+
+**Delivery giant** (merger, ~$60B fee, starts ~$15B/hr, up to ~$250B/hr)
+- Needs: Restaurant with 10 branches, Railway with 10 cities, Shipping with 500 trucks.
+- Place warehouses on a world map and promise 3-day, next-day or same-day delivery. Faster pays more
+  but needs more warehouses. A broken promise pays less. December is busier.
+- Manager: sets promises you can keep. Building warehouses is a switch.
+- Perk: every supplier can have 3 customers.
+- Building it: remove the Restaurant exception in `tools/tests/resort.js` ("used in a merger").
+
 ### Batch 30 details: Insurance company + Payments company (built 22 Dec 2026, v2.13, agreed with Tushar)
 As built: Insurance reaches ~$256M/hr with perfect answers, ~$215M/hr with the manager's ($6.35B
 invested). Homes $400M, travel $900M, ships $1.8B, satellites $3B. Customers wait for a day (3 rounds).
@@ -1368,3 +1388,11 @@ Dec 2026 change batch (Tushar), done:
 - Claims are worked out per policy per round (`claims`), so income is steady inside a round; `books()` stops at 0.
 - `js/biz/payments.js`: best setting = 5 + fraud level - hurry level, both from `E.mix(seed, round, …)`.
 - Perk `payments`: in `perkIncome`, for the types in `D.perks.payments.types` (they only earn by selling).
+- `js/biz/railway.js`: `period(t)` = a half day by the phone's clock (night after midnight belongs to the evening
+  before); the news comes from `E.mix(seed, period id, …)`. `c.tracks` / `work` hold places in `D.railway.tracks`, so
+  only add new tracks at the end of that list. Income only changes at a period or a finished track.
+- `js/biz/delivery.js`: rounds count from `createdAt`; December is looked at when a round starts. Same-day needs 5
+  warehouses on a usual day and 5 is the most, so on busy days a slower promise is right even when all is built:
+  with a lower need nothing was left to decide. `average(n)` is what the manager uses to choose where to build.
+- `js/screens/dotmap.js`: `View.dotMap(map, lines, spots)`; the maps are rows of `#` in the data files.
+- Perk `delivery`: `Suppliers.most(s)` (2, or 3 with the perk). Use it instead of `D.suppliers.customers`.

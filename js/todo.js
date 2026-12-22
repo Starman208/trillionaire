@@ -19,6 +19,8 @@
      train    { uid }            AI lab not training, and you can afford it
      menu     { uid }                another restaurant menu would clearly earn more today
      insure   { uid, n }             customers waiting for an answer from your insurance company
+     split    { uid }                the Railway's trains are split wrong
+     promise  { uid }                the Delivery giant's promises are broken or too slow
      checks   { uid }                the Payments company's fraud checks are set wrong
      supply   { uid, to }            a supplier with room, and a company nobody supplies yet
      park     { uid, empty, tired, weekend }  no rides yet, rides to refresh, or a wrong ticket price
@@ -94,6 +96,8 @@ const Todo = (() => {
       const n = E.working(c) ? 0 : K.insurance.waiting(c, t).length;
       if (n) out.push({ kind: 'insure', uid: c.uid, n });
     }
+    for (const c of ofKind('railway')) if (!E.working(c) && K.railway.kept(c, t) < D.railway.todoAt) out.push({ kind: 'split', uid: c.uid });
+    for (const c of ofKind('delivery')) if (!E.working(c) && K.delivery.kept(c, t) < D.delivery.todoAt) out.push({ kind: 'promise', uid: c.uid });
     for (const c of ofKind('payments')) if (!E.working(c) && K.payments.kept(c, t) < D.payments.todoAt) out.push({ kind: 'checks', uid: c.uid });
     for (const c of ofKind('themepark')) {
       const P = K.themepark, empty = !c.rides.length;

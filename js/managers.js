@@ -307,6 +307,17 @@ const Managers = (() => {
       if (n) w.note('insure', n);
     },
 
+    // The best split for this day or night.
+    railway(w) {
+      if (M.railway.setBest(w.c, w.t)) w.note('split', 1);
+    },
+
+    // The fastest promise every place can keep.
+    delivery(w) {
+      const n = M.delivery.setBest(w.c, w.t);
+      if (n) w.note('promise', n);
+    },
+
     // The best setting for the fraud checks.
     payments(w) {
       if (M.payments.setBest(w.c, w.t)) w.note('checks', 1);
@@ -476,6 +487,24 @@ const Managers = (() => {
     insurance(w) {
       const { s, c, t } = w, I = M.insurance, l = I.nextLine(c);
       if (l && !c.work) w.invest(l.price, 'insline', 1, () => I.openLine(s, c, t), true);
+    },
+
+    // The tracks that pay back fastest.
+    railway(w) {
+      const { s, c, t } = w, R = M.railway;
+      while (c.work.length < D.railway.teams) {
+        const x = R.nextTrack(c);
+        if (!x || !w.invest(x.price, 'rail', 1, () => R.build(s, c, x.i, t), true)) break;
+      }
+    },
+
+    // Warehouses, where one more adds the most.
+    delivery(w) {
+      const { s, c, t } = w, G = M.delivery;
+      while (c.work.length < D.delivery.teams) {
+        const p = G.nextPlace(c);
+        if (!p || !w.invest(G.priceOf(p.id), 'depot', 1, () => G.build(s, c, p.id, t), true)) break;
+      }
     },
 
     // The next kind of shop.

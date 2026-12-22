@@ -25,7 +25,7 @@ const SupplierView = (() => {
     return `<button class="item mgr" data-act="supply" data-arg="${c.uid}">
       <div class="badge-ic" style="--c:var(--${mine.length ? 'green' : 'accent'})">${Icon('link', 20)}</div>
       <div class="grow"><div class="name">${mine.length ? `Supplies ${and(mine.map(x => x.name))}` : 'Supply another company'}</div>
-        <div class="sub">${mine.length ? `${mine.length} of ${K.customers} customers` : `It then earns up to ${pct(K.bigPct)}. Free`}</div></div>
+        <div class="sub">${mine.length ? `${mine.length} of ${S.most(UI.state())} customers` : `It then earns up to ${pct(K.bigPct)}. Free`}</div></div>
       ${Icon('chevron-right', 18)}</button>`;
   }
 
@@ -48,7 +48,7 @@ const SupplierView = (() => {
       render(p, s, t) {
         const c = from(), list = S.options(s, c);
         return `<div class="center">${View.logo(c, 28, 'lg')}
-            <h2>Supply your companies</h2><p>${S.customersOf(s, c).length} of ${K.customers} customers</p></div>
+            <h2>Supply your companies</h2><p>${S.customersOf(s, c).length} of ${S.most(s)} customers</p></div>
           ${list.length ? `<div class="list" style="background:var(--surface-2)">${list.map(x => row(s, c, x, t)).join('')}</div>`
             : '<div class="card"><p style="margin:0">You don\'t own a company it can supply yet.</p></div>'}
           <p class="hint">Can supply: ${canSupply(c)}. A customer earns ${pct(K.pct)}, or ${pct(K.bigPct)} when its supplier earns at least a tenth of what it does. A link stays for at least a day, and ends if either company is closed or merged.</p>

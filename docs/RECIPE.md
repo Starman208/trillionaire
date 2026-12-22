@@ -81,6 +81,8 @@ GameData.xx = { price: 350_000, lumpTaxRate: 0.08, /* … */ };
 })();
 ```
 Sheet ("pick one" popups): `UI.sheet({ render(p, s, t), live: (p, s) => ({…}), actions: { pick(id, el, p) { p.x = id; return 'keep'; }, go(a, el, p) {…} } }, startingP)`.
+Screen helpers like `plural` are not shared: define them at the top of the file (the tests don't open screens, so
+a missing one only shows in the browser). Map: `View.dotMap` (screens/dotmap.js).
 Shared pieces: `View.numPicker`, `View.qtySheet`, `View.openBoost` (see screens/common.js header).
 
 ## 4. Hook-ups in shared files (one small edit each)

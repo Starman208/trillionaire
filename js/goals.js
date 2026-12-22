@@ -160,6 +160,8 @@ const Goals = (() => {
   });
   // Customers to decide about: those waiting now, or a round that still comes in time.
   const insurable = (s, t, left) => (byHand(s, 'insurance').some(c => M.insurance.waiting(c, t).length >= 6 || M.insurance.nextRoundAt(c, t) <= t + left * HOUR / 2) ? 6 : 0);
+  const splittable = (s, t, left) => byHand(s, 'railway').some(c => !M.railway.setThisPeriod(c, t) || M.railway.nextPeriodAt(t) <= t + left * HOUR / 2);
+  const promisable = (s, t, left) => byHand(s, 'delivery').some(c => c.set !== M.delivery.round(c, t) || M.delivery.nextRoundAt(c, t) <= t + left * HOUR / 2);
   const checkable = (s, t, left) => byHand(s, 'payments').some(c => c.set !== M.payments.round(c, t) || M.payments.nextRoundAt(c, t) <= t + left * HOUR / 2);
   // A ride that fits on the land you have, and money for it.
   const rideable = (s, t) => ofKind(s, 'themepark').some(c => !growing(c) &&
@@ -219,6 +221,8 @@ const Goals = (() => {
     menu:     { size: 'easy',   on: 'menu',    need: s => (byHand(s, 'restaurant').length ? 1 : 0) },
     branch:   { size: 'medium', on: 'branch',  need: (s, t, left) => (branchable(s, t, left) ? 1 : 0) },
     insure:   { size: 'medium', on: 'insure',  need: insurable },
+    split:    { size: 'easy',   on: 'split',   need: (s, t, left) => (splittable(s, t, left) ? 1 : 0) },
+    promise:  { size: 'easy',   on: 'promise', need: (s, t, left) => (promisable(s, t, left) ? 1 : 0) },
     checks:   { size: 'easy',   on: 'checks',  need: (s, t, left) => (checkable(s, t, left) ? 1 : 0) },
     ride:     { size: 'medium', on: 'ride',    need: (s, t) => (rideable(s, t) ? 1 : 0) },
     freshen:  { size: 'medium', on: 'freshen', need: (s, t, left) => (freshenable(s, t, left) ? 1 : 0) },
