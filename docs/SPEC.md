@@ -99,30 +99,64 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 26. Resort group, 250 Stars a day, Oil & Gas in the Space agency, stronger boosts (built 22 Dec 2026; details in spec-done.md)
 - [x] 27. Takeovers (built 22 Dec 2026; details in spec-done.md)
 - [x] 28. Today tab; Empire boost moves to the Stars screen (built 22 Dec 2026; details in spec-done.md)
-- [ ] 29. Suppliers + Restaurant chain (idea and order agreed; details not agreed yet)
-- [ ] 30. Insurance company + Payments company (same)
-- [ ] 31. Railway + Delivery giant (same)
-- [ ] 32. Robot maker + Two paths (same)
+- [x] 29. Suppliers + Restaurant chain (built 22 Dec 2026; details in spec-done.md)
+- [ ] 30. Insurance company + Payments company (**agreed 22 Dec 2026, ready to build**; details below)
+- [ ] 31. Railway + Delivery giant (**agreed 22 Dec 2026, ready to build**; details below)
+- [ ] 32. Robot maker + Two paths (**agreed 22 Dec 2026, ready to build**; details below)
 - Later, no number yet: Big orders, a rival, board of directors (news about them goes in the Today tab; hiring the board gets its own page)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
-### Ideas for batches 29 to 32 and later (Tushar liked them all, 22 Dec 2026)
-Prices are first guesses. Each batch still needs its planning session.
-- **Suppliers** (29): link companies for a small bonus (Farm → Restaurant, Oil & Gas → Airline, Chip
-  maker → IT). Each can supply only a few others.
-- **Restaurant chain** (29, ~$110K, merges into Delivery giant): build a menu, balancing cost,
-  cooking speed and popularity as tastes change. Can't be merged until batch 31.
-- **Insurance company** (30, ~$250M, merges into Payments company): read each customer's risk clues,
-  then accept, refuse or charge more.
-- **Payments company** (30) = Insurance + Bank + IT: sign up shops, set how strict fraud checks are.
-- **Railway** (31, ~$35B, merges into Delivery giant): join real cities with track, split trains
-  between passengers and cargo.
-- **Delivery giant** (31) = Restaurant + Railway + Shipping: place warehouses on a map, promise
-  delivery times (faster pays more, needs more warehouses).
-- **Robot maker** (32) = Chip maker + Large factory + Mining: build robots, sell them or put them to
-  work in your own companies.
-- **Two paths** (32): a fully built company picks a permanent direction (an airline: luxury earns
-  more, budget needs fewer check-ins).
+### Batches 30 to 32: agreed with Tushar, 22 Dec 2026
+Numbers marked ~ are first guesses: tune them with `tools/balance.js` while building. Existing saves
+lose nothing; everything here is an addition. Every business also gets the usual extras from the
+checklist (to-dos on Today, daily goals, calls, history, manager job for 10%, light theme).
+
+### Batch 30 details: Insurance company + Payments company
+**Insurance company** ($250M, up to ~$250M/hr; merges into the Payments company)
+- Every 8 hours 6 customers apply, each with 3 clues about their risk. Accept, charge more or refuse.
+- Policies run for 3 days. Claims can shrink the profit, never below zero.
+- Starts with cars; homes, travel, ships and satellites are unlocked later.
+- Manager: decides for you, but is less sharp on tricky cases.
+
+**Payments company** (merger, ~$12B fee, starts ~$4B/hr, up to ~$80B/hr)
+- Needs: Insurance that has earned $10B, Bank with $50B in the vault, IT that has earned $2B.
+- Sign up shops, set how strict fraud checks are: too strict loses customers, too loose lets fraud
+  in. The best setting moves every 8 hours, with hints.
+- Manager: adjusts the checks. Signing up shops is a switch.
+- Perk: buildings, used cars, IT projects and crops sell for 10% more.
+
+### Batch 31 details: Railway + Delivery giant
+**Railway** ($35B, up to ~$7B/hr; merges into the Delivery giant)
+- Join 16 real cities in **Europe** with track. Split trains between passengers (busy by day) and
+  cargo (busy at night).
+- Manager: re-splits the trains. Building track is a switch.
+
+**Delivery giant** (merger, ~$60B fee, starts ~$15B/hr, up to ~$250B/hr)
+- Needs: Restaurant with 10 branches, Railway with 10 cities, Shipping with 500 trucks.
+- Place warehouses on a world map and promise 3-day, next-day or same-day delivery. Faster pays more
+  but needs more warehouses. A broken promise pays less. December is busier.
+- Manager: sets promises you can keep. Building warehouses is a switch.
+- Perk: every supplier can have 3 customers.
+- Building it: remove the Restaurant exception in `tools/tests/resort.js` ("used in a merger").
+
+### Batch 32 details: Robot maker + Two paths
+**Robot maker** (merger, ~$80B fee, starts ~$15B/hr, up to ~$350B/hr)
+- Needs: Chip maker that can make 5nm chips, Large factory at stage 50, Mining that has earned $2B.
+- Build 5 kinds of robot. Sell them as prices move, or put them to work in your own companies: +2%
+  per team, at most +10% per company and 20 teams in total. Teams wear out after 14 days.
+- Manager: builds, sells and replaces worn-out teams.
+- Perk: finishing a timer with Stars costs 20% less.
+
+**Two paths** (free and permanent; only fully built companies that aren't mergers)
+- Luxury: +20% income, but tax is due every 48 hours.
+- Easy: +8% income, tax is due every 7 days, and its manager takes half the usual share.
+- The path is lost when the company is used up in a merger (warn first, like a takeover's strength).
+- Not for merged companies: +20% on the Holding company would dwarf everything else.
+
+**Used-up companies stay used up** (Tushar agreed): the Robot maker and AI lab each need their own Chip
+maker, Payments and Holding each their own Bank.
+
+### Ideas for later (Tushar liked them, 22 Dec 2026; details not agreed)
 - **Big orders** (later): a customer needs several of your companies at once, within 48 hours.
   Missing one costs nothing.
 - **A rival** (later): someone from the rich list races you each week for a prize; you never lose anything.

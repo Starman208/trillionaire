@@ -220,7 +220,7 @@ const Chart = (() => {
   /* ---------- Company history ---------- */
   const FILTERS = [
     { id: 'all',    name: 'All' },
-    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
@@ -241,6 +241,7 @@ const Chart = (() => {
     merge: x => ({ icon: 'merge', color: E.type(x.type).accent, title: `Merged into ${x.name}`, sub: 'Used up ' + x.from.join(', ') }),
     car:   x => ({ icon: 'car', color: E.type('carmaker').accent, title: `First car designed: ${x.name}`, sub: buyers(x.group) }),
     crop:  x => { const k = E.mechanics.farm.crop(x.crop); return { icon: k.icon, color: E.type('farm').accent, title: `First ${k.name.toLowerCase()} harvested`, sub: x.name }; },
+    branch: x => ({ icon: 'utensils', color: E.type('restaurant').accent, title: `Branch ${x.n} opened: ${x.place}`, sub: x.name }),
     ride:  x => { const k = E.mechanics.themepark.kind(x.ride); return { icon: k.icon, color: E.type('themepark').accent, title: `First ${k.name.toLowerCase()} built`, sub: x.name }; },
     dept:  x => { const d = E.mechanics.hospital.dept(x.dept); return { icon: d.icon, color: E.type('hospital').accent, title: `Opened ${d.name}`, sub: x.name }; },
     channel: x => ({ icon: 'tv', color: E.type('tvnet').accent, title: `Bought the ${E.mechanics.tvnet.channel(x.ch).name} channel`, sub: x.name }),

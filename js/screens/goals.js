@@ -36,6 +36,8 @@ const GoalsView = (() => {
     train:    () => ({ icon: 'brain',   title: 'Train a new AI model' }),
     design:   () => ({ icon: 'car',     title: 'Design a new car' }),
     harvest:  n => ({ icon: 'sprout',  title: `Harvest ${plural(n, 'field')}` }),
+    menu:     () => ({ icon: 'utensils', title: 'Put a new dish on the menu', sub: 'In your restaurants' }),
+    branch:   () => ({ icon: 'store', title: 'Open a restaurant branch' }),
     ride:     () => ({ icon: 'ferris', title: 'Build a ride', sub: 'In your theme park' }),
     freshen:  () => ({ icon: 'refresh', title: 'Refresh a ride', sub: 'In your theme park' }),
     doctors:  n => ({ icon: 'stethoscope', title: `Hire ${plural(n, 'doctor')}` }),

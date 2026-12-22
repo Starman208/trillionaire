@@ -1,7 +1,7 @@
 /* tools/balance.js — prints each business's price, income and payback time
    (how many hours of income it takes to earn back what you put in).
    Run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/balance.js */
-['js/data.js','js/data/managers.js','js/data/themepark.js','js/data/hospital.js','js/data/tvnet.js','js/data/telecom.js','js/data/pharma.js','js/data/mediagroup.js', 'js/data/resort.js','js/data/takeovers.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/biz/farm.js','js/biz/foodgiant.js','js/biz/themepark.js','js/biz/hospital.js','js/biz/tvnet.js','js/biz/telecom.js','js/biz/pharma.js','js/biz/mediagroup.js', 'js/biz/resort.js','js/shares.js','js/managers.js','js/takeovers.js'].forEach(f=>load(f));
+['js/data.js','js/data/managers.js','js/data/themepark.js','js/data/hospital.js','js/data/tvnet.js','js/data/telecom.js','js/data/pharma.js','js/data/mediagroup.js', 'js/data/resort.js','js/data/takeovers.js', 'js/data/restaurant.js', 'js/data/suppliers.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/biz/farm.js','js/biz/foodgiant.js','js/biz/themepark.js','js/biz/hospital.js','js/biz/tvnet.js','js/biz/telecom.js','js/biz/pharma.js','js/biz/mediagroup.js', 'js/biz/resort.js', 'js/biz/restaurant.js','js/shares.js','js/managers.js','js/takeovers.js', 'js/suppliers.js'].forEach(f=>load(f));
 const E=Economy,D=E.D,M=E.mechanics; const f=x=>x>=1e12?(x/1e12).toFixed(2)+'T':x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K';
 // leveled
 for (const ty of ['shop','factory']) for (const v of D.leveled[ty].variants){let inv=v.price,hrs=0;for(let l=1;l<v.maxLevel;l++){inv+=M.leveled.upgradeCost(v,l);hrs+=M.leveled.upgradeSeconds(v,l)/3600;} print(ty,v.id,'price',f(v.price),'inc1',f(v.income1),'payback',(v.price/v.income1).toFixed(1)+'h','| maxed: invest',f(inv),'income',f(v.incomeMax),'timers',hrs.toFixed(1)+'h','ROI',(inv/v.incomeMax).toFixed(1)+'h');}
@@ -90,10 +90,12 @@ for(const tr of [5,10,20,35,50,70,90]){const A=M.ailab,s=E.newGame(0);s.cash=60e
   hospital(s,c){for(const d of D.hospital.depts)M.hospital.openDept(s,c,d.id,0);M.hospital.hire(s,c,190,0);},
   tvnet(s,c){while(M.tvnet.buyChannel(s,c,0));for(const y of M.tvnet.advice(c,0).empty)M.tvnet.make(s,c,y.ch.id,y.i,M.tvnet.bestKind(c,y.ch.id,y.i),'',0);},
   telecom(s,c){while(M.telecom.buyLicence(s,c,0));M.telecom.mapOf(c.seed).forEach((x,i)=>{if(x!=='sea')c.towers[i]={g:6,next:0,until:0};});},
+  restaurant(s,c){c.open=12;},
   clothing(){}, ridehail(s,c){for(const x of D.ridehail.cities)c.cities.push({id:x.id,share:80,holdUntil:8*E.HOUR,promo:null,won:true});},
   carmaker(s,c){while(M.carmaker.buyLine(s,c));c.lines.forEach((l,i)=>{const g=D.carmaker.groups[i];M.carmaker.develop(s,c,i,{...M.carmaker.wants(c,g.id,0),group:g.id,price:'fair',color:'x'},0);});} };
  const hand={
   tvnet(s,c,t){const V=M.tvnet,a=V.advice(c,t);for(const y of [...a.empty,...a.flops])V.make(s,c,y.ch.id,y.i,V.bestKind(c,y.ch.id,y.i),'',t);for(const y of a.stale)y.x.show.rating==='hit'?V.renew(s,c,y.ch.id,y.i,t):V.make(s,c,y.ch.id,y.i,V.bestKind(c,y.ch.id,y.i),'',t);},
+  restaurant(s,c,t){M.restaurant.setBest(c,t);},
   telecom(s,c,t){M.telecom.sendMasts(s,c,t);},
   themepark(s,c,t){const P=M.themepark;P.setTicket(c,P.bestTicket(t));for(const r of c.rides)if(P.novelty(r,t)<=0.87)P.refresh(s,c,r.id,t);}, hospital(s,c,t){M.hospital.shareOut(c,t);},
   taxi:(s,c,t)=>M.fleet.replaceAll(s,c,t), shipping:(s,c,t)=>M.fleet.replaceAll(s,c,t),
@@ -116,7 +118,7 @@ for(const tr of [5,10,20,35,50,70,90]){const A=M.ailab,s=E.newGame(0);s.cash=60e
  for(const ty in setup){const m=run(ty,0);print('manager',ty.padEnd(12),'| manager',f(m)+'/h','| by hand 4x a day',f(run(ty,8))+'/h','| once a day',f(run(ty,24))+'/h','| every 3 days',f(run(ty,71))+'/h');}
 }
 // theme park and hospital: a manager with the switch on, using only the company's own income (plus a little to start)
-for(const [ty,cash] of [['themepark',16e6],['hospital',35e6],['tvnet',400e6],['telecom',2.5e9]]){const s=E.newGame(0);s.cash=cash;s.slotsBought=9;const c=E.startCompany(s,ty,null,0),marks=[];c.seed=3;Managers.hire(c,0);Managers.set(c,{expand:true});
+for(const [ty,cash] of [['restaurant',110e3],['themepark',16e6],['hospital',35e6],['tvnet',400e6],['telecom',2.5e9]]){const s=E.newGame(0);s.cash=cash;s.slotsBought=9;const c=E.startCompany(s,ty,null,0),marks=[];c.seed=3;Managers.hire(c,0);Managers.set(c,{expand:true});
  for(let h=24;h<=1440;h+=24){E.advance(s,h*E.HOUR);if([1,3,5,7,10,14,20,30,60].includes(h/24))marks.push('day '+h/24+' '+f(E.incomePerHr(c,h*E.HOUR))+'/h invested '+f(c.invested));}
  print('managed',ty,'|',marks.join(' | '));}
 // power, space, holding: a manager with the switch on, using only the company's own income

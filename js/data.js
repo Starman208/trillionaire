@@ -35,13 +35,14 @@ const GameData = {
      BUSINESS SLOTS ("My companies 8/8")
      Every company you own takes one slot. The first 8 are free; each
      next slot costs the price below (slot 9 costs $25K, and so on).
-     30 slots at most.
+     36 slots at most.
      ------------------------------------------------------------------ */
   freeSlots: 8,
   slotPrices: [
     25e3, 150e3, 1e6, 5e6, 25e6, 100e6, 500e6, 2e9,      // slots 9–16
     8e9, 20e9, 40e9, 60e9, 80e9, 1.5e12, 5e12, 20e12,    // slots 17–24
     80e12, 300e12, 1e15, 5e15, 20e15, 100e15,             // slots 25–30
+    400e15, 1.5e18, 6e18, 25e18, 100e18, 400e18,          // slots 31–36
   ],
 
   /* ------------------------------------------------------------------
@@ -77,6 +78,7 @@ const GameData = {
     { id: 'shop',         name: 'Shop',             icon: 'store',     accent: '#e0699a', mechanic: 'leveled', from: 4_899 },
     { id: 'taxi',         name: 'Taxi company',     icon: 'taxi',      accent: '#e3b341', mechanic: 'fleet',   from: 20_000 },
     { id: 'shipping',     name: 'Shipping company', icon: 'truck',     accent: '#e38a4f', mechanic: 'fleet',   from: 60_000 },
+    { id: 'restaurant',   name: 'Restaurant chain', icon: 'utensils',  accent: '#e07b5a', mechanic: 'restaurant', from: 110_000 },
     { id: 'factory',      name: 'Factory',          icon: 'factory',   accent: '#5b8def', mechanic: 'leveled', from: 199_999 },
     { id: 'farm',         name: 'Farm',             icon: 'sprout',    accent: '#7bb04a', mechanic: 'farm',    from: 350_000 },
     { id: 'construction', name: 'Construction',     icon: 'crane',     accent: '#c9a24a', mechanic: 'construction', from: 600_000 },

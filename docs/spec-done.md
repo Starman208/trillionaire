@@ -89,6 +89,32 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 29 details: Suppliers + Restaurant chain (built 22 Dec 2026, v2.12, agreed with Tushar)
+As built: 12 branches with the best menu average about $0.93M/hr ($10.3M invested). Every guest pays
+$40; dishes move up to 20 popularity points at midnight. Slots 31 to 36 cost 400Qa to 400Qi. Today
+speaks up when the menu earns under 85% of the day's best, and when a supplier link is free.
+**Restaurant chain** ($110K, up to ~$1M/hr with 12 branches; merges into the Delivery giant, batch 31)
+- Choose 6 of 18 dishes. Each has a cost, a cooking speed and a popularity. Too many slow dishes and
+  the kitchen can't keep up.
+- Tastes change once a day.
+- Manager: updates the menu. Opening branches is a switch, off at first.
+
+**Suppliers** (a button on the supplier's own page)
+- The customer earns +5%, or +10% if the supplier earns at least a tenth of what the customer does.
+- Free. A supplier has at most 2 customers, a customer 1 supplier. A link can be changed once a day.
+- It ends when either company is closed or merged.
+
+| Supplier | Can supply |
+|---|---|
+| Farm | Restaurant, Food giant, Theme park |
+| Oil & Gas | Airline, Taxi, Shipping |
+| Mining | Construction, Factory, Car maker |
+| Power | Factory, Chip maker, AI lab |
+| Chip maker | IT, Telecom, Car maker |
+| Telecom | Ride-hailing, TV network, Bank |
+
+**Slots:** the ceiling goes from 30 to 36 (owning one of everything will need 34). Prices keep climbing.
+
 ### Batch 28 details: the Today tab (built 22 Dec 2026, v2.11, agreed with Tushar)
 Layout only: no prices, income, Stars or save changes.
 
@@ -1304,3 +1330,13 @@ Dec 2026 change batch (Tushar), done:
 - `GoalsView.card(s, t)` lost its `small` argument (only Today draws it); a paid weekly challenge is
   hidden. `GoalsView.summary` is the one line on the Stars screen.
 - The Stars screen redraws once when any boost runs out.
+
+### Restaurant chain and Suppliers (batch 29): technical notes
+- `js/biz/restaurant.js`: tastes come from `E.mix(seed, day, dish)`, so nothing about them is saved.
+  `best(c, t)` tries all 18,564 menus and remembers the answer per company seed and day.
+  `quality(c, t)` = this menu ÷ the best one. Branches only differ in `guests`.
+- `js/suppliers.js`: the link is saved on the customer, `c.supply = { from: uid, at }`. It plugs in with
+  `E.registerSuppliers({ pct })` and counts in `boostFor`, so it shows in the "+X% boost" pill. Links to
+  companies that are gone count as nothing and are deleted at the next `advance`.
+- "Earns a tenth": income per hour right now, or for sellers (Farm, Oil & Gas…) the average since opening.
+- Screens: `SupplierView.line` and `.button` sit in `View.hero`. Tests: tools/tests/restaurant.js, suppliers.js.

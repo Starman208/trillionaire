@@ -187,6 +187,13 @@
         rows: View.kv('Comes with', `${k.startFields} fields, a ${k.silo[0]} t silo`) + View.kv('Crops grow in', `${k.crops[0].hours}h to ${k.crops[k.crops.length - 1].hours}h`),
       };
     }
+    if (typeId === 'restaurant') {
+      const k = D.restaurant;
+      return {
+        text: 'Choose 6 dishes for the menu. Popular dishes bring guests, slow ones keep the kitchen busy, cheap ones leave more profit. Tastes change every day. Later also an ingredient for the Delivery giant.',
+        rows: View.kv('Comes with', `1 branch, ${k.dishes.length} dishes to choose from`) + View.kv('Can grow to', `${k.branches.length} branches`),
+      };
+    }
     if (typeId === 'themepark') {
       const k = D.themepark;
       return {
@@ -301,6 +308,7 @@
       all['close-co'] = arg => View.askClose(Number(arg));
       all['pay-tax-here'] = arg => View.payTaxHere(Number(arg));
       all.manager = arg => ManagerView.open(Number(arg));
+      all.supply = arg => SupplierView.open(arg);
       all['boost-co'] = arg => View.openBoost(Number(arg));
       all['rush-co'] = arg => View.openRush(Number(arg));
       return all;

@@ -301,6 +301,11 @@ const Managers = (() => {
       });
     },
 
+    // The best menu for today's tastes.
+    restaurant(w) {
+      if (M.restaurant.setBest(w.c, w.t)) w.note('menu', 1);
+    },
+
     // The best ticket price for the day, and tired rides made new again.
     themepark(w) {
       const { s, c, t } = w, P = M.themepark;
@@ -454,6 +459,12 @@ const Managers = (() => {
     foodgiant(w) {
       const { s, c, t } = w, G = M.foodgiant, r = G.nextRegion(c);
       if (r && !c.entering) w.pay(r.fee, 'region', 1, () => G.enter(s, c, r.id, t), true);
+    },
+
+    // The next branch, one at a time.
+    restaurant(w) {
+      const { s, c, t } = w, R = M.restaurant, b = R.nextBranch(c);
+      if (b && !c.until) w.pay(b.price, 'branch', 1, () => R.openBranch(s, c, t), true);
     },
 
     // Rides from the plan, and land when nothing more fits.

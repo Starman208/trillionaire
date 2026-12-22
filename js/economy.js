@@ -82,6 +82,11 @@ const Economy = (() => {
   let events = null;
   const registerEvents = rules => { events = rules; };
 
+  // Suppliers (js/suppliers.js) plug in here: extra income for a company that
+  // another one of yours supplies. Also counted like a boost.
+  let suppliers = null;
+  const registerSuppliers = rules => { suppliers = rules; };
+
   // Daily goals (js/goals.js) plug in here. did() calls out that the
   // player did something: what it was, how many, and when.
   let goals = null;
@@ -624,7 +629,8 @@ const Economy = (() => {
   // uid 0 = every company, -1 = Empire boost (companies + rent + dividends).
   const boostFor = (s, c, t) => (s.boosts || [])
     .filter(b => b.endsAt > t && (b.uid <= 0 || b.uid === c.uid))
-    .reduce((a, b) => a + b.pct, 0) * (strength(c).boosts || 1) + (events ? events.pct(s, c, t) : 0);   // world events too
+    .reduce((a, b) => a + b.pct, 0) * (strength(c).boosts || 1) + (events ? events.pct(s, c, t) : 0)   // world events too
+    + (suppliers ? suppliers.pct(s, c, t) : 0);
   // The Empire boost on its own: what rent and dividends get.
   const empireFor = (s, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === -1).reduce((a, b) => a + b.pct, 0);
   const activeBoosts = (s, uid, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === uid);
@@ -814,7 +820,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

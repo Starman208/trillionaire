@@ -47,6 +47,10 @@
       case 'shelf': return { icon: 'basket', tone: 'accent', go: toCompany,
         title: x.empty ? `${plural(x.empty, 'shelf spot')} empty` : 'Shoppers want something new',
         sub: `${c.name}. ${x.empty ? 'Put your brands on the shelves.' : 'Put the brands that fit at eye level.'}` };
+      case 'menu': return { icon: 'utensils', tone: 'accent', go: toCompany,
+        title: 'Tastes have changed', sub: `${c.name}. Another menu would earn more today.` };
+      case 'supply': return { icon: 'link', tone: 'accent', go: toCompany,
+        title: `Supply ${E.byUid(UI.state(), x.to).name}`, sub: `${c.name} can do it for free. Extra income for the customer.` };
       case 'park': return { icon: 'ferris', tone: 'accent', go: toCompany,
         title: x.empty ? 'A park without rides' : x.tired ? `${plural(x.tired, 'ride is', 'rides are')} losing novelty` : 'A better ticket price today',
         sub: `${c.name}. ${x.empty ? 'Build the first one.' : x.tired ? 'Refresh to earn the full amount.' : `${x.weekend ? 'It is the weekend' : 'It is a weekday'}: change the price.`}` };
@@ -153,7 +157,7 @@
   const pageKey = (s, t) => [
     Weekly.unread(s), Save.remind(s, t), eventKey(s, t),
     ...Calls.waiting(s, t).map(x => x.n),
-    ...Todo.list(s, t).map(x => x.kind + (x.uid || '') + (x.kind === 'taxdue' ? ':' + x.n : '')),
+    ...Todo.list(s, t).map(x => x.kind + (x.uid || '') + (x.to || '') + (x.kind === 'taxdue' ? ':' + x.n : '')),
   ].join();
 
   const caughtUp = () => `<div class="card empty">${Icon('check', 36)}<div><b>All caught up</b><br>No calls, and nothing on your to-do list.</div></div>`;

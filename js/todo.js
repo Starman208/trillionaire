@@ -17,6 +17,8 @@
      power    { uid, mw }        demand you can't meet, and could pay to fix
      chips    { uid, empty, low }  chip lines standing still, or better off switching
      train    { uid }            AI lab not training, and you can afford it
+     menu     { uid }                another restaurant menu would clearly earn more today
+     supply   { uid, to }            a supplier with room, and a company nobody supplies yet
      park     { uid, empty, tired, weekend }  no rides yet, rides to refresh, or a wrong ticket price
      doctors  { uid, gain }          sharing them out again earns `gain` more per hour
      shows    { uid, empty, flops, stale }  slots without a show, flops, shows to renew
@@ -85,6 +87,7 @@ const Todo = (() => {
       const full = ripe > 0 && F.room(c) < F.yieldOf(c) - 1e-9;
       if ((ripe && (!E.managed(c) || full)) || empty) out.push({ kind: 'farm', uid: c.uid, ripe: E.managed(c) && !full ? 0 : ripe, empty, full });
     }
+    for (const c of ofKind('restaurant')) if (!E.working(c) && K.restaurant.quality(c, t) < D.restaurant.todoAt) out.push({ kind: 'menu', uid: c.uid });
     for (const c of ofKind('themepark')) {
       const P = K.themepark, empty = !c.rides.length;
       if (empty ? s.cash < D.themepark.rides[0].price || (E.working(c) && c.manager.expand) : E.working(c)) continue;
@@ -131,6 +134,9 @@ const Todo = (() => {
     for (const c of s.companies) {
       if (E.managed(c) && c.manager.short && !['fleet', 'mining'].includes(E.type(c.type).mechanic)) out.push({ kind: 'short', uid: c.uid, need: c.manager.need });
     }
+
+    const link = Suppliers.unused(s);
+    if (link) out.push({ kind: 'supply', uid: link.from.uid, to: link.to.uid });
 
     // There are nearly always a few spare people, so only speak up when
     // they could really start something.

@@ -36,6 +36,8 @@ Not yet confirmed or tested:
   an offer, a purchase, ending talks, the merger warning); Tushar's real save not tried.
 - Batch 28 (Today tab): tapped through in the browser at iPhone size with an invented save; swiping
   across five tabs with a finger and Tushar's real save not tried.
+- Batch 29 (Restaurant chain, Suppliers): tapped through in the browser at iPhone size with an invented
+  save; Tushar's real save not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

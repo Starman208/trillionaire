@@ -76,7 +76,8 @@
     const need = Mergers.byId('space').needs.find(x => x.type === 'oil');
     check('space agency: needs an Oil & Gas company', need && need.kind === 'earned' && need.amount === 500e6);
     const types = D.mergers.flatMap(m => m.needs.map(n => n.type));
-    check('every business you can start is used in a merger', D.businessTypes.filter(x => !x.merger).every(x => types.includes(x.id)));
+    // The Restaurant chain waits for the Delivery giant (batch 31): then remove it here.
+    check('every business you can start is used in a merger', D.businessTypes.filter(x => !x.merger && x.id !== 'restaurant').every(x => types.includes(x.id)));
   }
   {
     const s = E.newGame(T0); s.cash = 1e9; const a = E.startCompany(s, 'shop', 'local', T0), b = E.startCompany(s, 'taxi', null, T0); s.stars = 1000;

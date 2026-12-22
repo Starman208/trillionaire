@@ -153,6 +153,11 @@ const Goals = (() => {
   // A farm you run yourself, and time for a crop to grow: up to 6 fields.
   const harvests = (s, t, left) => (left < 3 ? 0 : Math.min(6, Math.max(0, ...byHand(s, 'farm').map(c => c.fields.length))));
   const growing = c => E.working(c) && c.manager.expand;
+  // A next branch you can pay for, once the one being built is open.
+  const branchable = (s, t, left) => ofKind(s, 'restaurant').some(c => {
+    const b = D.restaurant.branches[c.open + (c.until ? 1 : 0)];
+    return !growing(c) && b && c.until <= t + left * HOUR / 2 && b.price <= budget(s, t);
+  });
   // A ride that fits on the land you have, and money for it.
   const rideable = (s, t) => ofKind(s, 'themepark').some(c => !growing(c) &&
     D.themepark.rides.some(k => ['', 'cash'].includes(M.themepark.buildBlocker(s, c, k.id)) && k.price <= budget(s, t)));
@@ -208,6 +213,8 @@ const Goals = (() => {
     mine:     { size: 'medium', on: 'mine',    need: (s, t, left) => (minable(s, t, left) ? 1 : 0) },
     plant:    { size: 'medium', on: 'plant',   need: (s, t) => (plantable(s, t) ? 1 : 0) },
     harvest:  { size: 'medium', on: 'harvest', need: harvests },
+    menu:     { size: 'easy',   on: 'menu',    need: s => (byHand(s, 'restaurant').length ? 1 : 0) },
+    branch:   { size: 'medium', on: 'branch',  need: (s, t, left) => (branchable(s, t, left) ? 1 : 0) },
     ride:     { size: 'medium', on: 'ride',    need: (s, t) => (rideable(s, t) ? 1 : 0) },
     freshen:  { size: 'medium', on: 'freshen', need: (s, t, left) => (freshenable(s, t, left) ? 1 : 0) },
     doctors:  { size: 'medium', on: 'doctor',  need: hireable },

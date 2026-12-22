@@ -39,7 +39,9 @@ const View = (() => {
         <button class="btn small" data-act="rush-co" data-arg="${c.uid}" ${E.timers(c, t).length ? '' : 'disabled'}>${Icon('clock', 16)} Finish now</button>
       </div>
       ${TakeoverView.line(c)}
+      ${SupplierView.line(c)}
       ${ManagerView.button(c)}
+      ${SupplierView.button(c)}
       ${taxLine(c, t)}
     </div>`;
   }
