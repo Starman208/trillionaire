@@ -164,6 +164,18 @@ const Goals = (() => {
   // Doctors your open departments still have work for: 5 at a time.
   const hireable = (s, t) => (ofKind(s, 'hospital').some(c => !growing(c) && c.doctors + 5 <= M.hospital.roomFor(c)) &&
     D.hospital.doctorPrice * 5 <= budget(s, t) ? 5 : 0);
+  // A slot that is free, or will be by the middle of what's left of the day,
+  // where a new show can be made.
+  const showable = (s, t, left) => byHand(s, 'tvnet').some(c => M.tvnet.all(c).some(({ ch, i, x }) =>
+    (!x.next || x.next.until <= t + left * HOUR / 2) && M.tvnet.showCost(ch.id, i) <= budget(s, t)));
+  // A tower that would bring in more, and a team that is free in time.
+  const towerable = (s, t, left) => ofKind(s, 'telecom').some(c => {
+    if (growing(c) || Object.values(c.towers).filter(x => x.next && x.until > t + left * HOUR / 2).length >= D.telecom.teams) return false;
+    const x = M.telecom.nextStep(c);
+    return !!x && !x.licence && M.telecom.signal(x.g).price <= budget(s, t);
+  });
+  // Masts can go out now, or once the busy squares change.
+  const sendable = (s, t, left) => byHand(s, 'telecom').some(c => !M.telecom.mastsOut(c, t) || M.telecom.nextBusyAt(c, t) <= t + left * HOUR / 2);
   // Room for another food brand, and money for the cheapest one.
   const brandable = (s, t) => ofKind(s, 'foodgiant').some(c => c.brands.length < D.foodgiant.maxBrands &&
     Math.min(...D.foodgiant.cats.flatMap(k => D.foodgiant.qualities.map(q => M.foodgiant.brandCost({ cat: k.id, quality: q.id })))) <= budget(s, t));
@@ -191,6 +203,9 @@ const Goals = (() => {
     ride:     { size: 'medium', on: 'ride',    need: (s, t) => (rideable(s, t) ? 1 : 0) },
     freshen:  { size: 'medium', on: 'freshen', need: (s, t, left) => (freshenable(s, t, left) ? 1 : 0) },
     doctors:  { size: 'medium', on: 'doctor',  need: hireable },
+    show:     { size: 'medium', on: 'show',    need: (s, t, left) => (showable(s, t, left) ? 1 : 0) },
+    tower:    { size: 'medium', on: 'tower',   need: (s, t, left) => (towerable(s, t, left) ? 1 : 0) },
+    mast:     { size: 'medium', on: 'mast',    need: (s, t, left) => (sendable(s, t, left) ? 1 : 0) },
     earn2:    { size: 'medium', on: 'earn',    need: earn(G.earnHours.medium), spare: true },
     earn3:    { size: 'big',    on: 'earn',    need: earn(G.earnHours.big) },
     improve:  { size: 'big',    on: 'improve', need: (s, t, left) => (improvable(s, t, left) ? 1 : 0) },

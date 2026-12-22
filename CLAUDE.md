@@ -20,11 +20,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v2.5, cache `trillionaire-v2-38` (batch 22: Theme park, Hospital group) |
+| Live version | v2.6, cache `trillionaire-v2-39` (batch 23: TV network, Telecom) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | **Nothing is ready to build: 23 to 27 need a planning session first** (23 = TV network, Telecom). Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
+| Next | **Nothing is ready to build: 24 to 27 need a planning session first** (24 = Pharma company, Media group). Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
 
 Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
@@ -89,7 +89,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
   Where an airport's lead image is a logo, data.js uses the city's article.
 - Price ladder (~3× each): Shop $4.9K, Taxi $20K, Shipping $60K, Factory $200K (large $1.5M),
   Farm $350K, Construction $600K, Dealership $1.5M, IT $5M, Theme park $10M, Bank $20M, Hospital group $35M, Oil & Gas $64M, Mining $160M,
-  Power $1B, Chip maker $6B, Airline $13B. Tushar likes the pacing: don't rebalance existing
+  TV network $400M, Power $1B, Telecom $2.5B, Chip maker $6B, Airline $13B. Tushar likes the pacing: don't rebalance existing
   businesses to make room.
 
 ## Testing
@@ -100,7 +100,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8665) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8666) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

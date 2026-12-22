@@ -96,7 +96,7 @@ Shared pieces: `View.numPicker`, `View.qtySheet`, `View.openBoost` (see screens/
 | `js/screens/business.js` → `todoText` | `case 'xx': return { icon, tone: 'accent', go: toCompany, title: '…', sub: \`${c.name}. …\` };` |
 | `js/goals.js` → `KINDS` | `what: { size: 'medium', on: 'what', need: (s, t, left) => 0 or a number }` (need = how many are possible now) |
 | `js/screens/goals.js` → `WORDS` | `what: n => ({ icon: '…', title: \`Do ${plural(n, 'thing')}\` }),` |
-| `js/managers.js` → `JOBS` | `xx(w) { const { s, c, t } = w; …; if (n) w.note('what', n); }`. Paying: `w.pay(cost, 'what', 1, () => doIt())` |
+| `js/managers.js` → `JOBS` | `xx(w) { const { s, c, t } = w; …; if (n) w.note('what', n); }`. Paying: `w.pay(cost, 'what', 1, () => doIt())`; expensive jobs: `w.invest(…)`, which leaves enough for the tax |
 | `js/managers.js` → `GROW` | only if it can expand: same shape, `w.pay(price, 'what', 1, () => …, true)` |
 | `js/screens/managers.js` | `JOBS`-words: `xx: { jobs: ['…'], grow: ['…', '…'] }`; `DID`: `what: n => \`did ${many(n, 'thing', 'things')}\`` |
 | `js/screens/story.js` | new history kind: a line in `ROWS` (`kind: x => ({ icon, color: E.type('xx').accent, title, sub })`) and its id in a `FILTERS` `kinds` list |

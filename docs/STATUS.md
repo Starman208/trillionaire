@@ -23,6 +23,8 @@ Not yet confirmed or tested:
   save; managers already hired on Tushar's real save not tried.
 - Batch 22 (Theme park, Hospital group): tapped through in the browser at iPhone size with an
   invented save; the light theme and Tushar's real save not tried.
+- Batch 23 (TV network, Telecom): tapped through in the browser at iPhone size with an invented
+  save; the map's colours in every theme and Tushar's real save not looked at.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

@@ -38,6 +38,9 @@ const GoalsView = (() => {
     ride:     () => ({ icon: 'ferris', title: 'Build a ride', sub: 'In your theme park' }),
     freshen:  () => ({ icon: 'refresh', title: 'Refresh a ride', sub: 'In your theme park' }),
     doctors:  n => ({ icon: 'stethoscope', title: `Hire ${plural(n, 'doctor')}` }),
+    show:     () => ({ icon: 'tv', title: 'Make a TV show', sub: 'A new season counts too' }),
+    tower:    () => ({ icon: 'antenna', title: 'Build a phone tower', sub: 'An upgrade counts too' }),
+    mast:     () => ({ icon: 'antenna', title: 'Send out the mobile masts' }),
     brand:    () => ({ icon: 'basket',  title: 'Launch a food brand' }),
   };
   const text = g => WORDS[g.id](g.need);

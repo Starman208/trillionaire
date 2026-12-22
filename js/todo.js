@@ -17,6 +17,8 @@
      train    { uid }            AI lab not training, and you can afford it
      park     { uid, empty, tired, weekend }  no rides yet, rides to refresh, or a wrong ticket price
      doctors  { uid, gain }          sharing them out again earns `gain` more per hour
+     shows    { uid, empty, flops, stale }  slots without a show, flops, shows to renew
+     masts    { uid }                busy squares and the mobile masts are still at home
      farm     { uid, ripe, empty, full }  fields to harvest or plant; full = the silo is
      shelf    { uid, empty }     Food giant: empty shelf spots, or brands in the wrong spots
      short    { uid, need }      a manager is waiting for cash to do a routine job
@@ -88,6 +90,14 @@ const Todo = (() => {
       const gain = E.working(c) ? 0 : K.hospital.gain(c, t);
       if (gain > 0 && gain >= E.incomePerHr(c, t) * D.hospital.todoAt) out.push({ kind: 'doctors', uid: c.uid, gain });
     }
+    for (const c of ofKind('tvnet')) {
+      if (E.working(c)) continue;
+      const a = K.tvnet.advice(c, t);
+      const can = (list, cost) => list.filter(y => s.cash >= cost(y.ch.id, y.i)).length;
+      const empty = can(a.empty, K.tvnet.showCost), flops = can(a.flops, K.tvnet.showCost), stale = can(a.stale, K.tvnet.seasonCost);
+      if (empty || flops || stale) out.push({ kind: 'shows', uid: c.uid, empty, flops, stale });
+    }
+    for (const c of ofKind('telecom')) if (!E.working(c) && !K.telecom.mastsOut(c, t)) out.push({ kind: 'masts', uid: c.uid });
     for (const c of ofKind('foodgiant')) {
       if (E.managed(c) || !K.foodgiant.canImprove(c, t)) continue;
       // Empty spots a brand could fill, or just brands in the wrong places?

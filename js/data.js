@@ -87,7 +87,9 @@ const GameData = {
     { id: 'hospital',     name: 'Hospital group',   icon: 'hospital',  accent: '#e07a7a', mechanic: 'hospital', from: 35e6 },
     { id: 'oil',          name: 'Oil & Gas',        icon: 'droplet',   accent: '#2fa6a0', mechanic: 'oil',    from: 64e6 },
     { id: 'mining',       name: 'Mining',           icon: 'pickaxe',   accent: '#b98a5e', mechanic: 'mining',  from: 160e6 },
+    { id: 'tvnet',        name: 'TV network',       icon: 'tv',        accent: '#c56be0', mechanic: 'tvnet',   from: 400e6 },
     { id: 'power',        name: 'Power company',    icon: 'zap',       accent: '#d9b23a', mechanic: 'power',   from: 1e9 },
+    { id: 'telecom',      name: 'Telecom',          icon: 'antenna',   accent: '#4bb8c9', mechanic: 'telecom', from: 2.5e9 },
     { id: 'chips',        name: 'Chip maker',       icon: 'chip',      accent: '#5aa0c8', mechanic: 'chips',   from: 6e9 },
     { id: 'airline',      name: 'Airline',          icon: 'plane',     accent: '#4ba3e3', mechanic: 'airline',    from: 13e9 },
     // Merged companies: never on the "Start a business" grid, only made
@@ -1378,6 +1380,8 @@ const GameData = {
     { id: 'harvest',  name: 'Harvest festival', icon: 'sprout',      bonus: { farm: 0.5 },                          about: 'Farm +50%' },
     { id: 'holidays', name: 'School holidays',  icon: 'ferris',      bonus: { themepark: 0.4 },                     about: 'Theme park +40%' },
     { id: 'flu',      name: 'Flu wave',         icon: 'hospital',    bonus: { hospital: 0.3 },                      about: 'Hospital group +30%' },
+    { id: 'tourney',  name: 'Big tournament',   icon: 'trophy',      bonus: { tvnet: 0.4 },                         about: 'TV network +40%' },
+    { id: 'newphone', name: 'New phone launch', icon: 'phone',       bonus: { telecom: 0.3 },                       about: 'Telecom +30%' },
     { id: 'dividend', name: 'Dividend season',  icon: 'trending-up', bonus: { dividends: 0.5 },                     about: 'Dividends +50%' },
   ],
 

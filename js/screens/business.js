@@ -57,6 +57,11 @@
         sub: `${c.name}. ${x.empty ? 'Build the first one.' : x.tired ? 'Refresh to earn the full amount.' : `${x.weekend ? 'It is the weekend' : 'It is a weekday'}: change the price.`}` };
       case 'doctors': return { icon: 'stethoscope', tone: 'accent', go: toCompany,
         title: 'Doctors in the wrong place', sub: `${c.name}. Share them out for +${Fmt.perHr(x.gain, true)}.` };
+      case 'shows': return { icon: 'tv', tone: 'accent', go: toCompany,
+        title: x.empty ? `${plural(x.empty, 'slot')} without a show` : x.flops ? `${plural(x.flops, 'show is a flop', 'shows are flops')}` : `${plural(x.stale, 'show is', 'shows are')} getting stale`,
+        sub: `${c.name}. ${x.empty ? 'Make something to watch.' : x.flops ? 'Try something else.' : 'Order a new season or another show.'}` };
+      case 'masts': return { icon: 'antenna', tone: 'accent', go: toCompany,
+        title: 'Busy squares on the map', sub: `${c.name}. Send the mobile masts.` };
       case 'train': return { icon: 'brain', tone: 'accent', go: toCompany,
         title: 'No model in training', sub: `${c.name}. You can afford the next one.` };
       case 'short': return { icon: 'user', tone: 'amber', go: toCompany,
@@ -353,6 +358,20 @@
       return {
         text: 'Open departments and share your doctors out between them. Patients change every few hours and with the seasons: flu in winter, injuries in summer.',
         rows: View.kv('Comes with', `${k.depts.filter(d => !d.price).length} departments, ${k.startDoctors} doctors`) + View.kv('A busy doctor earns', `${Fmt.perHr(k.depts[0].rate, true)} or more`),
+      };
+    }
+    if (typeId === 'tvnet') {
+      const k = D.tvnet;
+      return {
+        text: 'Put shows on in the morning, evening and night. You only find out if a show is a hit once it airs. Renew the good ones before they go stale and replace the flops.',
+        rows: View.kv('Comes with', `1 channel, ${k.startShows.length} shows`) + View.kv('Earns to start', Fmt.perHr(k.channels[0].income, true)),
+      };
+    }
+    if (typeId === 'telecom') {
+      const k = D.telecom;
+      return {
+        text: 'Cover your own map with towers. Newer signals pay more but reach less far. Send mobile masts to busy squares for extra income.',
+        rows: View.kv('Comes with', `${k.start.towers} 4G towers`) + View.kv('People reached to start', `about ${Math.round(k.start.share * 100)}%`),
       };
     }
     if (typeId === 'mining') {

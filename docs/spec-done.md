@@ -89,6 +89,68 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 23: TV network and Telecom (agreed and built 22 Dec 2026, v2.6)
+Small number changes are fine if tools/balance.js shows one is off. Both get tax, to-do
+reminders, daily goals, history, phone calls and a manager like the other businesses. Each uses
+one normal slot; nothing in the existing save changes. Both become ingredients for the Media
+group (batch 24); the sizes it needs are decided then.
+
+**TV network** ($400M, starts with the Local channel and 3 shows)
+
+| Channel | Price | Income with ordinary, new shows |
+|---|---|---|
+| Local | included | $15M/hr |
+| National | $1B | $40M/hr |
+| Streaming | $3B | $100M/hr |
+| World | $6B | $200M/hr |
+
+- Each channel has 3 slots: evening earns 55% of its income, morning 25%, night 20%. A slot
+  pays steadily all day (not only during its own hours).
+- 6 kinds of show. Best slot: News and Kids = morning, Drama and Quiz = evening, Talk show and
+  Horror = night. In a wrong slot a show earns 10% to 70%.
+- The same kind in the same slot on two channels earns 20% less on both.
+- Making a show takes 6 hours and costs about 8 hours of that slot's income. Luck decides how it
+  turns out, and you only see it once it airs: flop 60%, ordinary 100%, hit 150% (chances
+  25/50/25).
+- A show slides from 100% to 40% of its income over 8 days. A new season costs half the price
+  and makes it fresh, with a 1 in 4 chance of dropping one step (hit → ordinary → flop).
+- The player renews a show, or cancels it and tries a new one.
+- Shows get ready-made names that the player can change.
+- Fully built: about $300M/hr for about $11B.
+- Manager: renews stale shows and replaces flops. Switch (off at first): buys channels.
+
+**Telecom** ($2.5B, starts with three 4G towers)
+
+| Signal | Licence | Tower | Build time | Reach | Pays |
+|---|---|---|---|---|---|
+| 4G | included | $1B | 2h | its square + 8 around it | 1× |
+| 5G | $10B | $2B | 4h | its square + 4 next to it | 3× |
+| 6G | $40B | $2.5B | 8h | its own square | 10× |
+
+- An 8×8 map of cities, towns, countryside and sea, different in every game (from the company's
+  seed). Tap a square to build a tower.
+- A square pays by how many people live there and the best signal it gets. Overlap earns nothing.
+- An upgraded tower keeps its older, wider signals. At most 4 towers being built at a time.
+- Every 12 hours 3 squares get busy (concert, match, festival). Sending the 3 mobile masts there
+  earns up to about 15% more.
+- Fully built: about $3.4B/hr for about $250B (pays back a bit slower than the Power company,
+  faster than the Chip maker).
+- Manager: sends the masts. Switch (off at first): builds and upgrades towers and buys licences,
+  best payback first.
+
+**World events:** Big tournament (TV network +40%), New phone launch (Telecom +30%).
+
+Changed or chosen while building:
+- National, Streaming and World earn $40M / $100M / $200M (agreed: 35 / 85 / 165): flops, stale
+  shows and shared kinds kept a full network well under the agreed $300M/hr. Now about $280M/hr,
+  minus about $23M/hr for shows.
+- The old show stays on air while a new one or a new season is made. "Stale" = 70% fresh.
+- Telecom: a full map costs about $205B, not $250B, because a new tower can start at any signal you
+  have a licence for. Income $3.45B/hr.
+- One button sends all three masts; it is free. The first towers always reach about 20%.
+- The manager builds nothing that takes more than 200 hours to pay back.
+- Daily goals: make a TV show, build a phone tower, send out the masts.
+
 ## Batch 22: Theme park and Hospital group (agreed and built 22 Dec 2026, v2.5)
 Small number changes are fine if tools/balance.js shows one is off. Both get tax, to-do
 reminders and a manager like the other businesses.
@@ -913,3 +975,13 @@ Dec 2026 change batch (Tushar), done:
         inside a block. `place` fills waiting patients best pay first; `bestShare` = place from zero.
       - Tests that compare exact income: set `s.events = { list: [], slot: 1e9 }` to keep world
         events out.
+- [x] Batch 23 (22 Dec 2026): TV network and Telecom, v2.6.
+      - Ids `tvnet` and `telecom`: files with those names in js/data, js/biz, js/screens, tools/tests.
+      - managers.js: `w.invest(cost, what, n, act, big)` = `w.pay`, but keeps back the tax the company
+        already owes. Use it for expensive jobs: without it a manager with no other income spends the
+        tax money, the company freezes and never recovers.
+      - tvnet.js: a show's rating is fixed when it is ordered (`luck` = mix of seed, show id), so
+        reloading can't change it; the screen must not show `next.rating`. A season keeps the id.
+      - telecom.js: the map is drawn from `c.seed` (`mapOf`, remembered per seed), never saved: changing
+        `mapOf` would move land under existing towers. `coverage(c, true)` counts towers being built.
+        `sentAt` = the 12-hour block (from `createdAt`) the masts were last sent in.

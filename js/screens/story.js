@@ -220,7 +220,7 @@ const Chart = (() => {
   /* ---------- Company history ---------- */
   const FILTERS = [
     { id: 'all',    name: 'All' },
-    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best', 'crop', 'brand', 'ride', 'dept'] },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best', 'crop', 'brand', 'ride', 'dept', 'channel', 'signal'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
     { id: 'things', name: 'Investments & items', kinds: ['prop', 'unprop', 'share', 'unshare', 'item', 'unitem'] },
@@ -241,6 +241,8 @@ const Chart = (() => {
     crop:  x => { const k = E.mechanics.farm.crop(x.crop); return { icon: k.icon, color: E.type('farm').accent, title: `First ${k.name.toLowerCase()} harvested`, sub: x.name }; },
     ride:  x => { const k = E.mechanics.themepark.kind(x.ride); return { icon: k.icon, color: E.type('themepark').accent, title: `First ${k.name.toLowerCase()} built`, sub: x.name }; },
     dept:  x => { const d = E.mechanics.hospital.dept(x.dept); return { icon: d.icon, color: E.type('hospital').accent, title: `Opened ${d.name}`, sub: x.name }; },
+    channel: x => ({ icon: 'tv', color: E.type('tvnet').accent, title: `Bought the ${E.mechanics.tvnet.channel(x.ch).name} channel`, sub: x.name }),
+    signal: x => ({ icon: 'antenna', color: E.type('telecom').accent, title: `Bought the ${x.g}G licence`, sub: x.name }),
     brand: x => ({ icon: 'basket', color: E.type('foodgiant').accent, title: `New food brand: ${x.name}`, sub: E.mechanics.foodgiant.cat(x.cat).name }),
     dropbrand: x => ({ icon: 'trash', color: 'var(--red)', title: `Discontinued ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
     event: x => { const e = Events.byId(x.id); return { icon: e.icon, color: 'var(--amber)', title: e.name, sub: e.about }; },

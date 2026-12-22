@@ -73,6 +73,8 @@ const Managers = (() => {
        w.money()               cash it may use
        w.pay(cost, what, n, act)   does act() if there's enough money,
                                otherwise waits for it; true if done
+       w.invest(…)             the same, but always leaves enough
+                               for the tax this company owes already
        w.note(what, n)         for "Welcome back": what was done
        w.wait(cost, big)       remember we're short of cash */
   function worker(s, c, t, report) {
@@ -97,6 +99,10 @@ const Managers = (() => {
         if (act() === false) return false;
         note(what, n, cost);
         return true;
+      },
+      invest(cost, what, n, act, big) {
+        if (cost + c.taxDebt > w.money()) { w.wait(cost + c.taxDebt, big); return false; }
+        return w.pay(cost, what, n, act, big);
       },
     };
     return w;
@@ -304,6 +310,18 @@ const Managers = (() => {
       if (M.hospital.shareOut(w.c, w.t)) w.note('shareout', 1);
     },
 
+    // Flops and empty slots get a new show, stale shows a new season.
+    tvnet(w) {
+      const { s, c, t } = w, V = M.tvnet, a = V.advice(c, t);
+      for (const { ch, i } of a.stale) w.invest(V.seasonCost(ch.id, i), 'season', 1, () => V.renew(s, c, ch.id, i, t));
+      for (const { ch, i } of [...a.empty, ...a.flops]) w.invest(V.showCost(ch.id, i), 'show', 1, () => V.make(s, c, ch.id, i, V.bestKind(c, ch.id, i), '', t));
+    },
+
+    // The mobile masts, every time other squares get busy.
+    telecom(w) {
+      if (M.telecom.sendMasts(w.s, w.c, w.t)) w.note('mast', 1);
+    },
+
     /* A new collection as soon as one is allowed, for the trend that takes
        the most money. The analyst's 2 answers are right; the other two are
        guesses. (E.mix: the same trend always gets the same guess.) */
@@ -426,6 +444,22 @@ const Managers = (() => {
         } else if (!d || !w.pay(d.price, 'dept', 1, () => H.openDept(s, c, d.id, t), true)) break;
       }
       H.shareOut(c, t);
+    },
+
+    // The next channel, and shows for it right away.
+    tvnet(w) {
+      const { s, c, t } = w, V = M.tvnet, x = V.nextChannel(c);
+      if (x && w.invest(x.price, 'channel', 1, () => V.buyChannel(s, c, t), true)) { JOBS.tvnet(w); GROW.tvnet(w); }
+    },
+
+    // Towers and licences, whatever pays back fastest.
+    telecom(w) {
+      const { s, c, t } = w, T = M.telecom;
+      while (T.building(c) < D.telecom.teams) {
+        const x = T.nextStep(c);
+        if (!x || !(x.licence ? w.invest(T.nextLicence(c).licence, 'licence', 1, () => T.buyLicence(s, c, t), true)
+          : w.invest(T.signal(x.g).price, 'tower', 1, () => T.build(s, c, x.i, x.g, t), true))) return;
+      }
     },
 
     // The next city, cheapest first, one at a time.
