@@ -32,7 +32,9 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - [ ] Showing one of the player's companies: `View.logo(c)`, not `View.typeIcon(c.type)`.
 - [ ] Anything that uses sideways drags: list it in ui.js `usesSideways`.
 - [ ] New core business (not a merger): a line in `js/paths.js` → `FULL`, what "fully built" means (a test checks it).
-- [ ] Bump `CACHE` in `sw.js` and the version in `js/screens/profile.js` ("Version 3.2"). Run the tests.
+- [ ] Should it be able to expand? Core businesses can by themselves (they use `FULL` in paths.js); a merger needs a line in
+      `js/expansion.js` → `FULL` (ask Tushar first).
+- [ ] Bump `CACHE` in `sw.js` and the version in `js/screens/profile.js` ("Version 3.3"). Run the tests.
 
 ## How the code fits together
 - **Rules (no screen code):** `js/economy.js` is the core (state, slots, time passing, tax,
@@ -67,6 +69,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - The weekly rival (`js/rival.js`): `Rival.pace(s, t)` = steady income, no boosts. Prizes: `s.cash` + `s.prizes`, never `totalEarned`.
 - Two paths (`js/paths.js`, numbers in `js/data/paths.js`): `c.path`, read with `E.path(c)` in `perkIncome`, `taxHours`
   and `Managers.share`.
+- Expansion levels (`js/expansion.js`, numbers in `js/data/expansion.js`): a fixed extra income. A company's income before boosts is
+  `E.ownPerHr(c, t)`, not the mechanic's `incomePerHr`; an average that also works for selling businesses: `E.usualPerHr(c, t, s)`.
 - Board of directors (`js/board.js`): `E.board(s, 'tax')` = one multiplier; keys in `js/data/board.js`.
 - Headquarters (`js/hq.js`) plugs in with `Economy.registerOffice`: `E.taxPerk`, `E.quick`, `E.callBonus`.
 - Extras (`js/calls.js`, `js/weekly.js`) plug in with `Economy.registerExtra` (hooks listed there).

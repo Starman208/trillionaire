@@ -116,6 +116,14 @@ const Economy = (() => {
     if (m === 1) delete c.upCost; else c.upCost = m;
   }
 
+  // Expansion levels (js/expansion.js) plug in here: a fixed income per hour
+  // on top of what a company earns by itself. ownPerHr = both together,
+  // before boosts and perks.
+  let expansion = null;
+  const registerExpansion = rules => { expansion = rules; };
+  const extraPerHr = c => (expansion ? expansion.income(c) : 0);
+  const ownPerHr = (c, t) => mech(c).incomePerHr(c, t) + extraPerHr(c);
+
   // Daily goals (js/goals.js) plug in here. did() calls out that the
   // player did something: what it was, how many, and when.
   let goals = null;
@@ -167,6 +175,7 @@ const Economy = (() => {
       boosts: [],           // [{ uid (0 = every company, -1 = Empire boost), pct, endsAt }]
       skips: { until: 0, hours: 0 },   // Stars time skips used today (until = next midnight)
       mergersDone: 0,       // how many mergers you have made
+      expanded: {},         // expansions waiting for a new company (see expansion.js)
       perks: {},            // merged business type → time its perk was earned
       keepCash: 0,          // managers never spend below this (see managers.js)
       items: [],            // cars, jets, homes, paintings… (see items.js)
@@ -407,7 +416,7 @@ const Economy = (() => {
   function canSettle(s, now) {
     const frozen = s.companies.filter(c => isFrozen(c, now));
     if (!frozen.length) return false;
-    const earning = s.companies.some(c => !isFrozen(c, now) && mech(c).incomePerHr(c, now) > 0);
+    const earning = s.companies.some(c => !isFrozen(c, now) && ownPerHr(c, now) > 0);
     const cheapest = Math.min(...frozen.map(c => c.taxDebt));
     return !earning && s.cash < cheapest;
   }
@@ -418,14 +427,20 @@ const Economy = (() => {
   // Pass the save (s) to include active boosts and merger perks.
   function incomePerHr(c, t, s) {
     if (isFrozen(c, t)) return 0;
-    return mech(c).incomePerHr(c, t) * (s ? (1 + boostFor(s, c, t)) * perkIncome(s, c) : 1);
+    return ownPerHr(c, t) * (s ? (1 + boostFor(s, c, t)) * perkIncome(s, c) : 1);
   }
+  // For businesses that only earn when they sell something (Farm, IT…):
+  // their average since they opened. 0 for the ones that earn every hour.
+  const soldPerHr = (c, t) => (!isFrozen(c, t) && mech(c).incomePerHr(c, t) > 0 ? 0
+    : Math.max(0, c.earned - (c.expand ? c.expand.earned : 0)) / Math.max(24, (t - c.createdAt) / HOUR));
+  // What a company usually makes in an hour, whichever kind it is.
+  const usualPerHr = (c, t, s) => incomePerHr(c, t, s) + soldPerHr(c, t);
   /* "Invested" on a company screen: what you paid for it plus what
      grew it (c.invested), plus spending a mechanic keeps apart from its
      value, e.g. vehicles or clothing collections (its putIn). Running
      costs such as wages, fuel and repairs don't count. Display only. */
   // (premium: what you paid for a taken-over company above what is in it.)
-  const invested = c => c.invested + (mech(c).putIn ? mech(c).putIn(c) : 0) + (c.premium || 0);
+  const invested = c => c.invested + (mech(c).putIn ? mech(c).putIn(c) : 0) + (c.premium || 0) + (c.expand ? c.expand.paid : 0);
   const paidBack = c => (invested(c) > 0 ? c.earned / invested(c) : 0);
 
   const totalIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s), 0);
@@ -482,7 +497,7 @@ const Economy = (() => {
   function earnedBetween(s, c, t0, t1) {
     if (isFrozen(c, t0)) return 0;
     const m = mech(c);
-    const base = m.incomeBetween ? m.incomeBetween(c, t0, t1) : m.incomePerHr(c, t0) * ((t1 - t0) / HOUR);
+    const base = (m.incomeBetween ? m.incomeBetween(c, t0, t1) : m.incomePerHr(c, t0) * ((t1 - t0) / HOUR)) + extraPerHr(c) * ((t1 - t0) / HOUR);
     return base * (1 + boostFor(s, c, t0)) * perkIncome(s, c);
   }
 
@@ -524,7 +539,7 @@ const Economy = (() => {
       // 1. When is the next thing going to happen (before `now`)?
       let next = now;
       for (const c of s.companies) {
-        const e = mech(c).nextEvent(c, t);
+        const e = Math.min(mech(c).nextEvent(c, t), expansion ? expansion.nextEvent(c) : Infinity);
         if (e > t && e < next) next = e;
         // Tax deadline. A company with no debt yet starts its 72h clock
         // the moment it earns, i.e. now (t).
@@ -582,7 +597,8 @@ const Economy = (() => {
         const m = mech(c);
         // Car maker: add up what each car has sold (for the history).
         if (m.countSales && story) m.countSales(c, t, next, (1 + boostFor(s, c, t)) * perkIncome(s, c), car => story.carSales(s, car));
-        credit(s, c, amount, taxRate(m.incomePerHr(c, t)), t, report);
+        if (c.expand) c.expand.earned += extraPerHr(c) * hours * (1 + boostFor(s, c, t)) * perkIncome(s, c);
+        credit(s, c, amount, taxRate(ownPerHr(c, t)), t, report);
       }
       // Rent and dividends for the same stretch. No tax bill.
       for (const p of portfolios) {
@@ -610,6 +626,7 @@ const Economy = (() => {
         mech(c).applyEvents(c, t, report, amount => earnLump(s, c, amount, t, report), s);
         if (c.taxDebt > 0 && taxDueAt(c) === t) report.frozen.push(c.name);
       }
+      if (expansion) expansion.apply(s, t, report);
       for (const p of portfolios) p.applyEvents(s, t, report);
       // Out of cash while paying wages: those companies stop working.
       if (costs > 0 && s.cash === 0) {
@@ -653,6 +670,7 @@ const Economy = (() => {
       c.createdAt = back(c.createdAt);
       c.taxSince = back(c.taxSince);
       if (mech(c).shift) mech(c).shift(c, back);
+      if (expansion) expansion.shift(c, back);
       if (managers) managers.shift(c, back);
     }
     for (const b of s.boosts || []) b.endsAt = back(b.endsAt);
@@ -705,7 +723,7 @@ const Economy = (() => {
   /* Finish now. Each mechanic lists its running timers:
        timers(c, t) → [{ key, label, endsAt, set(t) }]
      set(t) moves the end to t; the next tick then finishes it. */
-  const timers = (c, t) => (mech(c).timers ? mech(c).timers(c, t) : []).filter(x => x.endsAt > t);
+  const timers = (c, t) => (mech(c).timers ? mech(c).timers(c, t) : []).concat(expansion ? expansion.timers(c) : []).filter(x => x.endsAt > t);
   // Pass the save (s): the Robot maker's perk makes it cheaper. (The tiny
   // bit less keeps a rounding error from adding a Star.)
   const rushCost = (ms, s) => Math.max(1, Math.ceil(ms / 60000 / ST.minutesPerStar * (perk(s, 'robots').rush || 1) - 1e-9));
@@ -820,8 +838,8 @@ const Economy = (() => {
   /* ---------- Net worth, stats and badges ----------------------------- */
 
   // A company's worth, plus any sale money the tax office is holding.
-  const value = (c, t) => mech(c).value(c, t) + (c.held || 0);
-  const businessValue = (s, t) => s.companies.reduce((a, c) => a + value(c, t), 0);
+  const value = (c, t) => mech(c).value(c, t) + (c.held || 0) + (c.expand ? c.expand.paid : 0);
+  const businessValue = (s, t) => s.companies.reduce((a, c) => a + value(c, t), 0) + (expansion ? expansion.waitingValue(s) : 0);
   // Items (cars, homes, art…) count at the price paid.
   const itemsValue = s => (s.items || []).reduce((a, x) => a + x.price, 0);
   // Investments (property, shares) count at their market value.
@@ -869,7 +887,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, registerExpansion, extraPerHr, ownPerHr, soldPerHr, usualPerHr, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, path, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

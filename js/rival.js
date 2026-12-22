@@ -31,8 +31,8 @@ const Rival = (() => {
   function pace(s, t) {
     let sum = E.portfolioBase(s, t);
     for (const c of s.companies) {
-      const now = E.mechanics[E.type(c.type).mechanic].incomePerHr(c, t) * E.perkIncome(s, c);
-      sum += now || c.earned / Math.max(24, (t - c.createdAt) / HOUR);   // the ones that only sell: their average
+      const own = E.mechanics[E.type(c.type).mechanic].incomePerHr(c, t);
+      sum += E.ownPerHr(c, t) * E.perkIncome(s, c) + (own > 0 ? 0 : E.soldPerHr(c, t));   // the ones that only sell: their average
     }
     return sum;
   }

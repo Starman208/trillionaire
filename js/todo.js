@@ -24,6 +24,7 @@
      robots   { uid, n }             n stores of the Robot maker are full
      teams    { uid, n }             n robot teams wore out and there are robots to replace them
      path     { uid }                a fully built company can choose a path
+     expand   { uid }                a fully built company can expand, and you can afford it
      board    { empty, swap }        seats on the board to fill, or that you may swap again
      checks   { uid }                the Payments company's fraud checks are set wrong
      supply   { uid, to }            a supplier with room, and a company nobody supplies yet
@@ -130,7 +131,7 @@ const Todo = (() => {
     }
     for (const c of ofKind('hospital')) {
       const gain = E.working(c) ? 0 : K.hospital.gain(c, t);
-      if (gain > 0 && gain >= E.incomePerHr(c, t) * D.hospital.todoAt) out.push({ kind: 'doctors', uid: c.uid, gain });
+      if (gain > 0 && gain >= K.hospital.incomePerHr(c, t) * D.hospital.todoAt) out.push({ kind: 'doctors', uid: c.uid, gain });
     }
     for (const c of ofKind('tvnet')) {
       if (E.working(c)) continue;
@@ -171,6 +172,8 @@ const Todo = (() => {
 
     const full = Paths.waiting(s, t);
     if (full) out.push({ kind: 'path', uid: full.uid });
+    const grow = Expansion.waiting(s, t);
+    if (grow) out.push({ kind: 'expand', uid: grow.uid });
 
     const seats = Board.empty(s, t), swap = Board.news(s, t).length;
     if (seats || swap) out.push({ kind: 'board', empty: seats, swap });

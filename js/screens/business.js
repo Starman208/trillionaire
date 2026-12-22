@@ -302,7 +302,7 @@
     live(p, s, t) {
       const c = E.byUid(s, p.uid);
       if (!c) return {};
-      return Object.assign({ 'c:income': Fmt.perHr(E.incomePerHr(c, t, s)), 'pb:e': Fmt.money(c.earned), 'pb:p': Fmt.pct(E.paidBack(c)) },
+      return Object.assign({ 'c:income': Fmt.perHr(E.incomePerHr(c, t, s)), 'pb:e': Fmt.money(c.earned), 'pb:p': Fmt.pct(E.paidBack(c)) }, ExpandView.live(c, t),
         CompanyScreens[E.type(c.type).mechanic].live(c, s, t, p));
     },
     // A tap is handed to the actions of this company's own mechanic,
@@ -323,6 +323,7 @@
       all['pay-tax-here'] = arg => View.payTaxHere(Number(arg));
       all.manager = arg => ManagerView.open(Number(arg));
       all.supply = arg => SupplierView.open(arg);
+      all['expand-co'] = arg => ExpandView.open(arg);
       all['path-co'] = arg => PathView.open(arg);
       all['bots-clear'] = arg => RobotView.clear(arg);
       all['boost-co'] = arg => View.openBoost(Number(arg));

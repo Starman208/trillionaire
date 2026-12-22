@@ -89,6 +89,37 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+## Batch 36: Expansion levels + smaller Holding (agreed and built 22 Dec 2026)
+**Why:** older businesses must stay relevant. Today a fully built Shop stops at $0.9M/hr while late mergers earn
+$55B to $530B. Goal: every older business can end at about $20B to $50B/hr; the late mergers stay ahead, so new ones stay exciting.
+
+**Expansion.** A fully built company can expand three times, in order, one at a time. Each step adds a fixed, steady income
+on top of what the company already earns (fixed amounts, not multipliers):
+
+| Step | Cost | Extra income | Pays back | Takes |
+|---|---|---|---|---|
+| National | $12B | +$300M/hr | 40h | 12h |
+| Continental | $150B | +$3B/hr | 50h | 24h |
+| Worldwide | $1.5T | +$25B/hr | 60h | 48h |
+
+- Who: all 21 core businesses, plus Clothing brand, Food giant, Ride-hailing app, Car maker and Space agency. Not the later mergers.
+- Oil & Gas, Airline, Bank and Space agency already earn a lot: their Worldwide costs $750B and adds $12.5B/hr.
+- "Fully built" = `Paths.FULL` for core businesses (a path isn't needed). For the five mergers (Claude's proposal, not
+  discussed): Clothing 10 collections launched, Food giant 6 regions and 6 brands, Ride-hailing 12 cities, Car maker 6 lines,
+  Space agency 12 stages.
+- One expanded company per business type (all Shops count as one type, and all Factories).
+- No extra chores. Tax, managers' share and boosts work on the extra income as usual.
+- An expansion is never lost: if a merger uses the company up, the next one of that type gets its steps back for free
+  once it is fully built.
+- Existing save: nothing changes by itself and nothing is taken away.
+
+**Holding:** tops out at about $800B/hr (was $2T) and all 12 stages together cost about $35T (was about $93T). It still
+starts at $60B/hr. Tushar doesn't own one yet.
+
+**Check when building:** the pacing robot must not move (nothing here starts before $12B); run `tools/balance.js` for the
+final incomes: Shop about $28B, Telecom $32B, Railway $35B, Oil & Gas, Airline, Bank and Space agency about $27B to $36B
+(a Bank with a wide gap up to $58B).
+
 ### Batch 35 details: Testing and polish (built 22 Dec 2026, v3.0, agreed with Tushar)
 - No new features, no prices or incomes changed. Tested on copies of Tushar's two real saves.
 - Today tab: a card for a company with nothing in it (IT without staff, a fleet without vehicles, no
@@ -1504,3 +1535,16 @@ Dec 2026 change batch (Tushar), done:
       - Tests in tools/tests/polish.js; one checks that index.html and sw.js list the same files.
       - One long absence and many short ones can differ by about 0.04% when a manager is waiting for cash
         (it re-checks at estimated moments). Harmless, left alone.
+
+### Expansion levels + smaller Holding (batch 36)
+- `js/expansion.js`, numbers in `js/data/expansion.js`, screen `js/screens/expansion.js`. `c.expand = {n, until, paid, earned}`.
+- Plugs in with `E.registerExpansion`. `E.ownPerHr(c,t)` = the mechanic's income + the fixed extra, before boosts;
+  the tax rate comes from that total. One-off sales keep their own rate.
+- `paid` counts in the company's value, Invested and net worth (closing gives 30% back, as for everything else).
+- Merger: `Expansion.keep` moves the steps to `s.expanded[type]` before the merger's worth is added up (so the money isn't
+  in the new company too). They still count in net worth. A running step counts as finished. `giveBack` runs in `advance`.
+- Closing the company yourself loses the expansion; the sheet and the confirm say so.
+- `E.usualPerHr` / `E.soldPerHr`: the average of businesses that only sell, without the expansion's income (calls,
+  orders, suppliers, rival). The hospital's to-do compares with the hospital's own income for the same reason.
+- Prices go through `E.upOf`, times through `E.quick`, Finish now works. Managers don't expand companies.
+- Holding: only `cost1` changed (200e9 → 75e9): $803B/hr at the end, $35.06T for all stages.

@@ -68,6 +68,8 @@
         title: `${plural(x.n, 'robot team')} worn out`, sub: `${c.name} has robots to replace ${x.n === 1 ? 'it' : 'them'}.` };
       case 'path': return { icon: 'award', tone: 'accent', go: toCompany,
         title: `${c.name} is fully built`, sub: 'Choose a path for it: more income, for free.' };
+      case 'expand': { const y = Expansion.next(c); return { icon: y.icon, tone: 'accent', go: toCompany,
+        title: `${c.name} can go ${y.name}`, sub: `+${Fmt.perHr(y.income)} for ${Fmt.money(y.price)}.` }; }
       case 'board': return { icon: 'users', tone: 'accent', go: 'data-act="board"',
         title: x.empty ? `${plural(x.empty, 'empty seat')} on your board` : `You can swap ${plural(x.swap, 'director')}`,
         sub: x.empty ? 'Hire a director for the whole empire.' : 'Or keep the board as it is.' };

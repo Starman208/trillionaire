@@ -38,7 +38,7 @@ const Calls = (() => {
   // something (Farm, IT…): for those it's the average since they opened.
   function hourly(s, c, t) {
     if (E.isFrozen(c, t)) return 0;
-    return E.incomePerHr(c, t, s) || c.earned / Math.max(24, (t - c.createdAt) / HOUR);
+    return E.usualPerHr(c, t, s);
   }
 
   // Someone rings at time `at` (looked at now, at t).

@@ -1,6 +1,8 @@
 # Status: not yet confirmed, and open questions (read only when asked about status)
 
 Not yet confirmed or tested:
+- Batch 36 (v3.3): not tried on the iPhone yet: the Expansion row and sheet with the real save, and a real merger that uses up
+  an expanded company (only tested with the rules, not by tapping).
 - Batch 35 (v3.0): both real saves (21 and 22 Dec) ran 60 days ahead and every screen and button was tried on them in
   the browser, dark and light. So "Tushar's real save not tried" and "light theme not tried" below are now covered.
   Offline was only tested with a pretend browser: try airplane mode on the iPhone. Real touch, too.

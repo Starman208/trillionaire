@@ -22,7 +22,7 @@ const PathView = (() => {
     if (c.path || !Paths.can(c) || Paths.isFull(c)) return '';
     return `<div class="card tight">${View.kv('<b>Two paths</b>', 'When fully built')}
       ${Paths.steps(c).map(x => View.kv(x.label, x.ok ? `<span class="green">${Icon('check', 14)}</span>` : `${Fmt.count(x.have)} of ${Fmt.count(x.need)}`)).join('')}
-      <p class="hint" style="margin:8px 0">Then you choose for free: Luxury (20% more income) or Easy (8% more, a week to pay tax, a cheaper manager).</p></div>`;
+      <p class="hint" style="margin:8px 0">Then you choose for free: Luxury (20% more income) or Easy (8% more, a week to pay tax, a cheaper manager). It can also expand: National, Continental, Worldwide.</p></div>`;
   }
 
   function open(uid) {

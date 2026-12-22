@@ -220,7 +220,7 @@ const Chart = (() => {
   /* ---------- Company history ---------- */
   const FILTERS = [
     { id: 'all',    name: 'All' },
-    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'expand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge', 'rival'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'director', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
@@ -246,6 +246,7 @@ const Chart = (() => {
     rail: x => ({ icon: 'train', color: E.type('railway').accent, title: `The railway reached ${E.D.railway.cities.find(y => y.id === x.city).name}`, sub: x.name }),
     depot: x => ({ icon: 'box', color: E.type('delivery').accent, title: `First warehouse in ${E.mechanics.delivery.place(x.place).name}`, sub: x.name }),
     robot: x => { const k = E.mechanics.robots.kind(x.robot); return { icon: k.icon, color: E.type('robots').accent, title: `First line for ${k.name.toLowerCase()}`, sub: x.name }; },
+    expand: x => ({ icon: E.D.expansion.steps[x.step].icon, color: E.type(x.type).accent, title: `${x.name} ${x.back ? 'is' : 'went'} ${E.D.expansion.steps[x.step].name}${x.back ? ' again' : ''}`, sub: x.back ? 'It got its expansion back for free' : 'It earns more from now on' }),
     path: x => ({ icon: E.D.paths[x.path].icon, color: E.type(x.type).accent, title: `${x.name} chose the ${E.D.paths[x.path].name} path`, sub: E.D.paths[x.path].text }),
     signup: x => { const k = E.D.payments.shops[x.shop]; return { icon: k.icon, color: E.type('payments').accent, title: `${k.name} signed up`, sub: x.name }; },
     ride:  x => { const k = E.mechanics.themepark.kind(x.ride); return { icon: k.icon, color: E.type('themepark').accent, title: `First ${k.name.toLowerCase()} built`, sub: x.name }; },

@@ -31,7 +31,7 @@ const Suppliers = (() => {
 
   // What a company earns per hour. Some only earn when they sell something
   // (Farm, Oil & Gas…): for those it's the average since they opened.
-  const earns = (c, t) => E.incomePerHr(c, t) || c.earned / Math.max(24, (t - c.createdAt) / HOUR);
+  const earns = (c, t) => E.usualPerHr(c, t);
   const isBig = (from, to, t) => earns(from, t) >= K.bigAt * earns(to, t);
   // What `from` would add to (or adds to) the income of `to`.
   const bonus = (from, to, t) => (isBig(from, to, t) ? K.bigPct : K.pct);

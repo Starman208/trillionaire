@@ -46,6 +46,7 @@ const View = (() => {
       ${ManagerView.button(c)}
       ${SupplierView.button(c)}
       ${PathView.button(c)}
+      ${ExpandView.button(c, t)}
       ${taxLine(c, t)}
     </div>`;
   }
@@ -161,13 +162,13 @@ const View = (() => {
 
   // "Close company" button + its confirm sheet (used by every company).
   function closeButton(c) {
-    return `${PathView.progress(c)}<button class="btn danger" data-act="close-co" data-arg="${c.uid}">${Icon('trash', 18)} Close company</button>`;
+    return `${PathView.progress(c)}${ExpandView.progress(c)}<button class="btn danger" data-act="close-co" data-arg="${c.uid}">${Icon('trash', 18)} Close company</button>`;
   }
   function askClose(uid) {
     const s = UI.state(), c = E.byUid(s, uid);
     UI.confirm({
       icon: 'trash', color: 'var(--red)', title: `Close ${c.name}?`,
-      body: `You get back 30% of its value (after its unpaid tax): <b>${Fmt.money(E.closeValue(s, c, UI.now()))}</b>. This can't be undone.`,
+      body: `You get back 30% of its value (after its unpaid tax): <b>${Fmt.money(E.closeValue(s, c, UI.now()))}</b>. ${c.expand ? 'Its expansion is lost too. ' : ''}This can't be undone.`,
       ok: 'Close company', danger: true,
       onOk: () => { E.closeCompany(s, uid, UI.now()); UI.toast('trash', `${c.name} closed`); },
     });

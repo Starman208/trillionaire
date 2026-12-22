@@ -165,6 +165,8 @@ const Mergers = (() => {
     s.cash -= skipTotal(s, m, now, skips);    // spent for good, not added to `worth`
     // Settle their tax first (this also pays out any sale money held back).
     for (const c of used) if (c.taxDebt > 0) E.payTax(s, c.uid, now);
+    // Their expansions wait for the next company of that type (js/expansion.js).
+    if (typeof Expansion !== 'undefined') for (const c of used) Expansion.keep(s, c);
     const worth = used.reduce((a, c) => a + E.value(c, now), 0);
     s.companies = s.companies.filter(c => !used.includes(c));
     // Computers round big sums by tiny fractions of a cent. If that leaves

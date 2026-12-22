@@ -570,7 +570,7 @@ const GameData = {
         { kind: 'earned', type: 'mining', amount: 2e9, label: 'Mining company that has earned $2B' },
       ] },
     { id: 'holding', type: 'holding', fee: 100e9,
-      effect: 'Earns $60B/hr from the start. 12 stages of acquisitions raise it to about $2T/hr.',
+      effect: 'Earns $60B/hr from the start. 12 stages of acquisitions raise it to about $800B/hr.',
       needs: [
         { kind: 'vault', type: 'bank', amount: 200e9, label: 'Bank with $200B in the vault' },
         { kind: 'shares', amount: 40e9, label: 'Shares worth $40B (you keep them)' },
@@ -1309,7 +1309,7 @@ const GameData = {
         'Reusable boosters', 'Crewed capsule', 'Space station module', 'Moon lander', 'Moon base', 'Mars mission'],
     },
     holding: {
-      base: 60e9, cost1: 200e9, growth: 1.6, payback1: 15, paybackLast: 60, hours1: 1, hoursLast: 24,
+      base: 60e9, cost1: 75e9, growth: 1.6, payback1: 15, paybackLast: 60, hours1: 1, hoursLast: 24,
       stages: ['Market research', 'Board of directors', 'Stake in a car maker', 'Media group', 'Pharma takeover', 'Hotel chain',
         'Telecom network', 'Port operator', 'Chip maker', 'Global insurer', 'Sovereign partnerships', 'World conglomerate'],
     },
