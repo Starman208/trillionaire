@@ -65,6 +65,8 @@
       case 'labs': return { icon: 'pill', tone: 'accent', go: toCompany,
         title: x.ready ? `${plural(x.ready, 'drug is', 'drugs are')} ready for the next phase` : `${plural(x.free, 'lab is', 'labs are')} free`,
         sub: `${c.name}. ${x.ready ? 'Start the next phase.' : 'Start a new drug.'}` };
+      case 'charters': return { icon: 'plane', tone: 'accent', go: toCompany,
+        title: 'New holidaymakers', sub: `${c.name}. Better routes for your planes earn +${Fmt.perHr(x.gain, true)}.` };
       case 'bids': return { icon: 'film', tone: 'accent', go: toCompany,
         title: 'Rights up for auction', sub: `${c.name}. You have room for more: make a bid.` };
       case 'train': return { icon: 'brain', tone: 'accent', go: toCompany,
@@ -354,7 +356,7 @@
     if (typeId === 'themepark') {
       const k = D.themepark;
       return {
-        text: 'Build rides on your land and set the ticket price. Rides earn the most when they are new, so refresh them when visitors get bored. You buy the rides yourself.',
+        text: 'Build rides on your land and set the ticket price. Rides earn the most when they are new, so refresh them when visitors get bored. You buy the rides yourself. Also an ingredient for the Resort group.',
         rows: View.kv('Comes with', `${k.startPlots} plots of land`) + View.kv('Cheapest ride', `${k.rides[0].name}, ${Fmt.money(k.rides[0].price, true)}`),
       };
     }

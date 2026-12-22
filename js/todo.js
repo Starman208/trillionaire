@@ -21,6 +21,7 @@
      masts    { uid }                busy squares and the mobile masts are still at home
      labs     { uid, ready, free }  drugs waiting for their next phase, free labs
      bids     { uid, n }            rights you could bid on, with room for them
+     charters { uid, gain }         better routes for the planes earn `gain` more per hour
      farm     { uid, ripe, empty, full }  fields to harvest or plant; full = the silo is
      shelf    { uid, empty }     Food giant: empty shelf spots, or brands in the wrong spots
      short    { uid, need }      a manager is waiting for cash to do a routine job
@@ -106,6 +107,10 @@ const Todo = (() => {
       const ready = a.ready.filter(i => able(c.labs[i].drug.area, c.labs[i].drug.phase)).length;
       const free = able(D.pharma.areas[0].id, 0) ? a.free.length : 0;
       if (ready || free) out.push({ kind: 'labs', uid: c.uid, ready, free });
+    }
+    for (const c of ofKind('resort')) {
+      const gain = E.working(c) ? 0 : K.resort.gain(c, t);
+      if (gain >= E.incomePerHr(c, t) * D.resort.todoAt && gain > 0) out.push({ kind: 'charters', uid: c.uid, gain });
     }
     for (const c of ofKind('mediagroup')) {
       const G = K.mediagroup;

@@ -96,9 +96,12 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 23. TV network, Telecom (built 22 Dec 2026; details in spec-done.md)
 - [x] 24. Pharma company, Media group (built 22 Dec 2026; details in spec-done.md)
 - [x] 25. Headquarters, Charitable foundation (built 22 Dec 2026; details in spec-done.md)
-- [ ] 26. Resort group (needs planning)
+- [x] 26. Resort group, 250 Stars a day, Oil & Gas in the Space agency, stronger boosts (built 22 Dec 2026; details in spec-done.md)
 - [ ] 27. Takeovers (needs planning)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
+
+**Rule (Tushar, 22 Dec 2026):** every new core business must be an ingredient of a merger. Agree
+which one in the batch's planning session.
 
 ### Rule for managers (Tushar, 22 Dec 2026)
 A manager should usually do more than pay tax. Every new business or merger gets a real

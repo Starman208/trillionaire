@@ -89,6 +89,61 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 26 details: Resort group, 250 Stars a day, Oil & Gas in a merger, stronger boosts (built 22 Dec 2026, agreed with Tushar)
+Numbers marked ~ are first guesses: tune them with `tools/balance.js`.
+
+**A. Resort group (merger, $30B fee)**
+- Uses up: Theme park with all 32 plots; Airline with 50 flights launched; Construction company
+  that has earned $5B. Checked only, kept: any one hotel owned in Real estate.
+  New requirement kinds in `biz/mergers.js`: plots, flights, hotel (hotel works like `shares`:
+  never used up). If several airlines or parks are big enough, use up the smallest.
+- 10 real places of four kinds: beach, ski, city, safari. Build a resort in each. Seasons follow
+  the real calendar and the hemisphere: ski is full in winter, Australia peaks in December.
+- Every 8 hours a new group of travellers wants one kind of holiday. The player chooses which
+  resorts the charter planes fly them to. Missing a round means less profit, never a loss.
+- Income: $20B/hr from the start, ~$180B/hr fully built (after costs), between Media group and
+  AI lab. For comparison: a complete airline makes about $14B/hr.
+- Manager: sends the planes every 8 hours (also while the game is closed) for the usual 10%.
+  Building new resorts is a switch, off until switched on. By hand 4 times a day still earns
+  a little more.
+- Perk: rent from Real estate +10%.
+- Not discussed, choose sensible values: the places, building prices and times, number of planes.
+
+**B. 250 Stars a day** (`goals` in js/data.js)
+- Daily goals: easy 25, medium 50, big 75, all three +50 = 200 (was 15/30/45 + 30 = 120).
+- Check-in streak: first 20, +5 a day, 50 from day 7 (was 5 → 35). Missed days: still back 2.
+- So 250 every day from day 7. Weekly challenge (150), event goal (40) and phone calls stay
+  as extras on top. Star prices and the 24h skip limit stay the same (boost strength: see D) (Tushar knows 250 a day
+  nearly pays for the full 24h of skips every day).
+- Old saves keep their Stars and streak day. Still nothing in dev mode.
+- Update the comments in data.js / goals.js, the tests, and "Stars a day" in CLAUDE.md.
+
+**C. Oil & Gas joins the Space agency** (rocket fuel)
+- Extra requirement: `earned`, oil, $500M ("Oil & Gas company that has earned $500M").
+- A Space agency already owned stays as it is.
+- Check it still clearly out-earns what it uses up; update its texts and tests.
+
+**D. Stronger boosts, and a limit** (`stars` in js/data.js)
+- Only the percentages change; Stars and hours stay the same:
+  all businesses g1 +10% → **+50%**, g2 +25% → **+100%**;
+  whole empire e1 +15% → **+60%**, e2 +30% → **+125%**.
+- Boosts for one company stay exactly as they are, prices too (Tushar decided against cheaper).
+- New limit: at most 3 boosts running on the same company (a number in data.js, checked in
+  `Economy.buyBoost`). All-business and Empire boosts have no limit and don't count toward it.
+  With 3 running, the boost sheet says so and when the next one ends, and can't take Stars.
+- Boosts already running keep their old strength until they end, even if a company has more
+  than 3.
+- Tests to update: tools/test.js checks that use g1 and e1; add checks for the limit.
+
+As built, choices the details didn't cover:
+- Places, cheapest first: Paris (yours from the start), Gold Coast, Zermatt, Kruger, Santorini,
+  Queenstown, Tokyo, Serengeti, Aspen, Maldives ($60B to $240B). Three sizes (×1, ×2, ×3 the
+  price; 24h, 36h, 48h), two building teams. A resort takes as many planes as its size.
+- 2 planes at first, 12 at most ($40B to $220B each). Wanted holiday ×2, unwanted ×0.5.
+- Planes keep flying the same routes until changed, so a missed round only costs profit.
+- Travel boom also gives Resorts +30%. Three phone calls can be about a resort.
+- When several companies are enough for an `earned` or `flights` need, the smallest is used up.
+
 ## Batch 25: Headquarters and Charitable foundation (agreed and built 22 Dec 2026, v2.8)
 Both go in a new "Your legacy" section on the Profile tab. No business slot, no tax, no manager.
 An existing save doesn't change until the player starts one.
@@ -1133,3 +1188,17 @@ Dec 2026 change batch (Tushar), done:
       - Giving is in whole millions (`unit`). The lobby stores item numbers; sold items drop out
         (`HQ.onShow`).
       - Never name a screen action `open`, `back`, `tab` or `setnum`: ui.js handles those itself.
+
+### Resort group and boost limit (batch 26): technical notes
+- Files: js/data/resort.js, js/biz/resort.js, js/screens/resort.js, tools/tests/resort.js.
+- Travellers and seasons are read once per 8-hour block counted from `createdAt` (like the
+  Hospital group), so income is steady inside a block and nothing about them is saved.
+- `c.sent` = the last block planes were sent in, so the `charter` goal counts once per group.
+- Rent perk: `RealEstate.baseRent/upRent/rent` take the save as an extra argument; leave it out
+  for the rent without the perk.
+- Merger need `hotel` works like `shares` (uid 0, never used up); `plots` and `flights` are counts.
+- Boost limit: `stars.companyBoostMax`, `Economy.boostsFull(s, uid, t)`, checked in `buyBoost`.
+- Balance, 45 days with only its own income: starts at ~$26B/hr, all built around day 24 ($9.3T
+  invested). Then by hand ~$180B/hr, once a day ~$164B, routes never changed ~$138B, manager
+  ~$182B before its 10%. About the same starting in May.
+- A complete Oil & Gas company makes ~$11B/hr, a new Space agency $0.25B rising to ~$20B.

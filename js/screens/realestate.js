@@ -81,7 +81,7 @@
           ${where(m)}
           <div class="re-row" style="margin-top:10px">
             <div><div style="font-size:20px;font-weight:700">${Fmt.money(m.price, true)}</div>
-              <div class="sub"><span class="green">${Fmt.perHr(RE.baseRent(m.id), true)}</span> · pays back in ${c.payback}h</div></div>
+              <div class="sub"><span class="green">${Fmt.perHr(RE.baseRent(m.id, s), true)}</span> · pays back in ${c.payback}h</div></div>
             <button class="btn primary small" style="min-width:96px" data-act="buy" data-arg="${m.id}" data-dis="rb:${m.id}" ${s.cash < m.price ? 'disabled' : ''}>Buy</button>
           </div>
         </div>`;
@@ -115,7 +115,7 @@
           <p class="muted" style="margin:0 0 10px">${c.name} · ${m.where}</p>
           <div class="card tight">
             ${View.kv('Price', Fmt.money(m.price))}
-            ${View.kv('Rent', `<span class="green">${Fmt.perHr(RE.baseRent(id))}</span>`)}
+            ${View.kv('Rent', `<span class="green">${Fmt.perHr(RE.baseRent(id, s))}</span>`)}
             ${View.kv('Pays for itself in', `${c.payback} hours`)}
             ${View.kv('Improvements', `${c.ups.length}, up to +${Math.round(maxAdd * 100)}% rent`)}
             ${View.kv('If you sell it', `${Fmt.money(m.price * (1 - R.salesTax))} (after ${Math.round(R.salesTax * 100)}% tax)`)}
@@ -127,7 +127,7 @@
       actions: {
         ok() {
           if (!RE.buy(UI.state(), id, UI.now())) { UI.toast('alert', 'Not enough cash', '', true); return 'keep'; }
-          UI.toast(c.icon, `${m.name} is yours`, `+${Fmt.perHr(RE.baseRent(id))} rent`);
+          UI.toast(c.icon, `${m.name} is yours`, `+${Fmt.perHr(RE.baseRent(id, UI.state()))} rent`);
         },
       },
     });
@@ -146,7 +146,7 @@
       }
       const counts = {};
       for (const x of mine) { const id = RE.catOf(x.id).id; counts[id] = (counts[id] || 0) + 1; }
-      const sorts = { rent: (a, b) => RE.rent(b) - RE.rent(a), value: (a, b) => b.spent - a.spent, new: (a, b) => b.at - a.at };
+      const sorts = { rent: (a, b) => RE.rent(b, s) - RE.rent(a, s), value: (a, b) => b.spent - a.spent, new: (a, b) => b.at - a.at };
       const list = (p.cat === 'all' ? mine : RE.owned(s, p.cat)).slice().sort(sorts[p.sort]);
       const row = x => {
         const m = RE.model(x.id), c = RE.catOf(x.id);
@@ -156,7 +156,7 @@
         return `<button class="item" data-act="open" data-to="prop" data-id="${x.id}">
           ${Media.photo(m.wiki, c.icon, 'thumb')}
           <div class="grow"><div class="name">${m.name}</div><div class="sub">${status}</div></div>
-          <div class="right"><span class="green">${Fmt.money(RE.rent(x), true)}</span><div class="sub">per hour</div></div></button>`;
+          <div class="right"><span class="green">${Fmt.money(RE.rent(x, s), true)}</span><div class="sub">per hour</div></div></button>`;
       };
       return `<div class="card">
           <div class="big-money green" data-live="re:rent">${Fmt.perHr(RE.totalRent(s))}</div>
@@ -200,20 +200,20 @@
       const working = w ? `<div class="card item">
           <div class="badge-ic" style="--c:var(--accent)">${Icon(w.icon)}</div>
           <div class="grow"><div class="name">${w.name}</div>
-            <div class="sub">Adds ${Fmt.perHr(RE.upRent(x.id, w.id), true)} when done</div></div>
+            <div class="sub">Adds ${Fmt.perHr(RE.upRent(x.id, w.id, s), true)} when done</div></div>
           <div class="right">${View.timerPill('pw', (x.work.endsAt - t) / 1000)}
             <button class="btn small" style="margin-top:6px" data-act="rush" data-dis="prush" ${(s.stars || 0) >= RE.rushCost(x, t) ? '' : 'disabled'}>Finish ${View.starCost(RE.rushCost(x, t))}</button></div>
         </div>` : '';
 
       // What's left to do.
-      const left = c.ups.filter(u => !x.ups.includes(u.id) && (!w || u.id !== w.id));
+      const left = c.ups.filter(u => !x.ups.includes(u.id) && (!w || u.id !== w.id, s));
       const offer = u => {
         const cost = RE.upCost(x.id, u.id);
         return `<div class="item">
           <div class="badge-ic">${Icon(u.icon)}</div>
           <div class="grow"><div class="name">${u.name}</div>
-            <div class="sub"><span class="green">+${Fmt.perHr(RE.upRent(x.id, u.id), true)} rent</span></div>
-            <div class="sub">${dur(RE.upTime(x.id, u.id, s))} to build · pays back in ${Math.round(cost / RE.upRent(x.id, u.id))}h</div></div>
+            <div class="sub"><span class="green">+${Fmt.perHr(RE.upRent(x.id, u.id, s), true)} rent</span></div>
+            <div class="sub">${dur(RE.upTime(x.id, u.id, s))} to build · pays back in ${Math.round(cost / RE.upRent(x.id, u.id, s))}h</div></div>
           <button class="btn small primary" data-act="up" data-arg="${u.id}" data-dis="ub:${u.id}" ${RE.upBlocker(s, x, u.id) ? 'disabled' : ''}>${Fmt.money(cost, true)}</button>
         </div>`;
       };
@@ -221,7 +221,7 @@
       return `${Media.photo(m.wiki, c.icon, 'wide')}
         <h2 style="margin:0 0 8px">${m.name}</h2>
         <div class="re-row">
-          <div><div class="big-money green" style="text-align:left">${Fmt.perHr(RE.rent(x))}</div><div class="big-label" style="text-align:left">Rent per hour</div></div>
+          <div><div class="big-money green" style="text-align:left">${Fmt.perHr(RE.rent(x, s))}</div><div class="big-label" style="text-align:left">Rent per hour</div></div>
           ${where(m)}
         </div>
 
@@ -234,7 +234,7 @@
 
         <div class="card tight" style="margin-top:14px">
           ${View.kv('Market value', Fmt.money(RE.marketValue(x)))}
-          ${View.kv('Rent without improvements', Fmt.perHr(RE.baseRent(x.id)))}
+          ${View.kv('Rent without improvements', Fmt.perHr(RE.baseRent(x.id, s)))}
           ${View.kv('Owned for', `<span data-live="pown">${Fmt.time((t - x.at) / 1000)}</span>`)}
         </div>
         <button class="btn danger" data-act="sell">Sell for ${Fmt.money(RE.sellPrice(x), true)} <span class="sub">· sales tax ${Math.round(R.salesTax * 100)}%</span></button>`;
@@ -263,7 +263,7 @@
         const s = UI.state(), x = RE.find(s, p.id), m = RE.model(p.id);
         UI.confirm({
           icon: 'coins', color: 'var(--red)', title: `Sell ${m.name}?`,
-          body: `Market value ${Fmt.money(RE.marketValue(x))}, minus ${Math.round(R.salesTax * 100)}% sales tax: you get <b>${Fmt.money(RE.sellPrice(x))}</b>. You lose ${Fmt.perHr(RE.rent(x))} of rent.`,
+          body: `Market value ${Fmt.money(RE.marketValue(x))}, minus ${Math.round(R.salesTax * 100)}% sales tax: you get <b>${Fmt.money(RE.sellPrice(x))}</b>. You lose ${Fmt.perHr(RE.rent(x, s))} of rent.`,
           ok: 'Sell', danger: true,
           onOk: () => { const got = RE.sell(UI.state(), p.id, UI.now()); if (got) UI.toast('coins', `Sold ${m.name}`, `+${Fmt.money(got)}`); },
         });

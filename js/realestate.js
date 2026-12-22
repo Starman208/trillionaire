@@ -36,16 +36,17 @@ const RealEstate = (() => {
 
   // Rent before improvements: price ÷ payback hours, rounded to a tidy
   // number (3 significant digits), e.g. $40,000 ÷ 24 → $1,670/hr.
-  function baseRent(propId) {
+  // Pass the save (s) to include the Resort group's perk (+10%).
+  function baseRent(propId, s) {
     const raw = model(propId).price / catOf(propId).payback;
     const k = Math.pow(10, Math.max(0, Math.floor(Math.log10(raw)) - 2));
-    return Math.round(raw / k) * k;
+    return Math.round(raw / k) * k * (s ? E.perk(s, 'resort').rent || 1 : 1);
   }
   // What one finished improvement adds per hour.
-  const upRent = (propId, upId) => baseRent(propId) * up(propId, upId).add;
+  const upRent = (propId, upId, s) => baseRent(propId, s) * up(propId, upId).add;
   // Rent of a property you own, with its finished improvements.
-  const rent = x => baseRent(x.id) * (1 + x.ups.reduce((a, id) => a + up(x.id, id).add, 0));
-  const totalRent = s => (s.props || []).reduce((a, x) => a + rent(x), 0);
+  const rent = (x, s) => baseRent(x.id, s) * (1 + x.ups.reduce((a, id) => a + up(x.id, id).add, 0));
+  const totalRent = s => (s.props || []).reduce((a, x) => a + rent(x, s), 0);
 
   /* ---------- Buying ---------- */
 

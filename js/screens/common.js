@@ -193,17 +193,21 @@ const View = (() => {
       render() {
         const t = UI.now(), mine = E.activeBoosts(s, uid, t), all = c ? E.activeBoosts(s, 0, t) : [];
         const row = (b, i, who) => kv(`+${Math.round(b.pct * 100)}% ${who}`, `<span data-live="bo:${who}${i}">${Fmt.time((b.endsAt - t) / 1000)} left</span>`);
+        const full = E.boostsFull(s, uid, t);
         return `<div class="center"><div class="badge-ic lg" style="--c:var(--amber)">${Icon('zap', 28)}</div>
             <h2>${title}</h2>
-            <p>${about} Boosts stack.</p></div>
+            <p>${about} Boosts stack${c ? `, up to ${ST.companyBoostMax} at a time` : ''}.</p></div>
           ${mine.length || all.length ? `<div class="card tight">${mine.map((b, i) => row(b, i, 'here')).join('')}${all.map((b, i) => row(b, i, 'everywhere')).join('')}</div>` : ''}
-          ${tiers.map(x => `<button class="btn ${s.stars >= x.stars ? 'primary' : ''}" data-act="buy" data-arg="${x.id}" ${s.stars >= x.stars ? '' : 'disabled'}>
+          <p class="amber" data-show="bo:full" ${full ? '' : 'hidden'}>This company already has ${ST.companyBoostMax} boosts. The next one ends in <span data-live="bo:free"></span>.</p>
+          ${tiers.map(x => `<button class="btn ${s.stars >= x.stars ? 'primary' : ''}" data-act="buy" data-arg="${x.id}" data-dis="bo:no:${x.id}" ${s.stars >= x.stars && !full ? '' : 'disabled'}>
               +${Math.round(x.pct * 100)}% for ${E.boostHours(s, x)}h <span class="sub">${starCost(x.stars)}</span></button>`).join('')}
           <p class="hint" style="text-align:center">You have ${starCost(s.stars)} Stars. Earn more from check-ins, goals and milestones.</p>
           <button class="btn" data-act="close-sheet">Close</button>`;
       },
       live() {
-        const t = UI.now(), out = {};
+        const t = UI.now(), full = E.boostsFull(s, uid, t), out = { 'bo:full': full };
+        if (full) out['bo:free'] = Fmt.time((Math.min(...E.activeBoosts(s, uid, t).map(b => b.endsAt)) - t) / 1000);
+        for (const x of tiers) out['bo:no:' + x.id] = full || s.stars < x.stars;
         E.activeBoosts(s, uid, t).forEach((b, i) => { out['bo:here' + i] = Fmt.time((b.endsAt - t) / 1000) + ' left'; });
         if (c) E.activeBoosts(s, 0, t).forEach((b, i) => { out['bo:everywhere' + i] = Fmt.time((b.endsAt - t) / 1000) + ' left'; });
         return out;

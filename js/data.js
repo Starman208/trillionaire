@@ -101,6 +101,7 @@ const GameData = {
     { id: 'space',        name: 'Space agency',     icon: 'rocket',    accent: '#7b8cf0', mechanic: 'programme', from: 2e9, merger: true },
     { id: 'pharma',       name: 'Pharma company',   icon: 'pill',      accent: '#4fbf9f', mechanic: 'pharma',    from: 8e9, merger: true },
     { id: 'mediagroup',   name: 'Media group',      icon: 'film',      accent: '#d8635f', mechanic: 'mediagroup', from: 20e9, merger: true },
+    { id: 'resort',       name: 'Resort group',     icon: 'palm',      accent: '#2fb0a8', mechanic: 'resort',    from: 30e9, merger: true },
     { id: 'ailab',        name: 'AI lab',           icon: 'brain',     accent: '#8f7af0', mechanic: 'ailab',     from: 50e9, merger: true },
     { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
   ],
@@ -456,7 +457,10 @@ const GameData = {
        grid    a power company with a grid of `amount` MW
        node    a chip maker whose research reached step `step`
        fields  a farm with `count` fields
+       plots   a theme park with `count` plots of land
+       flights an airline with `count` flights launched
        shares  your shares are worth `amount` (you keep them)
+       hotel   you own a hotel in Real estate (you keep it)
      ------------------------------------------------------------------ */
   // Level skip: instead of waiting for a building's levels you can pay
   // this many times the price of the upgrades it is still missing.
@@ -494,6 +498,7 @@ const GameData = {
       effect: 'Earns $250M/hr from the start. A 12-stage space programme (research, licences, rockets, launches…) raises it to about $20B/hr.',
       needs: [
         { kind: 'level', type: 'factory', variant: 'large', level: 50, label: 'Large factory at stage 50' },
+        { kind: 'earned', type: 'oil', amount: 500e6, label: 'Oil & Gas company that has earned $500M' },
         { kind: 'earned', type: 'construction', amount: 1e9, label: 'Construction company that has earned $1B' },
         { kind: 'trucks', type: 'shipping', long: 250, city: 100, label: 'Shipping company: 250 long-distance + 100 city trucks' },
       ] },
@@ -510,6 +515,14 @@ const GameData = {
         { kind: 'channels', type: 'tvnet', count: 4, label: 'TV network with all 4 channels' },
         { kind: 'earned', type: 'telecom', amount: 100e9, label: 'Telecom that has earned $100B' },
         { kind: 'earned', type: 'it', amount: 1e9, label: 'IT company that has earned $1B' },
+      ] },
+    { id: 'resort', type: 'resort', fee: 30e9,
+      effect: 'Earns over $20B/hr from the start. Build resorts in 10 real places and fly holidaymakers in: every 8 hours a new group wants a different kind of trip, and the seasons follow the real calendar. Fully built it reaches about $180B/hr.',
+      needs: [
+        { kind: 'plots', type: 'themepark', count: 32, label: 'Theme park with all 32 plots of land' },
+        { kind: 'flights', type: 'airline', count: 50, label: 'Airline with 50 flights launched' },
+        { kind: 'earned', type: 'construction', amount: 5e9, label: 'Construction company that has earned $5B' },
+        { kind: 'hotel', label: 'Any hotel in Real estate (you keep it)' },
       ] },
     { id: 'ailab', type: 'ailab', fee: 50e9,
       effect: 'Earns $12B/hr from the start. Split its computing power between serving customers now and training the next model. With 12 better models and 8 data centres it reaches about $530B/hr.',
@@ -548,6 +561,7 @@ const GameData = {
     space:    { flights: 1.1,       text: 'Airline flights earn 10% more' },
     pharma:   { managerShare: 0.8,  text: 'Managers take 8% instead of 10%' },
     mediagroup: { boostTime: 1.25,  text: 'Boosts you buy with Stars last 25% longer' },
+    resort:   { rent: 1.1,          text: 'Rent from Real estate is 10% higher' },
     ailab:    { everything: 1.03,   text: 'Every company earns 3% more' },
     holding:  { tax: 0.9,           text: 'All tax bills are 10% smaller' },
   },
@@ -1389,7 +1403,7 @@ const GameData = {
      ------------------------------------------------------------------ */
   worldEvents: [
     { id: 'oil',      name: 'Oil price spike',  icon: 'droplet',     bonus: { oil: 0.5 },                           about: 'Oil & Gas +50%' },
-    { id: 'travel',   name: 'Travel boom',      icon: 'plane',       bonus: { airline: 0.4, taxi: 0.3, ridehail: 0.3 }, about: 'Airline +40%, Taxi and Ride-hailing +30%' },
+    { id: 'travel',   name: 'Travel boom',      icon: 'plane',       bonus: { airline: 0.4, taxi: 0.3, ridehail: 0.3, resort: 0.3 }, about: 'Airline +40%, Taxi, Ride-hailing and Resorts +30%' },
     { id: 'housing',  name: 'Housing boom',     icon: 'crane',       bonus: { construction: 0.25 },                 about: 'Building sales +25%' },
     { id: 'cars',     name: 'Car craze',        icon: 'car',         bonus: { dealership: 0.3, carmaker: 0.3 },     about: 'Dealership and Car maker +30%' },
     { id: 'tech',     name: 'Tech rush',        icon: 'chip',        bonus: { it: 0.4, chips: 0.4 },                about: 'IT and Chip maker +40%' },
@@ -1410,7 +1424,8 @@ const GameData = {
   /* ------------------------------------------------------------------
      STARS — the premium currency. Earned from milestones (below), never
      bought. Spend them to finish a timer right away or to boost income.
-     Boosts stack: two +50% boosts on a company = +100%.
+     Boosts stack: two +50% boosts on a company = +100%. A company can
+     have companyBoostMax of its own at a time; the others have no limit.
      A company boost is big and long; an all-business boost is smaller
      and shorter, but it covers every company.
      An Empire boost also raises rent and dividends.
@@ -1423,14 +1438,15 @@ const GameData = {
       { id: 'c2', pct: 1.0, hours: 8,  stars: 25 },
       { id: 'c3', pct: 2.0, hours: 24, stars: 70 },
     ],
+    companyBoostMax: 3,          // most boosts running on one company at a time
     globalBoosts: [
-      { id: 'g1', pct: 0.10, hours: 1, stars: 15 },
-      { id: 'g2', pct: 0.25, hours: 3, stars: 45 },
+      { id: 'g1', pct: 0.50, hours: 1, stars: 15 },
+      { id: 'g2', pct: 1.00, hours: 3, stars: 45 },
     ],
     // Empire boost (Profile): companies AND rent and dividends.
     empireBoosts: [
-      { id: 'e1', pct: 0.15, hours: 4, stars: 40 },
-      { id: 'e2', pct: 0.30, hours: 8, stars: 110 },
+      { id: 'e1', pct: 0.60, hours: 4, stars: 40 },
+      { id: 'e2', pct: 1.25, hours: 8, stars: 110 },
     ],
     // Skip time (Stars screen): the whole game jumps ahead.
     skips: [
@@ -1482,15 +1498,15 @@ const GameData = {
 
   /* ------------------------------------------------------------------
      DAILY GOALS: three a day, rules in js/goals.js. All three plus the
-     bonus pay 120 Stars. Also here: the daily check-in streak, the
+     bonus pay 200 Stars; with the streak at its top that is 250 a day. Also here: the daily check-in streak, the
      weekly challenge and the world event goal (all in js/goals.js).
      ------------------------------------------------------------------ */
   goals: {
-    stars: { easy: 15, medium: 30, big: 45 },
-    bonus: 30,                   // for finishing all three
-    // Check-in streak: the first look on a new day pays 5, 10, 15… up to
-    // 35 from day 7 on. Each missed day drops it back 2 days (not below 1).
-    streak: { first: 5, step: 5, most: 35, missedDays: 2 },
+    stars: { easy: 25, medium: 50, big: 75 },
+    bonus: 50,                   // for finishing all three
+    // Check-in streak: the first look on a new day pays 20, 25, 30… up to
+    // 50 from day 7 on. Each missed day drops it back 2 days (not below 1).
+    streak: { first: 20, step: 5, most: 50, missedDays: 2 },
     // Weekly challenge (Monday to Sunday): one of these, 150 Stars.
     week: { stars: 150, goals: 15, earnHours: 72, taxes: 10, boosts: 3 },
     // World event goal: earn `hours` of the boosted businesses' income.

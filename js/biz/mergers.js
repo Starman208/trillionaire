@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    A merger takes some of your companies, USES THEM UP, and opens one
    exclusive company in their place (Clothing brand, Food giant, Ride-hailing app,
-   Car maker, Space agency, AI lab, Holding company). The list of mergers and what each needs is in
+   Car maker, Space agency, Resort group, AI lab, Holding company). The list of mergers and what each needs is in
    data.js → mergers.
 
    For each requirement we look through your companies for the one that
@@ -75,6 +75,14 @@ const Mergers = (() => {
       if (c.type !== req.type) return null;
       return { have: c.channels.length, need: req.count };
     }
+    if (req.kind === 'plots') {
+      if (c.type !== req.type) return null;
+      return { have: c.plots, need: req.count };
+    }
+    if (req.kind === 'flights') {
+      if (c.type !== req.type) return null;
+      return { have: c.flights.length, need: req.count };
+    }
     if (req.kind === 'vault') {
       if (c.type !== req.type) return null;
       return { have: M.bank.vaultNow(c, t), need: req.amount };
@@ -101,6 +109,10 @@ const Mergers = (() => {
         const have = E.portfolioValue(s, 'shares', t);
         return { req, have, need: req.amount, frac: Math.min(1, have / req.amount), ok: have >= req.amount, done: have >= req.amount, skipCost: 0, skipped: false, uid: 0 };
       }
+      if (req.kind === 'hotel') {               // checked, never used up
+        const ok = (s.props || []).some(x => D.realEstate.cats.find(k => k.id === 'hotel').list.some(h => h.id === x.id));
+        return { req, have: ok ? 1 : 0, need: 1, frac: ok ? 1 : 0, ok, done: ok, skipCost: 0, skipped: false, uid: 0 };
+      }
       let best = null;
       for (const c of s.companies) {
         if (taken.has(c.uid)) continue;
@@ -108,8 +120,8 @@ const Mergers = (() => {
         if (!x) continue;
         x.frac = Math.min(1, x.have / x.need);
         x.ok = req.kind === 'trucks' ? x.long >= req.long && x.city >= req.city : x.have >= x.need;
-        // Several taxi fleets (or banks, hospitals) big enough? Use up the smallest one.
-        const smaller = ['cars', 'vault', 'doctors'].includes(req.kind) && best && best.ok && x.ok && x.have < best.have;
+        // Several taxi fleets (or banks, airlines…) big enough? Use up the smallest one.
+        const smaller = ['cars', 'vault', 'doctors', 'flights', 'earned'].includes(req.kind) && best && best.ok && x.ok && x.have < best.have;
         if (!best || x.frac > best.frac || (x.ok && !best.ok) || smaller) best = { ...x, uid: c.uid };
       }
       if (!best) return { req, have: 0, need: 1, frac: 0, ok: false, done: false, skipCost: 0, skipped: false, uid: 0 };

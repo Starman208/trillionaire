@@ -312,6 +312,11 @@ const Managers = (() => {
       if (M.hospital.shareOut(w.c, w.t)) w.note('shareout', 1);
     },
 
+    // Every charter plane where this group of travellers pays the most.
+    resort(w) {
+      if (M.resort.sendBest(w.c, w.t)) w.note('charter', 1);
+    },
+
     // Flops and empty slots get a new show, stale shows a new season.
     tvnet(w) {
       const { s, c, t } = w, V = M.tvnet, a = V.advice(c, t);
@@ -488,6 +493,17 @@ const Managers = (() => {
     mediagroup(w) {
       const { s, c, t } = w, G = M.mediagroup, price = G.roomPrice(c);
       if (price !== null && G.freeRooms(c, t) <= 0 && w.invest(price, 'room', 1, () => G.buyRoom(s, c), true)) JOBS.mediagroup(w);
+    },
+
+    // A plane for every room, then the cheapest resort to open or make bigger.
+    resort(w) {
+      const { s, c, t } = w, R = M.resort;
+      while (c.planes < R.rooms(c) && R.planePrice(c) !== null) if (!w.invest(R.planePrice(c), 'plane', 1, () => R.buyPlane(s, c), true)) break;
+      while (c.work.length < D.resort.teams) {
+        const x = R.nextStep(c);
+        if (!x || !w.invest(x.price, 'resort', 1, () => R.build(s, c, x.id, t), true)) break;
+      }
+      R.sendBest(c, t);
     },
 
     // Towers and licences, whatever pays back fastest.

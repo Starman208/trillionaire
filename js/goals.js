@@ -179,6 +179,8 @@ const Goals = (() => {
   // A lab that is free or waiting (or will be in time), and money for a phase.
   const triable = (s, t, left) => byHand(s, 'pharma').some(c => c.labs.some(({ drug: d }) =>
     (!d || d.until <= t + left * HOUR / 2) && M.pharma.phaseCost(d ? d.area : 'flu', d ? Math.min(2, d.phase + (d.until ? 1 : 0)) : 0) <= budget(s, t)));
+  // A group you haven't sent planes for yet, now or in time.
+  const charterable = (s, t, left) => byHand(s, 'resort').some(c => c.sent !== M.resort.block(c, t) || M.resort.nextGroupAt(c, t) <= t + left * HOUR / 2);
   // Room for another right, and money for a small one.
   const biddable = (s, t) => byHand(s, 'mediagroup').some(c => M.mediagroup.freeRooms(c, t) > 0 &&
     M.mediagroup.offers(c, M.mediagroup.round(c, t))[0].usual <= budget(s, t));
@@ -213,6 +215,7 @@ const Goals = (() => {
     tower:    { size: 'medium', on: 'tower',   need: (s, t, left) => (towerable(s, t, left) ? 1 : 0) },
     mast:     { size: 'medium', on: 'mast',    need: (s, t, left) => (sendable(s, t, left) ? 1 : 0) },
     trial:    { size: 'medium', on: 'trial',   need: (s, t, left) => (triable(s, t, left) ? 1 : 0) },
+    charter:  { size: 'easy',   on: 'charter', need: (s, t, left) => (charterable(s, t, left) ? 1 : 0) },
     bid:      { size: 'medium', on: 'bid',     need: (s, t) => (biddable(s, t) ? 1 : 0) },
     earn2:    { size: 'medium', on: 'earn',    need: earn(G.earnHours.medium), spare: true },
     earn3:    { size: 'big',    on: 'earn',    need: earn(G.earnHours.big) },
@@ -406,7 +409,7 @@ const Goals = (() => {
     return out;
   }
 
-  // Check-in streak: what day `day` pays (5, 10, 15… then 35 a day).
+  // Check-in streak: what day `day` pays (20, 25, 30… then 50 a day).
   const SK = G.streak, topDay = (SK.most - SK.first) / SK.step + 1;
   const streakPay = day => Math.min(SK.most, SK.first + SK.step * (day - 1));
 

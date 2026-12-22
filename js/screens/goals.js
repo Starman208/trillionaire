@@ -42,6 +42,7 @@ const GoalsView = (() => {
     tower:    () => ({ icon: 'antenna', title: 'Build a phone tower', sub: 'An upgrade counts too' }),
     mast:     () => ({ icon: 'antenna', title: 'Send out the mobile masts' }),
     trial:    () => ({ icon: 'pill', title: 'Start a drug trial', sub: 'Any phase counts' }),
+    charter:  () => ({ icon: 'plane', title: 'Send charter planes for a new group' }),
     bid:      () => ({ icon: 'film', title: 'Bid on sports or film rights' }),
     brand:    () => ({ icon: 'basket',  title: 'Launch a food brand' }),
   };

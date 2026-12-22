@@ -25,13 +25,13 @@ GameData.calls = {
      text   {co} becomes the company's name
      now    why you get cash (or Stars)   later  why income goes up */
   stories: [
-    { id: 'film', icon: 'megaphone', who: 'A film crew', types: ['pharma', 'themepark', 'hospital', 'factory', 'construction', 'mining', 'power', 'chips', 'carmaker'],
+    { id: 'film', icon: 'megaphone', who: 'A film crew', types: ['resort', 'pharma', 'themepark', 'hospital', 'factory', 'construction', 'mining', 'power', 'chips', 'carmaker'],
       text: 'We want to shoot a chase scene at {co}. We can pay you, or put your name in every trailer.', now: 'Take the rent', later: 'Star in the trailers' },
     { id: 'tv', icon: 'activity', who: 'A TV reporter',
       text: 'We are making a programme about {co}. Shall we pay for your time, or show the whole company?', now: 'Take the fee', later: 'Show everything' },
     { id: 'wedding', icon: 'heart', who: 'A wedding planner', types: ['themepark', 'taxi', 'dealership', 'airline', 'farm', 'ridehail'],
       text: 'A famous couple wants {co} for their big day. Pay up front, or be tagged in every photo?', now: 'Take the booking', later: 'Be in the photos' },
-    { id: 'football', icon: 'trophy', who: 'A football captain', types: ['mediagroup', 'tvnet', 'shop', 'clothing', 'foodgiant', 'dealership', 'shipping', 'carmaker'],
+    { id: 'football', icon: 'trophy', who: 'A football captain', types: ['resort', 'mediagroup', 'tvnet', 'shop', 'clothing', 'foodgiant', 'dealership', 'shipping', 'carmaker'],
       text: 'The team loves {co}. We can buy in bulk today, or wear your name in the next match.', now: 'Sell in bulk', later: 'Go on the shirts' },
     { id: 'festival', icon: 'flame', who: 'A festival organiser', types: ['shop', 'taxi', 'ridehail', 'farm', 'foodgiant', 'clothing'],
       text: '80,000 people are coming this weekend. {co} can sell us a package, or run a stand of its own.', now: 'Sell the package', later: 'Run a stand' },
@@ -45,7 +45,7 @@ GameData.calls = {
       text: 'We are closing for a day. Pay you to cover for us, or send all our customers to {co}?', now: 'Get paid to cover', later: 'Take the customers' },
     { id: 'chef', icon: 'utensils', who: 'A star chef', types: ['farm', 'foodgiant', 'shop', 'shipping', 'airline'],
       text: 'I only cook with the best, and that is {co}. A big order today, or a page in my new cookbook?', now: 'Take the order', later: 'Be in the book' },
-    { id: 'influencer', icon: 'phone', who: 'An influencer', types: ['mediagroup', 'tvnet', 'telecom', 'clothing', 'shop', 'ridehail', 'dealership', 'foodgiant', 'taxi'],
+    { id: 'influencer', icon: 'phone', who: 'An influencer', types: ['resort', 'mediagroup', 'tvnet', 'telecom', 'clothing', 'shop', 'ridehail', 'dealership', 'foodgiant', 'taxi'],
       text: '40 million people follow me and I adore {co}. Shall I buy a truckload, or post about you all day?', now: 'Sell the truckload', later: 'Get the posts' },
     { id: 'investor', icon: 'coins', who: 'An old investor',
       text: 'I like how you run {co}. I can thank you now, or tell all my friends to use it.', now: 'Take the thank-you', later: 'Meet the friends' },

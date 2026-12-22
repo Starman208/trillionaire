@@ -31,12 +31,13 @@
       const what = r.kind === 'fields' ? 'fields' : r.type === 'shipping' ? 'trucks' : 'cars';
       return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} ${what}${r.kind === 'sold' ? ' sold' : ''}` : 'None yet';
     }
-    if (r.kind === 'doctors' || r.kind === 'channels') {
+    if (['doctors', 'channels', 'plots', 'flights'].includes(r.kind)) {
       const c = p.uid && E.byUid(s, p.uid);
       return c ? `${c.name}: ${Fmt.count(p.have)}/${Fmt.count(p.need)} ${r.kind}` : 'None yet';
     }
     if (r.kind === 'grid') return p.uid ? `${Fmt.count(p.have)} / ${Fmt.count(p.need)} MW` : 'None yet';
     if (r.kind === 'node') return p.uid ? `Makes ${D.chips.steps[p.have].name} chips now` : 'None yet';
+    if (r.kind === 'hotel') return p.ok ? 'You own one' : 'None yet';
     if (r.kind === 'shares') return `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}`;
     const c = p.uid && E.byUid(s, p.uid);
     return c ? `${Fmt.money(p.have, true)} / ${Fmt.money(p.need, true)}` : 'None yet';

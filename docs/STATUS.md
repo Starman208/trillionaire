@@ -30,6 +30,8 @@ Not yet confirmed or tested:
   the iPhone keyboard and Tushar's real save not tried.
 - Batch 25 (Headquarters, Charitable foundation): tapped through in the browser at iPhone size with
   an invented save; Tushar's real save not tried.
+- Batch 26 (Resort group, boosts): tapped through in the browser at iPhone size with an invented
+  save (the merger itself only in the tests); the light theme and Tushar's real save not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

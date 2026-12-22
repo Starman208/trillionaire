@@ -220,7 +220,7 @@ const Chart = (() => {
   /* ---------- Company history ---------- */
   const FILTERS = [
     { id: 'all',    name: 'All' },
-    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best', 'crop', 'brand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights'] },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'car', 'best', 'crop', 'brand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
@@ -246,6 +246,7 @@ const Chart = (() => {
     signal: x => ({ icon: 'antenna', color: E.type('telecom').accent, title: `Bought the ${x.g}G licence`, sub: x.name }),
     drug: x => ({ icon: 'pill', color: E.type('pharma').accent, title: `${x.name} approved`, sub: `First drug for ${E.mechanics.pharma.area(x.area).name.toLowerCase()}` }),
     rights: x => ({ icon: 'film', color: E.type('mediagroup').accent, title: `Won the rights to ${x.name}`, sub: x.co }),
+    resort: x => { const p = E.mechanics.resort.place(x.id); return { icon: E.mechanics.resort.kind(p.kind).icon, color: E.type('resort').accent, title: `Opened a resort in ${p.name}`, sub: x.name }; },
     brand: x => ({ icon: 'basket', color: E.type('foodgiant').accent, title: `New food brand: ${x.name}`, sub: E.mechanics.foodgiant.cat(x.cat).name }),
     dropbrand: x => ({ icon: 'trash', color: 'var(--red)', title: `Discontinued ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
     event: x => { const e = Events.byId(x.id); return { icon: e.icon, color: 'var(--amber)', title: e.name, sub: e.about }; },

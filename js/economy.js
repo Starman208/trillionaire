@@ -614,10 +614,13 @@ const Economy = (() => {
   // How long a boost lasts (the Media group's perk makes it longer).
   const boostHours = (s, tier) => tier.hours * (perk(s, 'mediagroup').boostTime || 1);
 
+  // A company can only have a few boosts of its own at the same time.
+  const boostsFull = (s, uid, t) => uid > 0 && activeBoosts(s, uid, t).length >= ST.companyBoostMax;
+
   // uid = a company's uid, 0 for every company, -1 for the Empire boost.
   function buyBoost(s, uid, tierId, t) {
     const tier = boostTiers(uid).find(x => x.id === tierId);
-    if (!tier || s.stars < tier.stars) return false;
+    if (!tier || s.stars < tier.stars || boostsFull(s, uid, t)) return false;
     s.stars -= tier.stars;
     s.starsSpent += tier.stars;
     s.boosts.push({ uid, pct: tier.pct, endsAt: t + boostHours(s, tier) * HOUR });
@@ -796,7 +799,7 @@ const Economy = (() => {
     taxRate, taxDueAt, isFrozen, totalTaxDebt, closestTaxDue, payTax, payAllTaxes, canSettle,
     incomePerHr, totalIncomePerHr, invested, paidBack, costPerHr, totalCostPerHr, earnLump, advance, shiftTime,
     value, businessValue, itemsValue, investValue, netWorth, checkBadges,
-    boostFor, empireFor, activeBoosts, boostTiers, boostHours, buyBoost, skipLeft, skipFreezes, skip, timers, rushCost, rush, rushAllCost, rushAll,
+    boostFor, empireFor, activeBoosts, boostTiers, boostHours, boostsFull, buyBoost, skipLeft, skipFreezes, skip, timers, rushCost, rush, rushAllCost, rushAll,
     checkMilestones, milestoneProgress,
   };
 })();

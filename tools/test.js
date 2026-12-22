@@ -10,19 +10,19 @@
 
 // Load the game files the same way in jsc (load) or Node (require).
 if (typeof require === 'undefined') {
-  ['js/data.js', 'js/data/cars.js', 'js/data/office.js', 'js/data/managers.js', 'js/data/themepark.js', 'js/data/hospital.js', 'js/data/tvnet.js', 'js/data/telecom.js', 'js/data/pharma.js', 'js/data/mediagroup.js', 'js/data/legacy.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
+  ['js/data.js', 'js/data/cars.js', 'js/data/office.js', 'js/data/managers.js', 'js/data/themepark.js', 'js/data/hospital.js', 'js/data/tvnet.js', 'js/data/telecom.js', 'js/data/pharma.js', 'js/data/mediagroup.js', 'js/data/resort.js', 'js/data/legacy.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
    'js/biz/construction.js', 'js/biz/dealership.js', 'js/biz/it.js', 'js/biz/bank.js', 'js/biz/oil.js', 'js/biz/airline.js',
    'js/biz/mining.js', 'js/biz/power.js', 'js/biz/chips.js', 'js/biz/ailab.js', 'js/biz/farm.js', 'js/biz/foodgiant.js',
-   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/themepark.js', 'js/biz/hospital.js', 'js/biz/tvnet.js', 'js/biz/telecom.js', 'js/biz/pharma.js', 'js/biz/mediagroup.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/hq.js', 'js/giving.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js', 'js/names.js', 'js/calls.js', 'js/weekly.js', 'js/save.js'].forEach(f => load(f));
+   'js/biz/clothing.js', 'js/biz/programme.js', 'js/biz/ridehail.js', 'js/biz/carmaker.js', 'js/biz/themepark.js', 'js/biz/hospital.js', 'js/biz/tvnet.js', 'js/biz/telecom.js', 'js/biz/pharma.js', 'js/biz/mediagroup.js', 'js/biz/resort.js', 'js/biz/mergers.js', 'js/items.js', 'js/realestate.js', 'js/shares.js', 'js/hq.js', 'js/giving.js', 'js/story.js', 'js/todo.js', 'js/goals.js', 'js/managers.js', 'js/names.js', 'js/calls.js', 'js/weekly.js', 'js/save.js'].forEach(f => load(f));
 } else {
   global.GameData = require('../js/data.js');
-  require('../js/data/cars.js'); require('../js/data/office.js'); require('../js/data/managers.js'); require('../js/data/themepark.js'); require('../js/data/hospital.js'); require('../js/data/tvnet.js'); require('../js/data/telecom.js'); require('../js/data/pharma.js'); require('../js/data/mediagroup.js'); require('../js/data/legacy.js');
+  require('../js/data/cars.js'); require('../js/data/office.js'); require('../js/data/managers.js'); require('../js/data/themepark.js'); require('../js/data/hospital.js'); require('../js/data/tvnet.js'); require('../js/data/telecom.js'); require('../js/data/pharma.js'); require('../js/data/mediagroup.js'); require('../js/data/resort.js'); require('../js/data/legacy.js');
   global.Economy = require('../js/economy.js');
   require('../js/biz/leveled.js'); require('../js/biz/fleet.js');
   require('../js/biz/construction.js'); require('../js/biz/dealership.js');
   require('../js/biz/it.js'); require('../js/biz/bank.js'); require('../js/biz/oil.js'); require('../js/biz/airline.js');
   require('../js/biz/mining.js'); require('../js/biz/power.js'); require('../js/biz/chips.js'); require('../js/biz/ailab.js');
-  require('../js/biz/farm.js'); require('../js/biz/foodgiant.js'); require('../js/biz/themepark.js'); require('../js/biz/hospital.js'); require('../js/biz/tvnet.js'); require('../js/biz/telecom.js'); require('../js/biz/pharma.js'); require('../js/biz/mediagroup.js');
+  require('../js/biz/farm.js'); require('../js/biz/foodgiant.js'); require('../js/biz/themepark.js'); require('../js/biz/hospital.js'); require('../js/biz/tvnet.js'); require('../js/biz/telecom.js'); require('../js/biz/pharma.js'); require('../js/biz/mediagroup.js'); require('../js/biz/resort.js');
   require('../js/biz/clothing.js'); require('../js/biz/programme.js'); require('../js/biz/ridehail.js'); require('../js/biz/carmaker.js');
   global.Mergers = require('../js/biz/mergers.js'); global.Items = require('../js/items.js');
   global.RealEstate = require('../js/realestate.js'); global.Shares = require('../js/shares.js'); global.HQ = require('../js/hq.js'); global.Giving = require('../js/giving.js'); global.Story = require('../js/story.js'); global.Todo = require('../js/todo.js'); global.Goals = require('../js/goals.js'); global.Managers = require('../js/managers.js'); global.Names = require('../js/names.js'); global.Calls = require('../js/calls.js'); global.Weekly = require('../js/weekly.js'); global.Save = require('../js/save.js');
@@ -391,9 +391,9 @@ s9.stars = 100;
 const base9 = E.incomePerHr(sh9, t9, s9);
 check('company boost costs its Stars', E.buyBoost(s9, sh9.uid, 'c1', t9) && s9.stars === 90);
 check('+50% company boost shows in income', near(E.incomePerHr(sh9, t9, s9), base9 * 1.5));
-check('all-business boost stacks on top', E.buyBoost(s9, 0, 'g1', t9) && near(E.incomePerHr(sh9, t9, s9), base9 * 1.6));
+check('all-business boost stacks on top', E.buyBoost(s9, 0, 'g1', t9) && near(E.incomePerHr(sh9, t9, s9), base9 * 2));
 E.advance(s9, t9 += 2 * H);
-check('boosted earnings: 1h at +60%, 1h at +50%', near(sh9.earned, base9 * 1.6 + base9 * 1.5));
+check('boosted earnings: 1h at +100%, 1h at +50%', near(sh9.earned, base9 * 2 + base9 * 1.5));
 check('used-up boost is forgotten', s9.boosts.length === 1);
 s9.stars = 60;
 check('boost too dear is refused', !E.buyBoost(s9, sh9.uid, 'c3', t9) && s9.stars === 60);
@@ -1158,7 +1158,7 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
     const o = E.startCompany(g, 'oil', null, T0 + 200 * H); G.hire(o, T0 + 200 * H);
     const a = E.startCompany(g, 'airline', null, T0 + 200 * H), A = E.mechanics.airline; let t = T0 + 200 * H;
     a.licences = ['me']; a.planes.S = 50; A.launch(g, a, A.FLIGHTS.find(f => f.region === 'me').id, t); G.hire(a, t);
-    const m = E.startCompany(g, 'mining', null, t); G.hire(m, t); G.set(m, { mineral: 'gold' });
+    const m = E.startCompany(g, 'mining', null, t); m.seed = 5; G.hire(m, t); G.set(m, { mineral: 'gold' });
     const ch = E.startCompany(g, 'chips', null, t); E.mechanics.chips.buyLine(g, ch); G.hire(ch, t);
     const ai = E.startCompany(g, 'ailab', null, t); G.hire(ai, t);
     const pw = E.startCompany(g, 'power', null, t); G.hire(pw, t);
@@ -1232,7 +1232,7 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   E.startCompany(n, 'shop', 'local', T8);
   check('first shop: three goals, one of each size', Goals.update(n, T8).renewed && n.goals.list.map(g => Goals.KINDS[g.id].size).join() === 'easy,medium,big');
   check('goals end at midnight', n.goals.until === new Date(2026, 11, 18).getTime());
-  check('a whole day pays 120 Stars', GD.stars.easy + GD.stars.medium + GD.stars.big + GD.bonus === 120);
+  check('a whole day pays 200 Stars, 250 with the streak', GD.stars.easy + GD.stars.medium + GD.stars.big + GD.bonus === 200 && GD.streak.most === 50);
 
   // A big empire: many days of goals. Always doable, never two alike.
   const g = E.newGame(T8); g.cash = 1e13; g.slotsBought = D.slotPrices.length;
@@ -1301,11 +1301,11 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   const p = copy(g); p.stars = p.starsEarned = 0; set(p, END, ['share', 1], ['upgrade', 1], ['open', 1]);
   E.did(p, 'share', 1, t);
   let r = Goals.update(p, t);
-  check('a finished goal pays once', r.stars === 15 && p.stars === 15 && Goals.update(p, t).stars === 0 && p.stars === 15);
+  check('a finished goal pays once', r.stars === 25 && p.stars === 25 && Goals.update(p, t).stars === 0 && p.stars === 25);
   check('a finished goal can\'t be swapped', !Goals.swap(p, 0, t));
   E.did(p, 'upgrade', 1, t); E.did(p, 'open', 1, t);
   r = Goals.update(p, END + H);                     // noticed the next morning
-  check('finished yesterday: still paid in full, then new goals', r.stars === 105 && r.bonus && r.renewed && p.stars === 120 && p.starsEarned === 120 && p.goals.until === new Date(2026, 11, 19).getTime() && !p.goals.bonus);
+  check('finished yesterday: still paid in full, then new goals', r.stars === 175 && r.bonus && r.renewed && p.stars === 200 && p.starsEarned === 200 && p.goals.until === new Date(2026, 11, 19).getTime() && !p.goals.bonus);
   const dev = copy(g); dev.dev = true; dev.stars = 5; set(dev, END, ['share', 1], ['upgrade', 1], ['open', 1]); E.did(dev, 'share', 1, t); Goals.update(dev, t);
   check('developer mode ticks goals off but pays nothing', dev.goals.list[0].paid === t && dev.stars === 5);
 
@@ -1333,11 +1333,11 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   RealEstate.buy(g, 'barbican', T);
   const rent = E.portfolioIncome(g, T), inc = E.incomePerHr(shop, T, g);
   check('all-business boost does not raise rent', E.buyBoost(g, 0, 'g1', T) && near(E.portfolioIncome(g, T), rent));
-  check('Empire boost costs 40 Stars for +15% 4h', E.buyBoost(g, -1, 'e1', T) && g.stars === 1000 - 15 - 40);
-  check('Empire boost raises rent by 15%', near(E.portfolioIncome(g, T), rent * 1.15) && near(E.portfolioBase(g, T), rent));
-  check('boosts stack on a company: +10% +15%', near(E.incomePerHr(shop, T, g), inc * 1.25));
+  check('Empire boost costs 40 Stars for +60% 4h', E.buyBoost(g, -1, 'e1', T) && g.stars === 1000 - 15 - 40);
+  check('Empire boost raises rent by 60%', near(E.portfolioIncome(g, T), rent * 1.6) && near(E.portfolioBase(g, T), rent));
+  check('boosts stack on a company: +50% +60%', near(E.incomePerHr(shop, T, g), inc * 2.1));
   const r0 = g.rentEarned; E.advance(g, T + 4 * H);
-  check('rent paid with the Empire boost for 4h', near(g.rentEarned - r0, rent * 1.15 * 4));
+  check('rent paid with the Empire boost for 4h', near(g.rentEarned - r0, rent * 1.6 * 4));
   check('unknown Empire tier refused', !E.buyBoost(g, -1, 'g1', T));
 
   // Skip time: costs, daily cap, goals keep real midnight.
@@ -1623,18 +1623,18 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
 }
 
 /* ---- Batch 16: more Stars a day ---- */
-{ // Check-in streak: 5, 10 … 35 a day; a missed day drops it back 2 days.
+{ // Check-in streak: 20, 25 … 50 a day; a missed day drops it back 2 days.
   const T = new Date(2026, 11, 21, 9).getTime(), DAY = 24 * H;
   const s = E.newGame(T); s.stars = 0;
   let x = Goals.extras(s, T);
-  check('streak: first look pays 5 (day 1)', x.streak === 5 && x.day === 1 && s.stars === 5);
+  check('streak: first look pays 20 (day 1)', x.streak === 20 && x.day === 1 && s.stars === 20);
   check('streak: only once a day', Goals.extras(s, T + 5 * H).streak === 0);
   const pays = []; for (let d = 1; d <= 8; d++) pays.push(Goals.extras(s, T + d * DAY).streak);
-  check('streak: 10, 15 … then 35 a day', pays.join() === '10,15,20,25,30,35,35,35');
+  check('streak: 25, 30 … then 50 a day', pays.join() === '25,30,35,40,45,50,50,50');
   x = Goals.extras(s, T + 10 * DAY);              // day 9 done, then one day missed
-  check('streak: a missed day drops it back 2 days (from day 7 at most)', x.day === 5 && x.streak === 25);
+  check('streak: a missed day drops it back 2 days (from day 7 at most)', x.day === 5 && x.streak === 40);
   x = Goals.extras(s, T + 20 * DAY);
-  check('streak: never below day 1', x.day === 1 && x.streak === 5);
+  check('streak: never below day 1', x.day === 1 && x.streak === 20);
   const dv = E.newGame(T); dv.dev = true; dv.stars = 7; Goals.extras(dv, T);
   check('streak: pays nothing in developer mode', dv.stars === 7);
 }
@@ -1784,7 +1784,7 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
 
 /* ---- Newer features: each has its own file in tools/tests/ ----
    They can use everything above (check, near, E, D, H). Add the name here. */
-const TEST_FILES = ['cars', 'office', 'managers', 'themepark', 'hospital', 'tvnet', 'telecom', 'pharma', 'mediagroup', 'legacy'];   // e.g. 'football' = tools/tests/football.js
+const TEST_FILES = ['cars', 'office', 'managers', 'themepark', 'hospital', 'tvnet', 'telecom', 'pharma', 'mediagroup', 'resort', 'legacy'];   // e.g. 'football' = tools/tests/football.js
 for (const name of TEST_FILES) {
   const file = `tools/tests/${name}.js`;
   if (typeof require === 'undefined') load(file);

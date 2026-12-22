@@ -1,7 +1,7 @@
 /* tools/balance.js — prints each business's price, income and payback time
    (how many hours of income it takes to earn back what you put in).
    Run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/balance.js */
-['js/data.js','js/data/managers.js','js/data/themepark.js','js/data/hospital.js','js/data/tvnet.js','js/data/telecom.js','js/data/pharma.js','js/data/mediagroup.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/biz/farm.js','js/biz/foodgiant.js','js/biz/themepark.js','js/biz/hospital.js','js/biz/tvnet.js','js/biz/telecom.js','js/biz/pharma.js','js/biz/mediagroup.js','js/shares.js','js/managers.js'].forEach(f=>load(f));
+['js/data.js','js/data/managers.js','js/data/themepark.js','js/data/hospital.js','js/data/tvnet.js','js/data/telecom.js','js/data/pharma.js','js/data/mediagroup.js', 'js/data/resort.js','js/economy.js','js/biz/leveled.js','js/biz/fleet.js','js/biz/construction.js','js/biz/dealership.js','js/biz/it.js','js/biz/bank.js','js/biz/oil.js','js/biz/airline.js','js/biz/clothing.js','js/biz/programme.js','js/biz/ridehail.js','js/biz/carmaker.js','js/biz/mining.js','js/biz/power.js','js/biz/chips.js','js/biz/ailab.js','js/biz/farm.js','js/biz/foodgiant.js','js/biz/themepark.js','js/biz/hospital.js','js/biz/tvnet.js','js/biz/telecom.js','js/biz/pharma.js','js/biz/mediagroup.js', 'js/biz/resort.js','js/shares.js','js/managers.js'].forEach(f=>load(f));
 const E=Economy,D=E.D,M=E.mechanics; const f=x=>x>=1e12?(x/1e12).toFixed(2)+'T':x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K';
 // leveled
 for (const ty of ['shop','factory']) for (const v of D.leveled[ty].variants){let inv=v.price,hrs=0;for(let l=1;l<v.maxLevel;l++){inv+=M.leveled.upgradeCost(v,l);hrs+=M.leveled.upgradeSeconds(v,l)/3600;} print(ty,v.id,'price',f(v.price),'inc1',f(v.income1),'payback',(v.price/v.income1).toFixed(1)+'h','| maxed: invest',f(inv),'income',f(v.incomeMax),'timers',hrs.toFixed(1)+'h','ROI',(inv/v.incomeMax).toFixed(1)+'h');}
@@ -171,3 +171,16 @@ for (const [who,gap,sort] of [['every 8h, sorts shelves',8,true],['every 8h, nev
  go('mediagroup',112e9,'media usual price',me([1,1,1]),8);go('mediagroup',112e9,'media smart bids, best price',me([0.95,1.1,1.25],'best'),8);go('mediagroup',112e9,'media always top',me([1,1.2,1.5]),8);go('mediagroup',112e9,'media bargains only',me([0.8,0.95,0]),8);
  go('mediagroup',112e9,'media always low',me([1,1,1],'low'),8);go('mediagroup',112e9,'media always high',me([1,1,1],'high'),8);go('mediagroup',112e9,'media once a day',me([1,1.1,1.25],'best'),24);go('mediagroup',112e9,'media manager',null);
 }
+
+// resort group: 45 days from the merger with only its own income (plus the first resorts' price), 12 seeds
+{const N=12,H=E.HOUR,Z=new Date(2026,11,22,8).getTime();
+ const go=(who,gap,sendIt,mgr)=>{const marks=[3,7,14,21,30,45],sum=marks.map(()=>0);let fin=0,fr=0,inv=0,at=0;
+  for(let k=1;k<=N;k++){const s=E.newGame(Z);s.cash=31e9;s.slotsBought=9;s.keepCash=0;s.events={list:[],slot:1e9};const c=E.startCompany(s,'resort',null,Z),R=M.resort;c.seed=k*77;at+=E.incomePerHr(c,Z)/N;let last=0,j=0;
+   if(mgr){Managers.hire(c,Z);Managers.set(c,{expand:true});}
+   for(let h=0;h<=45*24;h+=gap){const t=Z+h*H;if(h)E.advance(s,t);if(E.isFrozen(c,t))fr++;
+    if(h===marks[j]*24){const now=c.earned;sum[j]+=now-last;last=now;j++;}
+    if(!mgr){E.payTax(s,c.uid,t);while(c.planes<R.rooms(c)&&R.planePrice(c)&&s.cash>R.planePrice(c))R.buyPlane(s,c);for(let x=R.nextStep(c);x&&R.build(s,c,x.id,t);x=R.nextStep(c));if(sendIt)R.sendBest(c,t);else if(R.waiting(c))for(const p of R.open(c))R.send(s,c,p.id,R.mostFor(c,p.id),t);}
+    if(!fin&&R.rooms(c)===30)fin=h/24;}inv+=c.invested/N;}
+  print(who.padEnd(24),'| start',f(at),'| per hour up to day',marks.map((d,j)=>d+': '+f(sum[j]/N/((d-(marks[j-1]||0))*24))).join(' | '),'| all built day',fin.toFixed(0),'invested',f(inv),fr?'FROZEN '+fr:'');};
+ go('resort by hand 3x a day',8,true);go('resort once a day',24,true);go('resort never re-sends',8,false);go('resort manager',8,true,true);
+ const s=E.newGame(0);s.cash=1e18;s.slotsBought=9;const o=E.startCompany(s,'oil',null,0);print('oil, every contract',f(D.oil.contracts?Array.from({length:62},(_,i)=>D.oil.contracts.pay1*Math.pow(1.21e9/D.oil.contracts.pay1,i/61)).reduce((a,b)=>a+b,0):0)+'/h');}
