@@ -16,6 +16,7 @@
      recent: [{ id, proj, staff: [{ id, r, s }] }]  finished projects and
              who worked on them, newest first (for "Repeat")
      strike: when staff stopped because you ran out of cash (0 = working)
+     (The executives are not here: they belong to the player, s.execs.)
      seed:   for the random skill/wage of new hires (see dealership.js)
    ===================================================================== */
 
@@ -120,6 +121,24 @@
   const freeIn = (c, area) => inArea(c, area).filter(isIdle);
   const skillSum = list => list.reduce((a, x) => a + x.s, 0);
 
+  /* ---------- Executives (data/execs.js) ----------
+     s.execs = { cto: rank, coo: rank }. They work for every IT company. */
+  const execRank = (s, id) => (s && s.execs && s.execs[id]) || 0;
+  const exec = id => D.execs.find(x => x.id === id);
+  const execSpeed = (s, id) => { const n = execRank(s, id); return n ? exec(id).ranks[n - 1].speed : 1; };
+  const nextRank = (s, id) => exec(id).ranks[execRank(s, id)] || null;     // null = top rank
+  function hireExec(s, id) {
+    const x = nextRank(s, id);
+    if (!x || s.cash < x.price) return false;
+    s.cash -= x.price;
+    s.execs[id] = execRank(s, id) + 1;
+    return true;
+  }
+  // How long work really takes if it starts now. Projects: only the CTO
+  // helps. Desks: the COO, the headquarters and the board (E.quick).
+  const realHours = (s, hours) => hours / execSpeed(s, 'cto');
+  const deskMinutes = (s, p) => E.quick(s, p.minutes) / execSpeed(s, 'coo');
+
   /* ---------- Desks (office), one expansion at a time ---------- */
   const packs = c => T.seatPacks.map(p => E.upOf(c, p));
   const canExpand = (s, c, i) => !!T.seatPacks[i] && !c.deskUntil && s.cash >= packs(c)[i].price && c.seats + T.seatPacks[i].add <= T.seatsMax;
@@ -129,7 +148,7 @@
     s.cash -= p.price;
     c.invested += p.price;
     c.deskAdd = p.add;
-    c.deskUntil = now + p.minutes * MIN;
+    c.deskUntil = now + deskMinutes(s, p) * MIN;
     return true;
   }
 
@@ -204,14 +223,14 @@
 
   function start(s, c, projId, now) {
     if (c.strike) return false;
-    return startTeam(c, projId, team(c, projId), now);
+    return startTeam(c, projId, team(c, projId), now, s);
   }
-  // Put a chosen team to work.
-  function startTeam(c, projId, tm, now) {
+  // Put a chosen team to work. s = the save (the CTO makes it faster).
+  function startTeam(c, projId, tm, now, s) {
     if (c.strike || !tm.ok) return false;
     const id = c.nextId++, ids = new Set(tm.ids);
     c.staff.forEach(x => { if (ids.has(x.id)) x.p = id; });
-    c.jobs.push({ id, proj: projId, startAt: now, doneAt: now + tm.hours * HOUR, pausedAt: 0,
+    c.jobs.push({ id, proj: projId, startAt: now, doneAt: now + realHours(s, tm.hours) * HOUR, pausedAt: 0,
                   staff: tm.ids, pay: project(projId).pay });
     return true;
   }
@@ -226,6 +245,66 @@
     const copy = JSON.parse(JSON.stringify(c));
     copy.strike = 0;
     return startMany({}, copy, projId, cap, 0);
+  }
+
+  /* ---------- Hire the whole team, and start ----------
+     For each team: free staff first, then hire exactly what is missing.
+     planTeams() does it on a COPY with endless money and desks, so the
+     screen can show the price. New people come from c.seed (stored dice),
+     so the real thing hires the very same people for the same price. */
+  const priceOf = {};                       // remembered: working out the chance is slow
+  function hirePrice(r, minS) {
+    const key = r.id + minS;
+    return priceOf[key] || (priceOf[key] = minS <= r.skill[0] ? r.interview : advancedCost(r.id, minS, r.wage[1], 1));
+  }
+  // Hires what `short` (from team()) says is missing. Gives back the cost.
+  function fillGaps(c, projId, short) {
+    const terms = D.teamTerms[c.devPref || 'fast'];
+    let cost = 0;
+    const hire = (r, minS) => {
+      let p = newPerson(c, r);
+      while (p.s < minS) p = newPerson(c, r);
+      add(c, r, p);
+      cost += hirePrice(r, minS);
+      return p.s;
+    };
+    for (const area in short) {
+      if (area === 'lead') { hire(role('lead'), project(projId).need.lead); continue; }
+      const w = terms[area];
+      for (let left = short[area]; left > 0;) left -= hire(role(w.role), w.minSkill);
+    }
+    return cost;
+  }
+  // What n teams would cost. With `fit`, it stops at the most teams your
+  // desks and cash allow (at least 1, so there is a price to show).
+  function planTeams(s, c, projId, n, fit) {
+    const copy = JSON.parse(JSON.stringify(c)), before = c.staff.length;
+    copy.strike = 0;
+    const out = { n: 0, cost: 0, people: 0, hours: 0, roles: {} };
+    while (out.n < n) {
+      const cost = fillGaps(copy, projId, team(copy, projId).short);
+      const people = copy.staff.length - before;
+      if (fit && out.n && (people > freeSeats(c) || out.cost + cost > s.cash)) break;
+      const tm = team(copy, projId);
+      startTeam(copy, projId, tm, 0, s);
+      out.n++; out.cost += cost; out.people = people; out.hours = Math.max(out.hours, realHours(s, tm.hours));
+      out.roles = {};
+      copy.staff.slice(before).forEach(x => { const id = T.roles[x.r].id; out.roles[id] = (out.roles[id] || 0) + 1; });
+    }
+    out.desks = Math.max(0, out.people - freeSeats(c));     // desks you are short of
+    out.ok = !c.strike && !out.desks && s.cash >= out.cost;
+    return out;
+  }
+  function hireTeams(s, c, projId, n, now) {
+    const plan = planTeams(s, c, projId, n);
+    if (n < 1 || !plan.ok) return null;
+    for (let k = 0; k < n; k++) {
+      const cost = fillGaps(c, projId, team(c, projId).short);
+      s.cash -= cost;
+      c.hiringSpent = (c.hiringSpent || 0) + cost;
+      start(s, c, projId, now);
+    }
+    return plan;
   }
 
   /* ---------- Repeating a finished project ----------
@@ -272,9 +351,9 @@
     if (!tm.ok) tm = team(c, entry.proj, base);
     return { gone, busy, exact: !gone.length && !busy.length, team: tm };
   }
-  function repeat(c, entryId, now) {
+  function repeat(c, entryId, now, s) {
     const entry = (c.recent || []).find(e => e.id === entryId);
-    if (!entry || !startTeam(c, entry.proj, repeatPlan(c, entry).team, now)) return false;
+    if (!entry || !startTeam(c, entry.proj, repeatPlan(c, entry).team, now, s)) return false;
     c.recent = c.recent.filter(e => e !== entry);    // it comes back when delivered
     return true;
   }
@@ -289,7 +368,7 @@
       return true;
     });
   }
-  const repeatAll = (c, now) => repeatable(c).filter(e => repeat(c, e.id, now)).length;
+  const repeatAll = (c, now, s) => repeatable(c).filter(e => repeat(c, e.id, now, s)).length;
 
   function togglePin(c, projId) {
     c.pins = c.pins || [];
@@ -366,6 +445,7 @@
     // Extra helpers the screens use:
     role, roleOf, project, chance, freeSeats, wagesPerHr, interviewCost, interview, advancedCost,
     advancedHire, fire, matches, fireWhere, inArea, freeIn, skillSum, packs, canExpand, expand, pickFrom,
+    execRank, execSpeed, nextRank, hireExec, realHours, deskMinutes, planTeams, hireTeams,
     team, hoursFor, start, startMany, maxStarts, recent, repeatPlan, repeat, repeatable, repeatAll, togglePin, pending, canResume, resume,
   });
 })();

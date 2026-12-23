@@ -183,6 +183,7 @@ const Economy = (() => {
       nextItem: 1,          // gives each item a unique number
       itemsSpent: 0,
       hq: null,             // your headquarters (see hq.js)
+      execs: {},            // IT executives: { cto: rank, coo: rank } (see biz/it.js)
       board: { seats: [null, null, null] },   // the board of directors (see board.js)
       takeovers: { open: false, n: 0, done: 0, people: {} },   // companies for sale (see takeovers.js)
       giving: { open: false, given: 0, lives: 0, causes: {}, extra: 0 },   // the foundation (see giving.js)

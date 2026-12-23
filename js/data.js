@@ -385,7 +385,8 @@ const GameData = {
     seatsStart: 10,              // desks in the first office
     seatsMax: 5000,
     // minutes: how long fitting out the new desks takes (one at a time)
-    seatPacks: [ { add: 15, price: 150e3, minutes: 30 }, { add: 70, price: 1.5e6, minutes: 120 }, { add: 250, price: 15e6, minutes: 360 } ],
+    seatPacks: [ { add: 15, price: 150e3, minutes: 30 }, { add: 70, price: 1.5e6, minutes: 120 }, { add: 250, price: 15e6, minutes: 360 },
+                 { add: 1000, price: 60e6, minutes: 360 } ],
     advancedFactor: 4,           // advanced hiring: fee × 4 ÷ √(chance a random person qualifies)
     advancedMinChance: 0.002,    // stricter than this is refused ("nobody like that applies")
     areas: [
@@ -417,8 +418,8 @@ const GameData = {
       { id: 'crm',     name: 'CRM system',        hours: 10, pay: 7.6e6,  need: { dev: 700,   design: 150,  lead: 25, test: 300 } },
       { id: 'game',    name: 'Video game',        hours: 16, pay: 28e6,   need: { dev: 1_500, design: 500,  lead: 32, test: 800 } },
       { id: 'cloud',   name: 'Cloud platform',    hours: 30, pay: 137e6,  need: { dev: 4_000, design: 900,  lead: 40, test: 2_500 } },
-      { id: 'search',  name: 'Search engine',     hours: 48, pay: 500e6,  need: { dev: 9_000, design: 2_000, lead: 48, test: 6_000 } },
-      { id: 'os',      name: 'Operating system',  hours: 90, pay: 2.2e9,  need: { dev: 20_000, design: 5_000, lead: 55, test: 15_000 } },
+      { id: 'search',  name: 'Search engine',     hours: 36, pay: 500e6,  need: { dev: 9_000, design: 2_000, lead: 48, test: 6_000 } },
+      { id: 'os',      name: 'Operating system',  hours: 60, pay: 2.2e9,  need: { dev: 20_000, design: 5_000, lead: 55, test: 15_000 } },
     ],
   },
 

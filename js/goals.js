@@ -123,7 +123,7 @@ const Goals = (() => {
       const n = 2 + Math.min(4, Math.floor(c.done / 50));
       if (c.jobs.filter(j => j.doneAt <= t + left * HOUR).length >= n) return n;
       // Or one free team that can deliver n projects one after another.
-      if (D.it.projects.some(p => { const tm = M.it.team(c, p.id); return tm.ok && tm.hours * n <= left * 0.7; })) return n;
+      if (D.it.projects.some(p => { const tm = M.it.team(c, p.id); return tm.ok && M.it.realHours(s, tm.hours) * n <= left * 0.7; })) return n;
     }
     return 0;
   }

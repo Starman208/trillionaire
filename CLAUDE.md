@@ -20,7 +20,7 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v3.5, cache `trillionaire-v3-6` (batch 38: Expansion by business size) |
+| Live version | v3.6, cache `trillionaire-v3-7` (batch 39: Faster IT company) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
@@ -93,6 +93,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
   `js/paths.js` → `FULL` (what "fully built" means).
 - Big orders and the weekly rival (batch 33) pay cash, never Stars. Losing or ignoring them costs nothing.
 - Expansion levels (batches 36, 38): fixed income by size group (5 groups), one company per type, never for the later mergers, never lost in a merger.
+- IT executives (batch 39): belong to the player, work for every IT company, never lost in a merger, no salary.
 - Themes (batch 37): all free; income green, warnings amber, overdue red in every theme; text at least 4.5:1 contrast.
 - Board of directors (batch 34): not a boost. Upgrade prices go through `E.up(c, price)` (CODE-MAP.md).
 - Photos come from Wikipedia's REST API at runtime (`page/summary/<title>`, 500px thumbs).
@@ -110,7 +111,7 @@ and boosts fit together. Read it when building or changing rules; skip it for sm
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8682) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8683) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

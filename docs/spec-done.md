@@ -89,6 +89,45 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 39 details: Faster IT company (v3.6, built 23 Dec 2026)
+**Why:** mergers use up IT companies, and building a new one to $5B took 5 to 7 days (a bank reaches the $20B vault
+in about 3). Tushar grows 3 IT companies side by side, so the help must reach all of them at once.
+
+1. **Bigger office upgrade:** a 4th desk pack, +1,000 desks, $60M, 6 hours. The other packs, "one at a time" and
+   the 5,000 desk limit stay.
+2. **Two executives.** They belong to the player, not to a company: they work for every IT company, now and later,
+   and are never lost in a merger. Pay once per rank, ranks in order, no salary, permanent. Not directors (no seat,
+   no downside) and not boosts. Shown on the IT company screen.
+
+   | Executive | Speeds up | Rank 1 | Rank 2 | Rank 3 |
+   |---|---|---|---|---|
+   | Chief Technology Officer | projects | 1.25x, $2B | 1.5x, $10B | 2x, $50B |
+   | Chief Operating Officer | office upgrades | 1.25x, $1B | 1.5x, $5B | 2x, $25B |
+
+   "2x" = half the time. Only projects and office upgrades started after hiring are faster.
+3. **"Hire the whole team" button** on a project: shows the total cost, then hires every missing role and starts it in one
+   tap. Also for several projects at once (+1, +10, Max). "Cheapest" uses normal interviews and middle developers instead.
+   Free staff count first. Suggested terms: recruiter (advanced hiring), skill at least 36 for senior developers,
+   18 designers, 15 testers, and a team lead who is just good enough. If desks are short, say how many are missing.
+4. **Headquarters and board timer effects** (`E.quick`) also apply to IT office upgrades (today they don't).
+   Not to projects: those are the CTO's job.
+5. **Shorter big projects:** Operating system 90 -> 60 hours, Search engine 48 -> 36. Pay and team needed unchanged.
+
+**Existing save:** companies, staff, desks and running projects stay as they are; running timers keep their end time.
+Executives start at rank 0 (new field with a default). Merger requirements and all other IT numbers are unchanged.
+
+**Expected** (simulated: plenty of cash, check-ins every hour 8:00-23:00, HQ and board not counted). Days from scratch:
+
+| | $1B | $2B | $5B | $5B, Operating systems only |
+|---|---|---|---|---|
+| Before | 2.6 | 3.6 | 5.4 | 7.0 |
+| Batch 39, no executives | 1.4 | 1.8 | 3.0 | 3.7 |
+| Both at rank 2 | 0.9 | 1.1 | 1.8 | 2.4 |
+| Both at rank 3 | 0.7 | 0.9 | 1.5 | 1.8 |
+
+Best project pay of a full 5,000-desk company, before wages: about $136M/hr -> $156M/hr, and about $310M/hr with a
+rank 3 CTO. Accepted: small next to the big mergers.
+
 ## Batch 38: Expansion by business size (agreed and built 22 Dec 2026, v3.5)
 **Why:** every business gets the same three steps (batch 36), and the four biggest even get half of Worldwide. Price and
 income should follow the size of the business: starters stay worth expanding, but advanced businesses get a bit more.
@@ -1628,3 +1667,10 @@ Dec 2026 change batch (Tushar), done:
 - One-time refund: `Expansion.payBackOld(s)`, called by `Save.migrate` when the save has no `expandRefund`. The prices from
   before are in `oldPrice` / `oldSmallLast`; only the refund uses them. Share paid back = `paid` / old list prices, at most 1.
 - To change these prices again: this mark is used up, so it needs a new mark and new "old" prices.
+
+### Batch 39 (v3.6): Faster IT company
+- `s.execs` = `{ cto: rank, coo: rank }` (empty = none). Numbers in `js/data/execs.js`, rules in `js/biz/it.js`.
+- Project times inside the rules (`team().hours`, `hoursFor`) are WITHOUT the CTO; `realHours(s, h)` adds it. `startTeam`,
+  `repeat` and `repeatAll` take the save as their last argument for this: leave it out and the CTO is ignored.
+- Desk times: `deskMinutes(s, pack)` = COO, headquarters and board.
+- `planTeams` runs the hiring on a copy; hires come from `c.seed`, so `hireTeams` gets the same people at the same price.

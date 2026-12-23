@@ -236,7 +236,7 @@ const Managers = (() => {
     it(w) {
       const { s, c, t } = w, I = M.it;
       if (c.strike && w.money() >= I.wagesPerHr(c)) I.resume(s, c, t);
-      const n = I.repeatAll(c, t);
+      const n = I.repeatAll(c, t, s);
       if (n) w.note('repeat', n);
     },
 

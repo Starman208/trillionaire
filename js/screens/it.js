@@ -14,6 +14,8 @@
   const area = id => TD.areas.find(a => a.id === id);
   const SHORT = { dev: 'Dev', design: 'Design', lead: 'Lead', test: 'Testing' };   // fits small boxes
 
+  const hrs = h => T().realHours(UI.state(), h);     // project time with your CTO
+
   // "1.2 skill per $1K" — how much skill each dollar of wage buys.
   const value = p => p.s / p.w * 1000;
 
@@ -65,14 +67,14 @@
     UI.sheet({
       render() {
         const plan = T().repeatPlan(c, e), tm = plan.team;
-        const old = T().hoursFor(pr, e.staff.filter(x => TD.roles[x.r].area === 'dev'));
+        const old = hrs(T().hoursFor(pr, e.staff.filter(x => TD.roles[x.r].area === 'dev')));
         return `<div class="center"><div class="badge-ic lg">${Icon('laptop', 28)}</div><h2>Repeat ${pr.name}?</h2>
             <p>${plan.exact ? 'The whole team is free.' : "Some of the old team can't join:"}</p></div>
           <div class="card tight">
             ${plan.gone.length ? View.kv('Left the company', byRole(plan.gone)) : ''}
             ${plan.busy.length ? View.kv('On another project', byRole(plan.busy)) : ''}
             ${tm.added.length ? View.kv(tm.ok ? 'Standing in' : 'Could stand in', byRole(tm.added)) : ''}
-            ${tm.ok ? View.kv('Takes', `${Fmt.time(tm.hours * 3600)}${Math.abs(tm.hours - old) > 0.02 ? ` <span class="muted">(was ${Fmt.time(old * 3600)})</span>` : ''}`) + View.kv('Pays', `<span class="green">${Fmt.money(pr.pay)}</span>`) + View.kv('Their wages meanwhile', `<span class="red">${Fmt.money(tm.wages * tm.hours)}</span>`)
+            ${tm.ok ? View.kv('Takes', `${Fmt.time(hrs(tm.hours) * 3600)}${Math.abs(hrs(tm.hours) - old) > 0.02 ? ` <span class="muted">(was ${Fmt.time(old * 3600)})</span>` : ''}`) + View.kv('Pays', `<span class="green">${Fmt.money(pr.pay)}</span>`) + View.kv('Their wages meanwhile', `<span class="red">${Fmt.money(tm.wages * hrs(tm.hours))}</span>`)
               : Object.entries(tm.short).map(([k, n]) => View.kv(`Still missing: ${area(k).name.toLowerCase()}`, `<span class="red">${k === 'lead' ? `a lead with ${n}+ skill` : Fmt.count(n) + ' more skill'}</span>`)).join('')}
           </div>
           ${tm.ok ? `<button class="btn primary" data-act="go">${tm.added.length ? 'Start with stand-ins' : 'Start project'}</button>`
@@ -80,7 +82,7 @@
           <button class="btn" data-act="close-sheet">Cancel</button>`;
       },
       actions: {
-        go() { if (T().repeat(c, e.id, UI.now())) started(c, pr); },
+        go() { if (T().repeat(c, e.id, UI.now(), UI.state())) started(c, pr); },
         hire: k => { UI.closeSheet(); UI.open('itstaff', { uid: c.uid, role: TD.roles.find(r => r.area === k).id }); },
       },
     });
@@ -123,8 +125,18 @@
         <div class="card">
           ${View.kv('Desks', `${c.seats} of ${Fmt.count(TD.seatsMax)} max`)}
           ${c.deskUntil ? View.kv(`Adding ${c.deskAdd} desks`, View.timerPill('itd:t', (c.deskUntil - t) / 1000))
-            : `<div class="row3" style="margin-top:8px">${T().packs(c).map((p, i) => `<button class="btn small stack" data-act="itdesk" data-arg="${i}" data-dis="itd:${i}">+${p.add} desks<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(p.minutes * 60)}</span></button>`).join('')}</div>`}
+            : `<div class="row2" style="margin-top:8px">${T().packs(c).map((p, i) => `<button class="btn small stack" data-act="itdesk" data-arg="${i}" data-dis="itd:${i}">+${Fmt.count(p.add)} desks<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(T().deskMinutes(s, p) * 60)}</span></button>`).join('')}</div>`}
         </div>
+        ${View.section('Executives', 'for all your IT companies')}
+        <div class="list">${D.execs.map(x => {
+          const n = T().execRank(s, x.id), top = n === x.ranks.length;
+          return `<button class="item" data-act="itexec" data-arg="${x.id}">
+            <div class="badge-ic" style="${n ? '--c:var(--green)' : ''}">${Icon(x.icon, 20)}</div>
+            <div class="grow"><div class="name">${x.name}</div>
+              <div class="sub"><span>${n ? `${x.what} ${T().execSpeed(s, x.id)}× as fast` : `Makes ${x.what.toLowerCase()} faster`}</span></div></div>
+            <div class="right">${n ? `Rank ${n}` : 'Hire'}<div class="sub">${top ? 'top rank' : Fmt.money(x.ranks[n].price, true)}</div></div>
+            ${Icon('chevron-right', 18)}</button>`;
+        }).join('')}</div>
         ${View.section('Numbers')}
         <div class="card tight">
           ${View.kv('All wages paid', Fmt.money(c.costsPaid || 0))}
@@ -151,22 +163,99 @@
         if (!e) return;
         // Everyone free → straight back to work. Otherwise ask first.
         if (!T().repeatPlan(c, e).exact) return openRepeat(c, e);
-        if (T().repeat(c, e.id, UI.now())) started(c, T().project(e.proj));
+        if (T().repeat(c, e.id, UI.now(), UI.state())) started(c, T().project(e.proj));
       },
       itrepeatall(c) {
-        const n = T().repeatAll(c, UI.now());
+        const n = T().repeatAll(c, UI.now(), UI.state());
         if (n) UI.toast('laptop', `${n} projects started`, 'With the same teams');
       },
+      itexec(c, id) { openExec(id); },
       itrecent(c) { if (!showAll.delete(c.uid)) showAll.add(c.uid); },
       itresume(c) {
         if (T().resume(UI.state(), c, UI.now())) UI.toast('users', 'Back to work', 'Projects carry on');
       },
       itdesk(c, i) {
         const p = TD.seatPacks[i];
-        if (T().expand(UI.state(), c, Number(i), UI.now())) UI.toast('users', `Adding ${p.add} desks`, `Ready in ${Fmt.time(p.minutes * 60)}`);
+        if (T().expand(UI.state(), c, Number(i), UI.now())) UI.toast('users', `Adding ${p.add} desks`, `Ready in ${Fmt.time((c.deskUntil - UI.now()) / 1000)}`);
       },
     },
   };
+
+  /* ---------- An executive: ranks and prices ---------- */
+  function openExec(id) {
+    const x = D.execs.find(e => e.id === id);
+    UI.sheet({
+      render(p, s) {
+        const n = T().execRank(s, id), next = T().nextRank(s, id);
+        return `<div class="center"><div class="badge-ic lg">${Icon(x.icon, 28)}</div><h2>${x.name}</h2>
+            <p>${x.what} finish faster in every IT company you own, now and later. No salary, and never lost in a merger.</p></div>
+          <div class="list">${x.ranks.map((r, i) => `<div class="item">
+            <div class="badge-ic" style="${i < n ? '--c:var(--green)' : ''}">${Icon(i < n ? 'check' : x.icon, 18)}</div>
+            <div class="grow"><div class="name">Rank ${i + 1}</div><div class="sub">${i < n ? 'Done' : Fmt.money(r.price)}</div></div>
+            <div class="right green">${r.speed}× as fast</div></div>`).join('')}</div>
+          <p class="hint">Work that is already running keeps its time. Only what you start after this is faster.</p>
+          ${next ? `<button class="btn primary" data-act="go" data-dis="ix:no" ${s.cash < next.price ? 'disabled' : ''}>${n ? `Raise to rank ${n + 1}` : 'Hire'} for ${Fmt.money(next.price)}</button>` : ''}
+          <button class="btn" data-act="close-sheet">Close</button>`;
+      },
+      live(p, s) { const next = T().nextRank(s, id); return { 'ix:no': !next || s.cash < next.price }; },
+      actions: {
+        go() {
+          const s = UI.state();
+          if (T().hireExec(s, id)) UI.toast(x.icon, `${x.short}: rank ${T().execRank(s, id)}`, `${x.what} are now ${T().execSpeed(s, id)}× as fast`);
+        },
+      },
+    }, {});
+  }
+
+  /* ---------- Hire the whole team, and start ----------
+     Everything shown is worked out on a copy (planTeams), so the price
+     is exact: tapping the button hires those very people. */
+  function openTeams(uid, projId) {
+    const pr = T().project(projId);
+    UI.sheet({
+      render(p, s) {
+        const c = E.byUid(s, uid), plan = p.plan = T().planTeams(s, c, projId, p.n);
+        const pref = c.devPref || 'fast', roles = TD.roles.filter(r => plan.roles[r.id]);
+        const step = (d, label) => `<button class="btn small" data-act="step" data-arg="${d}">${label}</button>`;
+        return `<div class="center"><div class="badge-ic lg">${Icon('users', 28)}</div><h2>${pr.name}</h2>
+            <p>Hire everyone who is missing and start right away. Your free staff are used first.</p></div>
+          <div class="seg">
+            <button class="${pref === 'fast' ? 'on' : ''}" data-act="pref" data-arg="fast">Fastest: seniors</button>
+            <button class="${pref === 'cheap' ? 'on' : ''}" data-act="pref" data-arg="cheap">Cheapest: middles</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin:10px 0">
+            ${step(-1, '−1')}<div class="grow num" style="text-align:center;font-weight:700">${p.n} project${p.n === 1 ? '' : 's'}</div>${step(1, '+1')}${step(10, '+10')}${step('max', 'Max')}
+          </div>
+          <div class="card tight">
+            ${roles.map(r => View.kv(r.name, `+${Fmt.count(plan.roles[r.id])}`)).join('') || View.kv('New staff', 'nobody needed')}
+            ${View.kv('Desks', plan.desks ? `<span class="red">${Fmt.count(plan.desks)} too few</span>` : `${Fmt.count(plan.people)} of ${Fmt.count(T().freeSeats(c))} free`)}
+            ${View.kv('Takes', Fmt.time(plan.hours * 3600))}
+            ${View.kv('Pays', `<span class="green">${Fmt.money(pr.pay * p.n)}</span>`)}
+          </div>
+          <button class="btn primary" data-act="go" data-dis="ih:no" ${plan.ok ? '' : 'disabled'}>${plan.people ? 'Hire' : 'Start'} for ${Fmt.money(plan.cost)}${plan.people ? ' &amp; start' : ''}</button>
+          <button class="btn" data-act="self">Choose staff myself</button>
+          <button class="btn" data-act="close-sheet">Close</button>`;
+      },
+      live: (p, s) => ({ 'ih:no': !p.plan || !!p.plan.desks || !!E.byUid(s, uid).strike || s.cash < p.plan.cost }),
+      actions: {
+        pref(k) { E.byUid(UI.state(), uid).devPref = k; return 'keep'; },
+        step(d, el, p) {
+          const s = UI.state();
+          p.n = d === 'max' ? T().planTeams(s, E.byUid(s, uid), projId, 200, true).n : Math.max(1, Math.min(200, p.n + Number(d)));
+          return 'keep';
+        },
+        go(k, el, p) {
+          const c = E.byUid(UI.state(), uid), done = T().hireTeams(UI.state(), c, projId, p.n, UI.now());
+          if (!done) { UI.toast('alert', 'Not enough cash or desks', '', true); return 'keep'; }
+          UI.toast('laptop', `${done.n > 1 ? done.n + ' × ' : ''}${pr.name} started`, done.people ? `${Fmt.count(done.people)} people hired` : 'With your free staff');
+        },
+        self() {
+          const c = E.byUid(UI.state(), uid), k = Object.keys(T().team(c, projId).short)[0] || 'dev';
+          UI.closeSheet(); UI.open('itstaff', { uid, role: TD.roles.find(r => r.area === k).id });
+        },
+      },
+    }, { n: 1 });
+  }
 
   /* ---------- Projects list ---------- */
   function needRow(c, pr) {
@@ -204,7 +293,7 @@
             <div class="item" style="padding:0 0 8px">
               <div class="badge-ic" style="--c:${E.type('it').accent}">${Icon('laptop', 20)}</div>
               <div class="grow"><div class="name">${pr.name}</div>
-                <div class="sub"><span>${Icon('clock', 13)} ${tm.ok ? Fmt.time(tm.hours * 3600) : Fmt.time(pr.hours * 3600) + ' (middles)'}</span>${tm.ok ? `<span>${tm.people} people</span>` : ''}</div></div>
+                <div class="sub"><span>${Icon('clock', 13)} ${tm.ok ? Fmt.time(hrs(tm.hours) * 3600) : Fmt.time(hrs(pr.hours) * 3600) + ' (middles)'}</span>${tm.ok ? `<span>${tm.people} people</span>` : ''}</div></div>
               <div class="right green">${Fmt.money(pr.pay, true)}<div class="sub">${tm.ok ? '<span class="green">Ready</span>' : 'pays'}</div></div>
               <button class="icon-btn" data-act="pin" data-arg="${pr.id}" aria-label="${pinned ? 'Unpin' : 'Pin to top'}" style="color:${pinned ? 'var(--accent)' : 'var(--muted)'}">${Icon('pin', 18)}</button>
             </div>
@@ -215,8 +304,9 @@
                 <button class="icon-btn" data-act="many" data-arg="${pr.id}:1" aria-label="More">${Icon('plus', 18)}</button>
                 <button class="btn small" data-act="many" data-arg="${pr.id}:max">Max</button>
               </div>
-              <button class="btn primary" style="margin-top:8px" data-act="startmany" data-arg="${pr.id}" ${!c.strike && T().maxStarts(c, pr.id, n) >= n ? '' : 'disabled'}>Start ×${n}</button>`
-            : `<button class="btn ${tm.ok ? 'primary' : ''}" style="margin-top:8px" data-act="pick" data-arg="${pr.id}">${tm.ok ? 'Start' : 'See what\'s missing'}</button>`}
+              <button class="btn primary" style="margin-top:8px" data-act="startmany" data-arg="${pr.id}" ${!c.strike && T().maxStarts(c, pr.id, n) >= n ? '' : 'disabled'}>Start ×${n}</button>
+              <button class="btn" style="margin-top:8px" data-act="teams" data-arg="${pr.id}" ${c.strike ? 'disabled' : ''}>Hire whole teams</button>`
+            : `<button class="btn ${tm.ok ? 'primary' : ''}" style="margin-top:8px" data-act="${tm.ok ? 'pick' : 'teams'}" data-arg="${pr.id}" ${c.strike ? 'disabled' : ''}>${tm.ok ? 'Start' : 'Hire the whole team'}</button>`}
           </div>`;
         }).join('')}`;
     },
@@ -233,6 +323,7 @@
         if (n) UI.toast('laptop', `${n} × ${T().project(id).name} started`, `${c.jobs.length} projects in progress`);
       },
       pick(id, el, p) { openStart(p.uid, id); },
+      teams(id, el, p) { openTeams(p.uid, id); },
     },
   });
 
@@ -253,8 +344,8 @@
             <p>Pays <b class="green">${Fmt.money(pr.pay)}</b> when delivered.</p></div>
           <div class="card tight">
             ${View.kv('Team', `${tm.people} people`)}
-            ${View.kv('Takes', Fmt.time(tm.hours * 3600))}
-            ${View.kv('Their wages meanwhile', `<span class="red">${Fmt.money(tm.wages * tm.hours)}</span>`)}
+            ${View.kv('Takes', Fmt.time(hrs(tm.hours) * 3600))}
+            ${View.kv('Their wages meanwhile', `<span class="red">${Fmt.money(tm.wages * hrs(tm.hours))}</span>`)}
           </div>
           <button class="btn primary" data-act="go">Start project</button>
           <button class="btn" data-act="close-sheet">Cancel</button>`;
