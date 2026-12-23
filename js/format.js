@@ -60,7 +60,17 @@ const Fmt = (() => {
     return d + 'd ' + (h % 24) + 'h';
   }
 
+  // The other way round: "20B", "$1.5t", "500 million", "2,000,000" → a
+  // number. null if it isn't one.
+  const WORDS = { thousand: 1, million: 2, billion: 3, trillion: 4, mn: 2, bn: 3, tn: 4 };
+  function parse(text) {
+    const m = /^\$?(\d+\.?\d*|\.\d+)([a-z]*)$/.exec(String(text).toLowerCase().replace(/[\s,]/g, ''));
+    if (!m) return null;
+    const i = WORDS[m[2]] || SUFFIX.findIndex(x => x.toLowerCase() === m[2]);
+    return i < 0 ? null : Number(m[1]) * Math.pow(1000, i);
+  }
+
   const pct = (x, digits = 0) => (x * 100).toFixed(digits) + '%';
 
-  return { setStyle, short, num, money, perHr, count, time, pct };
+  return { setStyle, short, num, money, perHr, count, time, pct, parse };
 })();

@@ -264,9 +264,20 @@ const UI = (() => {
      rebuilds with the value tidied up to the allowed range. */
   const numTarget = el => (sheet && el.closest('#sheet-root') ? sheet.p : top().p);
   // Log sliders (data-log="min:max:step"): position 0…1000 ↔ value.
-  const logPos = (v, min, max) => Math.round(Math.log(v - min + 1) / Math.log(max - min + 1) * 1000);
+  // With a 4th number (data-log="0:max:step:from", View.moneyPicker) the far
+  // left is 0 and the rest runs from `from` to max, so no part of the
+  // slider is wasted on amounts too small to matter.
+  const logPos = (v, min, max, from) => from
+    ? (v < from ? 0 : Math.min(1000, Math.round(1 + Math.log(v / from) / Math.log(max / from) * 999)))
+    : Math.round(Math.log(v - min + 1) / Math.log(max - min + 1) * 1000);
   function logValue(el) {
-    const [min, max, step] = el.dataset.log.split(':').map(Number);
+    const [min, max, step, from] = el.dataset.log.split(':').map(Number);
+    if (from) {
+      if (Number(el.value) < 1) return 0;
+      const x = from * Math.pow(max / from, (Number(el.value) - 1) / 999);
+      const unit = Math.pow(10, Math.floor(Math.log10(x) + 1e-9) - 1);     // two digits: 12B, 13B…
+      return Math.round(x / unit) * unit;
+    }
     const v = min + Math.exp(Number(el.value) / 1000 * Math.log(max - min + 1)) - 1;
     // Round to a tidy number: 1, 2…, 10, 20…, 100, 200… (whole steps).
     const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v - min))) - 1));
@@ -274,6 +285,11 @@ const UI = (() => {
     return Math.max(min, Math.min(max, r));
   }
   function tidy(el) {
+    // A money box: "20B". Nonsense leaves the value as it was.
+    if (el.dataset.money) {
+      const x = Fmt.parse(el.value);
+      return x === null ? numTarget(el)[el.dataset.num] : Math.min(Number(el.dataset.money), Math.round(x));
+    }
     if (el.dataset.log) return logValue(el);
     const min = Number(el.min), max = Number(el.max), step = Number(el.step) || 1;
     const v = Math.round(Number(el.value) / step) * step;
@@ -289,7 +305,7 @@ const UI = (() => {
     numTarget(el)[key] = v;
     document.querySelectorAll(`[data-num="${key}"]`).forEach(x => {
       if (x === el) return;
-      if (x.dataset.log) { const [mn, mx] = x.dataset.log.split(':').map(Number); x.value = logPos(v, mn, mx); } else x.value = v;
+      if (x.dataset.log) { const [mn, mx, , from] = x.dataset.log.split(':').map(Number); x.value = logPos(v, mn, mx, from); } else x.value = x.dataset.money ? Fmt.short(v) : v;
     });
     refresh();
   }

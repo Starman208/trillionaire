@@ -233,6 +233,9 @@ a { color: var(--accent); text-decoration: none; }
 .item .sub span { display: inline-flex; align-items: center; gap: 4px; }
 .item .right { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .item .right .sub { justify-content: flex-end; }
+/* A price inside a button takes the button's own text colour, not the grey of the row around it. */
+.item .btn .sub, .tile .btn .sub, .hub .btn .sub { color: inherit; }
+.btn.primary .sub { opacity: 1; }
 .item > .ic:last-child { color: var(--muted); }
 
 /* Coloured icon square (each business type has its own colour) */

@@ -262,10 +262,12 @@ const ManagerView = (() => {
   /* ---------- "Always keep at least $X" ---------- */
   function openKeep() {
     const s = UI.state();
+    // Cash goes up and down, so a day of income counts too.
+    const rich = Math.max(s.cash, s.keepCash, E.totalIncomePerHr(s, UI.now()) * 24);
     UI.sheet({
       render: p => `<div class="center"><div class="badge-ic lg">${Icon('lock', 28)}</div>
           <h2>Always keep at least</h2><p>Managers never spend below this, except to pay tax.</p></div>
-        ${View.numPicker('keep', { label: 'Cash', value: p.keep, min: 0, max: Math.max(1e6, Math.ceil(s.cash / 1000) * 1000, s.keepCash), step: 1000, prefix: '$', chips: [0, 1e5, 1e6, 1e9].filter(x => x <= Math.max(1e6, s.cash)) })}
+        ${View.moneyPicker('keep', { label: 'Cash', value: p.keep, rich })}
         ${View.kv('They leave alone', '', 'mk:now')}
         <button class="btn primary" data-act="save">Save</button><button class="btn" data-act="close-sheet">Cancel</button>`,
       live: p => ({ 'mk:now': Fmt.money(p.keep) }),

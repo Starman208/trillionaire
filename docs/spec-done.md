@@ -1674,3 +1674,8 @@ Dec 2026 change batch (Tushar), done:
   `repeat` and `repeatAll` take the save as their last argument for this: leave it out and the CTO is ignored.
 - Desk times: `deskMinutes(s, pack)` = COO, headquarters and board.
 - `planTeams` runs the hiring on a copy; hires come from `c.seed`, so `hireTeams` gets the same people at the same price.
+
+### v3.6.1 (23 Dec 2026): two small fixes
+- Prices inside a button take the button's text colour (`.item .btn .sub` in the CSS); they were grey on blue in list rows.
+- `View.moneyPicker` (common.js) for big amounts: type "20B" (`Fmt.parse`), slider and chips scale with `rich`. Used for
+  "Always keep at least". Use it instead of `numPicker` whenever the amount can run into billions.

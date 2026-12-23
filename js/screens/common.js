@@ -149,6 +149,23 @@ const View = (() => {
     </div>`;
   }
 
+  /* A number picker for big amounts of money. You can type "20B" or "500M".
+     rich = roughly how much money you have to do with: the slider and the
+     chips are built around it, so they fit a $1M game and a $1T game.
+     Typing may go above the slider's end. */
+  function moneyPicker(key, o) {
+    const v = o.value, p10 = Math.pow(10, Math.floor(Math.log10(Math.max(1e4, o.rich)) + 1e-9));
+    const max = Math.max(p10 * 100, v), from = p10 / 1000;
+    const chips = [0, p10 / 100, p10 / 10, p10, p10 * 10];
+    return `<div class="picker">
+      <div class="picker-top"><span class="k">${o.label}</span>
+        <label class="num-box">$<input type="text" autocomplete="off" autocapitalize="characters" data-num="${key}" data-money="1e18" value="${Fmt.short(v)}" style="width:110px"></label></div>
+      <input type="range" data-num="${key}" min="0" max="1000" step="1" value="${UI.logPos(v, 0, max, from)}" data-log="0:${max}:1:${from}">
+      <div class="qty-chips">${chips.map(k => `<button data-act="setnum" data-arg="${key}:${k}" class="${k === v ? 'on' : ''}">${k ? '$' + Fmt.short(k) : 'None'}</button>`).join('')}</div>
+      <p class="hint">Type an amount like 500M, 20B or 1.5T.</p>
+    </div>`;
+  }
+
   // How long something takes if you start it now (headquarters → Research): '8h', '6h 48m'.
   const hours = h => { const x = E.quick(UI.state(), h); return Number.isInteger(x) ? x + 'h' : Fmt.time(x * 3600); };
   const kv = (k, v, live) => `<div class="kv"><span class="k">${k}</span><span class="v"${live ? ` data-live="${live}"` : ''}>${v}</span></div>`;
@@ -254,5 +271,5 @@ const View = (() => {
     });
   }
 
-  return { typeIcon, logo, hero, status, screenFor, timerPill, qtySheet, numPicker, openBoost, openRush, starCost, companyRow, companyRowLive, hours, kv, money3, section, closeButton, askClose, payTaxHere };
+  return { typeIcon, logo, hero, status, screenFor, timerPill, qtySheet, numPicker, moneyPicker, openBoost, openRush, starCost, companyRow, companyRowLive, hours, kv, money3, section, closeButton, askClose, payTaxHere };
 })();
