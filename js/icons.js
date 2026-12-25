@@ -39,6 +39,7 @@ const Icon = (() => {
     'map-pin': '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
     merge: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M6 8c0 4 4 4 10 4"/>',
+    watch: '<circle cx="12" cy="12" r="6"/><path d="M12 9.5V12l1.8 1.2M8.8 6.9L9.5 2h5l.7 4.9M8.8 17.1l.7 4.9h5l.7-4.9"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     coins: '<circle cx="9" cy="9" r="6"/><path d="M14.5 6.6A6 6 0 1 1 6.6 14.5"/>',
     receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',

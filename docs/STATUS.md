@@ -1,6 +1,9 @@
 # Status: not yet confirmed, and open questions (read only when asked about status)
 
 Not yet confirmed or tested:
+- Batch 43 (v3.10): the Items tab, all six shops, every filter, buying, selling and the lobby were tried in the browser at iPhone size with
+  an invented save, dark and light; all 206 photos loaded. Both real backups run 30 days ahead with the same fortune as in v3.9. Not tried:
+  the iPhone. Open question: a $25 watch counts for "Items owned" (75 Stars in all for 50 items) and a Hobie Cat for the "Jet set" badge.
 - Batch 42 (v3.9): both mergers, both company screens, planning, test drives, managers, to-dos and the round were tapped through in the browser
   at iPhone size with an invented save, dark and light. Both real backups run 30 days ahead with exactly the same cash as in v3.8. Not tried:
   the iPhone, and a super merger on Tushar's real save.

@@ -183,7 +183,7 @@ const Economy = (() => {
       expanded: {},         // expansions waiting for a new company (see expansion.js)
       perks: {},            // merged business type → time its perk was earned
       keepCash: 0,          // managers never spend below this (see managers.js)
-      items: [],            // cars, jets, homes, paintings… (see items.js)
+      items: [],            // cars, jets, homes, watches… (see items.js)
       nextItem: 1,          // gives each item a unique number
       itemsSpent: 0,
       hq: null,             // your headquarters (see hq.js)

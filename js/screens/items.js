@@ -3,9 +3,9 @@
    ---------------------------------------------------------------------
    items     the tab's home: what your things are worth, the places
              where they live (Garage, Hangar, Harbour, Residences, My
-             collection) and the shops
-   shop      one shop: cars by brand, jets, yachts, homes, or the art
-             market. Tap a model to open the configurator sheet.
+             collection, Watch box) and the shops
+   shop      one shop, with filter buttons (groups; cars by brand
+             too). Tap a model to open the configurator sheet.
    owned     your things of one kind, sorted; tap one to see it or sell
    The rules (prices, buying, selling) are in js/items.js.
    ===================================================================== */
@@ -15,6 +15,10 @@
 
   // Cheapest model of a list ("Price from …").
   const from = list => Math.min(...list.map(m => m.price));
+  // A row of filter buttons; act = the action that remembers the choice.
+  const row = (act, names, on) => `<div class="seg">${names.map(n => `<button class="${n === on ? 'on' : ''}" data-act="${act}" data-arg="${n}">${n}</button>`).join('')}</div>`;
+  // The big photo. Paintings, watches and tall photos are shown whole, not cropped.
+  const wide = (c, m) => Media.photo(m.wiki, c.icon, 'wide' + (c.unique || c.whole || m.whole ? ' art' : ''));
 
   /* ---------- Items tab home ---------- */
   UI.screen('items', {
@@ -31,7 +35,7 @@
       };
       const shop = c => `<button class="item" data-act="open" data-to="shop" data-cat="${c.id}">
           ${Media.photo(c.list[c.unique ? 0 : c.list.length - 1].wiki, c.icon, 'thumb')}
-          <div class="grow"><div class="name">${c.shop}</div><div class="sub">${c.list.length} ${c.unique ? 'paintings' : 'models'} · from ${Fmt.money(Items.basePrice(s, { price: from(c.list) }), true)}</div></div>
+          <div class="grow"><div class="name">${c.shop}</div><div class="sub">${c.list.length} ${c.word || 'models'} · from ${Fmt.money(Items.basePrice(s, { price: from(c.list) }), true)}</div></div>
           ${Icon('chevron-right', 18)}</button>`;
       return `<div class="card">
           <div class="big-money">${Fmt.money(total)}</div>
@@ -51,37 +55,39 @@
     title: p => Items.cat(p.cat).shop,
     render(p, s) {
       const c = Items.cat(p.cat);
-      let list = c.list.slice().sort((a, b) => a.price - b.price);
-      let filter = '';
+      p.group = p.group || 'All';
+      let list = Items.group(c.id, p.group).sort((a, b) => a.price - b.price);
+      let filter = row('group', ['All', ...c.groups.map(g => g.name)], p.group);
       if (c.id === 'car') {
-        // Brand filter (like the showroom's brand cards).
-        const brands = [...new Set(c.list.map(m => m.brand))];
-        p.brand = p.brand || 'All';
-        filter = `<div class="seg">${['All', ...brands].map(b => `<button class="${p.brand === b ? 'on' : ''}" data-act="brand" data-arg="${b}">${b}</button>`).join('')}</div>`;
-        if (p.brand !== 'All') list = list.filter(m => m.brand === p.brand);
+        // A second row for the brand: only brands that are in the chosen group.
+        const brands = [...new Set(list.map(m => m.brand))].sort();
+        p.brand = p.brand || 'All brands';
+        filter += row('brand', ['All brands', ...brands], p.brand);
+        if (p.brand !== 'All brands') list = list.filter(m => m.brand === p.brand);
       }
       if (c.unique) {
         p.show = p.show || 'market';
         filter = `<div class="seg"><button class="${p.show === 'market' ? 'on' : ''}" data-act="show" data-arg="market">Market</button>
-          <button class="${p.show === 'mine' ? 'on' : ''}" data-act="show" data-arg="mine">My collection (${Items.owned(s, c.id).length})</button></div>`;
+          <button class="${p.show === 'mine' ? 'on' : ''}" data-act="show" data-arg="mine">My collection (${Items.owned(s, c.id).length})</button></div>${filter}`;
         list = list.filter(m => Items.ownsUnique(s, c.id, m.id) === (p.show === 'mine'));
       }
       const card = m => {
-        const mine = c.unique && Items.ownsUnique(s, c.id, m.id);
+        const mine = Items.taken(s, c.id, m.id), opts = c.options.length;
         return `<div class="card vehicle">
-          ${Media.photo(m.wiki, c.icon, 'wide' + (c.unique ? ' art' : ''))}
+          ${wide(c, m)}
           <div class="name" style="font-weight:600;font-size:17px">${m.name}</div>
-          <div class="sub muted">${m.by || (c.options.length ? 'Price from' : '')} ${c.unique ? '' : Fmt.money(Items.basePrice(s, m))}</div>
-          ${c.unique ? View.kv('Price', Fmt.money(Items.basePrice(s, m))) : ''}
-          ${mine ? `<button class="btn" style="margin-top:8px" data-act="open" data-to="owned" data-cat="${c.id}">${Icon('check', 18)} In your collection</button>`
-            : `<button class="btn primary" style="margin-top:8px" data-act="cfg" data-arg="${m.id}" ${!c.options.length && s.cash < Items.basePrice(s, m) ? 'disabled' : ''}>
-                ${c.options.length ? 'Configure' : `Buy for ${Fmt.money(Items.basePrice(s, m), true)}`}</button>`}
+          <div class="sub muted">${opts ? `${m.once ? 'One of a kind · price' : 'Price'} from ${Fmt.money(Items.basePrice(s, m))}` : m.by}</div>
+          ${opts ? '' : View.kv('Price', Fmt.money(Items.basePrice(s, m)))}
+          ${mine ? `<button class="btn" style="margin-top:8px" data-act="open" data-to="owned" data-cat="${c.id}">${Icon('check', 18)} ${c.unique ? 'In your collection' : `Yours: see your ${c.place.toLowerCase()}`}</button>`
+            : `<button class="btn primary" style="margin-top:8px" data-act="cfg" data-arg="${m.id}" ${!opts && s.cash < Items.basePrice(s, m) ? 'disabled' : ''}>
+                ${opts ? 'Configure' : `Buy for ${Fmt.money(Items.basePrice(s, m), true)}`}</button>`}
         </div>`;
       };
       return `${filter}${list.length ? list.map(card).join('')
-        : `<div class="card empty">${Icon(c.icon, 34)}<div>${c.unique && p.show === 'mine' ? 'No paintings yet. Buy one at the market.' : 'Everything here is sold.'}</div></div>`}`;
+        : `<div class="card empty">${Icon(c.icon, 34)}<div>${c.unique && p.show === 'mine' ? 'No paintings here yet. Buy one at the market.' : 'Everything here is sold.'}</div></div>`}`;
     },
     actions: {
+      group: (g, el, p) => { p.group = g; p.brand = ''; },
       brand: (b, el, p) => { p.brand = b; },
       show: (v, el, p) => { p.show = v; },
       cfg: (id, el, p) => openConfigurator(p.cat, id),
@@ -96,9 +102,9 @@
         const price = Items.price(catId, id, p, s);
         const opts = c.options.map(o => `<div style="font-size:13px;color:var(--muted);margin:6px 2px 0">${o.name}</div>
           <div class="seg">${o.choices.map(([name, pct], i) => `<button class="${(p[o.key] || 0) === i ? 'on' : ''}" data-act="opt" data-arg="${o.key}:${i}">${name}${pct ? ` +${Math.round(pct * 100)}%` : ''}</button>`).join('')}</div>`).join('');
-        return `${Media.photo(m.wiki, c.icon, 'wide' + (c.unique ? ' art' : ''))}
+        return `${wide(c, m)}
           <h2 style="margin:0 0 2px">${m.name}</h2>
-          <p class="muted" style="margin:0 0 10px">${m.by || m.brand || c.name}</p>
+          <p class="muted" style="margin:0 0 10px">${m.by || m.brand || (m.once ? 'One of a kind' : c.name)}</p>
           ${opts}
           <div class="card tight">
             ${View.kv('Base price', Fmt.money(Items.basePrice(s, m)))}
@@ -154,7 +160,7 @@
         if (!x) return;
         const c = Items.cat(x.cat), m = Items.model(x.cat, x.id);
         UI.sheet({
-          render: () => `${Media.photo(m.wiki, c.icon, 'wide' + (c.unique ? ' art' : ''))}
+          render: () => `${wide(c, m)}
             <h2 style="margin:0 0 2px">${m.name}</h2>
             <p class="muted" style="margin:0 0 10px">${m.by || Items.optsText(x) || 'Standard'}</p>
             <div class="card tight">${View.kv('Paid', Fmt.money(x.price))}${View.kv('Sells for', Fmt.money(Items.sellPrice(x)))}</div>

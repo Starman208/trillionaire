@@ -160,7 +160,7 @@ const Story = (() => {
       if (car) add(car.at || car.until - E.mechanics.carmaker.devTime(car.group), { k: 'car', name: car.name, group: car.group });
     }
     for (const x of s.props) add(x.at, { k: 'prop', id: x.id, price: D.realEstate.cats.flatMap(c => c.list).find(m => m.id === x.id).price });
-    for (const x of s.items) if (x.cat !== 'car') add(x.at, { k: 'item', cat: x.cat, id: x.id, price: x.price });
+    for (const x of s.items) if (Items.logged(x.cat)) add(x.at, { k: 'item', cat: x.cat, id: x.id, price: x.price });
     st.log.sort((a, b) => a.at - b.at);
     trim(st);
     return st;

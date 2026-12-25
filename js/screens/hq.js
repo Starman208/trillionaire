@@ -39,7 +39,7 @@
     if (!s.hq.lobby) return `<div class="card"><p class="hint" style="margin:0 0 10px">Show off up to ${K.lobby.places} of your cars, paintings, jets and other items.</p>
       <button class="btn primary" data-act="lobby" data-dis="hq:nolobby">Build the lobby <span class="sub">${Fmt.money(K.lobby.price, true)}</span></button></div>`;
     const show = HQ.onShow(s);
-    return `${show.map(x => { const m = Items.model(x.cat, x.id), c = Items.cat(x.cat); return `${Media.photo(m.wiki, c.icon, 'wide' + (c.unique ? ' art' : ''))}<p class="hint" style="margin:-4px 0 12px;text-align:center">${m.name}</p>`; }).join('')}
+    return `${show.map(x => { const m = Items.model(x.cat, x.id), c = Items.cat(x.cat); return `${Media.photo(m.wiki, c.icon, 'wide' + (c.unique || c.whole || m.whole ? ' art' : ''))}<p class="hint" style="margin:-4px 0 12px;text-align:center">${m.name}</p>`; }).join('')}
       <button class="btn" data-act="pick">${show.length ? 'Change what is on show' : 'Choose what to show'}</button>`;
   }
 

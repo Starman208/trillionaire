@@ -15,4 +15,7 @@ rehearsed in a throwaway copy on 25 Dec 2026: every game file matched and all te
    would fail there. The backup file from step 1 avoids that too.
    After v3.9 the save may hold an **Online megastore** or a **Robotaxi company**. v3.6.1 doesn't know either, so it would crash at the
    start: only go back with a backup file made before that merger.
+   After v3.10 the save may hold **new items** (cars, aircraft, yachts, homes or watches from batch 43). v3.6.1 should start, but doesn't know
+   them: opening the garage, hangar and so on, the headquarters lobby or Company history with such an item in it fails, and watches can't be
+   seen or sold. Sell the new items first, or use a backup file from before them. Older items are fine at any price paid.
 4. Run the tests, publish, then update "Where we are" in CLAUDE.md.

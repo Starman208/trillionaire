@@ -1,9 +1,9 @@
 /* =====================================================================
-   items.js — RULES FOR THE ITEMS TAB (cars, jets, yachts, homes, art)
+   items.js — RULES FOR THE ITEMS TAB (cars, jets, yachts, homes, art, watches)
    ---------------------------------------------------------------------
    Items earn nothing. You buy them to show off, and they count toward
    your fortune at the price you paid. Selling one gives back 70%.
-   What's for sale is in data.js → items.
+   What's for sale is in data.js → items, data/cars.js and data/vanity.js.
 
    Each thing you own is saved in s.items as
      { n: 7, cat: 'car', id: 'sf90', price: 598000,
@@ -20,6 +20,16 @@ const Items = (() => {
   const model = (catId, id) => cat(catId).list.find(m => m.id === id);
   const owned = (s, catId) => (s.items || []).filter(x => !catId || x.cat === catId);
   const ownsUnique = (s, catId, id) => owned(s, catId).some(x => x.id === id);
+  // Only one in the world: every painting, and named ships and castles (`once`).
+  const oneOff = (catId, id) => !!(cat(catId).unique || model(catId, id).once);
+  const taken = (s, catId, id) => oneOff(catId, id) && ownsUnique(s, catId, id);
+  // The items behind one filter button ('All' = the whole shop).
+  function group(catId, name) {
+    const c = cat(catId), g = c.groups.find(x => x.name === name);
+    return g ? c.list.filter(m => g.ids.includes(m.id)) : c.list.slice();
+  }
+  // Cars and watches stay out of Company history: people buy too many of them.
+  const logged = catId => !cat(catId).quiet;
 
   // Everything costs 10% less with the Online megastore's perk. You can't make
   // money with it: selling gives back 70% of what YOU paid.
@@ -33,7 +43,7 @@ const Items = (() => {
   }
 
   function canBuy(s, catId, id, opts) {
-    if (cat(catId).unique && ownsUnique(s, catId, id)) return false;
+    if (taken(s, catId, id)) return false;
     return s.cash >= price(catId, id, opts, s);
   }
 
@@ -45,20 +55,20 @@ const Items = (() => {
     s.cash -= p;
     s.items.push(x);
     s.itemsSpent = (s.itemsSpent || 0) + p;
-    // Cars are small change; the rest goes in the company history.
-    if (catId !== 'car') E.note(s, now, { k: 'item', cat: catId, id, price: p });
+    if (logged(catId)) E.note(s, now, { k: 'item', cat: catId, id, price: p });
     E.deal(s, `Bought ${model(catId, id).name}`, p);
     return x;
   }
 
-  const sellPrice = x => x.price * I.sellBack;
+  // Whole dollars: 775 billion × 0.7 is a hair under 542.5 billion for a computer.
+  const sellPrice = x => Math.round(x.price * I.sellBack);
   function sell(s, n, now = s.lastTick) {
     const i = s.items.findIndex(x => x.n === n);
     if (i < 0) return 0;
     const x = s.items[i], got = sellPrice(x);
     s.cash += got;
     s.items.splice(i, 1);
-    if (x.cat !== 'car') E.note(s, now, { k: 'unitem', cat: x.cat, id: x.id, got });
+    if (logged(x.cat)) E.note(s, now, { k: 'unitem', cat: x.cat, id: x.id, got });
     E.deal(s, `Sold ${model(x.cat, x.id).name}`, got);
     return got;
   }
@@ -73,7 +83,7 @@ const Items = (() => {
       .map(o => `${o.choices[x.opts[o.key]][0]} ${o.name.toLowerCase()}`).join(', ');
   }
 
-  return { cat, model, owned, ownsUnique, basePrice, price, canBuy, buy, sellPrice, sell, value, optsText };
+  return { cat, model, owned, ownsUnique, oneOff, taken, group, logged, basePrice, price, canBuy, buy, sellPrice, sell, value, optsText };
 })();
 
 if (typeof module !== 'undefined') module.exports = Items;

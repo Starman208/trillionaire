@@ -23,6 +23,9 @@ Only decisions and work still to come. Finished work is described in `docs/spec-
 
 ## Feature decisions (do not change without asking)
 Lasting decisions about one feature each. Every batch adds its own here, one or two lines.
+- **Things to show off** (batch 43): cheap items keep real prices, then prices climb to $1T, so the top ones stay a goal. Named
+  ships, castles and palaces exist once (`once: true`), like paintings; you can buy them again after selling. Owned items always
+  keep the price that was paid. Never mention real owners. Cars and watches stay out of Company history (`quiet: true`).
 - Stars a day (batch 26): check-in streak 20→50, daily goals 200 (250 a day together), weekly challenge 150, world
   event goal 40, endless milestones. None of it pays in dev mode.
 - Takeovers (batch 27): sellers are made-up people, never real billionaires. A bought company's
@@ -140,7 +143,8 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 40. Real rocket launches for the Space agency, v3.7 (built 25 Dec 2026; details in spec-done.md)
 - [x] 41. Faster check-ins: Next button, sorting My companies, v3.8 (built 25 Dec 2026; details in spec-done.md)
 - [x] 42. Super mergers: Online megastore, Robotaxi company, v3.9 (built 25 Dec 2026; details in spec-done.md)
-- Nothing after 42 is agreed yet: the next step is a planning session
+- [x] 43. New things to show off: 81 items, watches, new prices, v3.10 (built 25 Dec 2026; details in spec-done.md)
+- Nothing after 43 is agreed yet: 44 to 48 are only ideas (see "Liked by Tushar" below), so the next step is a planning session
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
 **Rule (Tushar, 22 Dec 2026):** every new core business must be an ingredient of a merger. Agree
@@ -174,6 +178,19 @@ Tushar picked these from a list of suggestions. The numbers are examples, not de
   a keepsake for that week, back the next year.
 - **Challenge runs:** a separate short game with a twist ("$10M in 3 days without managers") while the main game keeps
   running; a win puts a trophy in it. Needs its own save, like developer mode.
+
+**Liked by Tushar (25 Dec 2026), details not agreed, don't build yet.** Proposed order after batch 43:
+44 Real holidays (live before 1 January, for New Year), 45 Business trips + Empire map, 46 Shareholder votes, 47 Rescue
+deals, 48 Manager careers.
+- **Business trips** (Items): send a jet or yacht to a real city for 8 to 24 hours, then choose 1 of 3 deals. Each city
+  visited lights up on the Empire map.
+- **Shareholder votes** (Investing): from a 5% stake, vote at regular meetings: a bigger dividend until the next one, or
+  a small rise for good. At 10% your vote always wins.
+- **Rescue deals** (Business): a struggling company is offered every few days. Three clues, two tries to fix it, then
+  sell. No slot; at worst you lose part of what you paid.
+- **Manager careers:** after two weeks in a job a manager gets a speciality you choose. By hand must still earn a little more.
+
+Suggested 25 Dec 2026, not picked: a racing team for your cars, choosing tenants for properties.
 
 Suggested but not picked: research tree, taking a company public, mega projects, auction house,
 your own museum. Don't build these.

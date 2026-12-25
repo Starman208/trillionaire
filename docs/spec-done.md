@@ -89,6 +89,61 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 43 details: New things to show off, v3.10 (agreed and built 25 Dec 2026)
+He asked for more cars, yachts, planes and homes, and left the prices to Claude: the top ones should cost billions, and
+existing items may change price too. **81 new items, 11 watches, new prices for the old ones.** Bold = new item.
+
+**Prices** (cheap ones stay real, so the early game can still buy them; then they climb steeply)
+
+- **Cars (49 -> 79).** Unchanged, under $200K: Mini, MX-5, Golf, Mustang, Supra, Corvette, Model S, X7, Land Cruiser, Cayenne,
+  Lexus LC, Cybertruck, Taycan, 8 Series, Range Rover, GT-R, M5, 911, AMG GT, R8, G-Class.
+  - Everyday, new: **Fiat 500** $20K, **Volkswagen Beetle** $30K, **Toyota Hilux** $45K, **Honda Civic Type R** $46K, **DMC DeLorean** $70K, **Audi RS 6** $130K
+  - Sports and luxury: E-Type $1M, **Ferrari Testarossa** $1.5M, Continental GT $2M, Urus $2M, MC20 $2.5M, Huracan $3M, DB12 $3M,
+    720S $5M, Ferrari 296 $6M, **Lamborghini Temerario** $8M, Cullinan $8M, Purosangue $10M, Spectre $12M, Phantom $15M, SF90 $20M, Revuelto $25M
+  - Supercars: **Lancia Stratos** $40M, **Lexus LFA** $50M, **Lamborghini Countach** $60M, **Aston Martin DB5** $80M, **Aston Martin Valhalla** $100M,
+    **AC Cobra** $120M, **Porsche Carrera GT** $150M, McLaren P1 $200M, **Porsche 918 Spyder** $200M, 300 SL $250M, **Porsche 959** $250M,
+    **Bugatti Veyron** $300M, **McLaren W1** $350M, Nevera $400M, **Lotus Evija** $400M, **Ferrari Daytona SP3** $500M, **Lamborghini Miura** $500M
+  - Hypercars: **Pagani Utopia** $1B, AMG One $1.2B, Jesko $1.5B, F40 $1.5B, **Gordon Murray Automotive T.50** $2B, Huayra $2B, Chiron $2.5B,
+    Valkyrie $3B, **Ferrari F80** $4B, **LaFerrari** $4B, **Bugatti Tourbillon** $5B, Divo $6B
+  - Legends: **Ford GT40** $10B, Centodieci $12B, McLaren F1 $25B, Boat Tail $40B, **Bugatti Royale** $75B, 250 GTO $100B, **Mercedes-Benz 300 SLR** $250B
+- **Aircraft (13 -> 28).** **Icon A5** $400K, **Cessna 172** $450K, **Extra EA-300** $500K, **Robinson R44** $600K, Bell 505 $1.3M, SF50 $3.2M,
+  **Pilatus PC-12** $6M, HondaJet $7M, **De Havilland Canada DHC-6 Twin Otter** $8M, Phenom $11M, **Pilatus PC-24** $13M, S-76 $13M, AW139 $15M,
+  **Airbus Helicopters H160** $20M, **North American P-51 Mustang** $40M, **Supermarine Spitfire** $50M, Challenger 300 $100M, Longitude $150M,
+  Falcon 7X $400M, **Embraer Lineage 1000** $500M, G650 $1B, Global 7500 $1.5B, Boeing Business Jet $4B, ACJ320neo $5B,
+  **Boeing 787 Dreamliner** $20B, **Boeing 747-8** $50B, **Airbus A380** $100B, **Concorde** $300B
+- **Yachts (8 -> 22).** **Hobie Cat** $15K, Bavaria $450K, Racing sailboat $900K, Princess $4.5M, Azimut $50M, **Endeavour (yacht)** $250M, Wally $400M,
+  Royal Huisman $1B, **Christina O** $2B, **Sea Cloud** $3B, **Lady Moura** $4B, Sailing superyacht $5B, **Venus (yacht)** $7B, **Maltese Falcon (yacht)** $10B,
+  **Black Pearl (yacht)** $15B, Lurssen gigayacht $20B, **Rising Sun (yacht)** $30B, **Octopus (yacht)** $40B, **Koru (yacht)** $70B, **Al Said (yacht)** $120B,
+  **Azzam (2013 yacht)** $200B, **Eclipse (yacht)** $500B. Never mention real owners.
+- **Homes (14 -> 36).** **Goa** $1M, Cotswolds $1.2M, **Ubud** $1.5M, Mumbai $2M, **Hallstatt** $2M, **Alibag** $3M, **Santorini** (article "Oia, Greece") $5M,
+  SoHo $6M, **Udaipur** $7M, Kyoto $8M, Gstaad $50M, Malibu $100M, **Venice** $150M, Jackson Hole $200M, **Aspen, Colorado** $300M, **Portofino** $400M,
+  Mayfair $500M, Amalfi $800M, **Saint-Tropez** $1B, **the Hamptons** (article "East Hampton (village), New York") $1.5B, Monte Carlo $2B, **Eilean Donan** $3B,
+  Loire $4B, **One Hyde Park** $5B, **Central Park Tower** $7B, **Villa del Balbianello** $10B, Bel Air $15B, Palm Jumeirah $20B, **Highclere Castle** $30B,
+  **Biltmore Estate** $40B, Bora Bora $60B, **Château de Chenonceau** $80B, **Umaid Bhawan Palace** $120B, **Lakshmi Vilas Palace, Vadodara** $200B,
+  **Neuschwanstein Castle** $500B, **Château de Chambord** $1T
+- **Paintings (30, none new).** The ten cheapest stay as they are. Bedroom in Arles $150M, Haystacks $200M, Water Lilies $300M, Irises $400M, The Scream
+  $1B, Wheatfield $1.2B, Moulin de la Galette $1.5B, Cafe Terrace $2B, Impression, Sunrise $3B, Gauguin $3.5B, Sunflowers $5B, Card Players $6B,
+  Grande Jatte $7B, Milkmaid $10B, The Kiss $20B, Pearl Earring $40B, Starry Night $75B, Birth of Venus $100B, Night Watch $150B, Mona Lisa $1T
+- **Watches: new shop (11)**, place "Watch box", no options. **Casio F-91W** $25, **Cartier Tank** $4K, **Omega Speedmaster** $10K, **Breitling Navitimer** $25K,
+  **Rolex Submariner** $50K, **TAG Heuer Monaco** $100K, **Rolex GMT-Master II** $500K, **Rolex Day-Date** $2M, **Rolex Cosmograph Daytona** $10M,
+  **Audemars Piguet Royal Oak** $100M, **Patek Philippe Nautilus** $1B
+
+**Rules**
+- As now: no income, count toward the fortune at the price paid, 70% of the price paid back, the megastore perk takes off 10%.
+- New named ships, castles and palaces can be bought only once (a flag on the item; today `unique` is per category).
+- Filter buttons in each shop, using the groups above (Classics too for cars).
+- New items show their Wikipedia lead photo. Each article had one on 25 Dec 2026: check that each photo fits the item.
+
+**Existing save:** nothing breaks and nothing needs selling. Every owned item keeps the price that was paid for it, so the fortune
+and its 70% resale don't change. Checked 25 Dec 2026: the 22 Dec backup run 30 days ahead with old and new prices came out the same.
+
+**For the build:** new items and prices in their own files (`js/data/cars.js` plus one new file, e.g. `js/data/vanity.js`). Never
+change or reuse an id. Tests with fixed prices need the new ones: `tools/test.js` (SF90, Starry Night), `tools/tests/cars.js` (250 GTO).
+
+**Decided while building:** Ubud shows the photo of Ubud Palace (the article "Ubud" shows a traffic jam). The car shop has two rows
+of buttons: group, then brand (only brands in that group). Yachts also got a "Famous ships" button. The groups of the other
+shops are ours: aircraft and yachts by kind, homes by place, paintings by period, watches by price.
+
 ### Batch 42 details: Super mergers, v3.9 (agreed 24 Dec 2026, built 25 Dec 2026)
 Numbers come from a rough simulation: small changes are fine if `tools/balance.js` shows one is off.
 
@@ -1911,3 +1966,15 @@ Dec 2026 change batch (Tushar), done:
 - Perks are read in `Items.basePrice` (10% off; you sell back at 70% of what you paid, so no profit) and `Orders.workHours`.
 - Tests: `tools/tests/megastore.js` also holds the shared super merger rules. Two traps there: a company stops earning after 72h of unpaid
   tax, and skipping time turns world events back on (`s.events`).
+
+### Batch 43 (v3.10): New things to show off
+- New prices of older items are changed where they stand (`js/data.js`, `js/data/cars.js`), so each price is written once. New cars are in
+  `cars.js`; new aircraft, yachts, homes, the watches and all filter groups in `js/data/vanity.js`, which also sorts every shop by price.
+  The Items tab shows the photo of the last (dearest) item, for paintings the first.
+- Flags. On an item: `once` (one in the world), `whole` (show the whole photo: tall ones). On a category: `unique` (all are one of a
+  kind, with Market / My collection), `quiet` (not in Company history), `whole`, `word` ("watches"), `groups`.
+- `Items.taken(s, cat, id)` = one of a kind and you own it: use it, not `unique`, to know if something can be bought.
+- A new item needs an id in exactly one group without `extra`; a test fails if you forget.
+- `Items.sellPrice` rounds to whole dollars now ($775B x 0.7 showed as $542,499,999,999).
+- Photos: check many article titles in one request with `action=query&prop=pageimages&redirects=1` (50 titles at a time).
+- Tests: `tools/tests/vanity.js`.
