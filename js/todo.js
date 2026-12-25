@@ -19,6 +19,9 @@
      power    { uid, mw }        demand you can't meet, and could pay to fix
      chips    { uid, empty, low }  chip lines standing still, or better off switching
      train    { uid }            AI lab not training, and you can afford it
+     frontpage { uid, gain }         a better front page for the Online megastore
+     testdone { uid, n, city }       Robotaxi: n finished test drives wait for your call
+     licence  { uid, n, city, ends } Robotaxi: n cities whose licence ends within a day, or that have none
      menu     { uid }                another restaurant menu would clearly earn more today
      insure   { uid, n }             customers waiting for an answer from your insurance company
      split    { uid }                the Railway's trains are split wrong
@@ -104,6 +107,17 @@ const Todo = (() => {
       if (empty || low) out.push({ kind: 'chips', uid: c.uid, empty, low });
     }
     for (const c of ofKind('ailab')) if (K.ailab.canTrain(s, c)) out.push({ kind: 'train', uid: c.uid });
+    for (const c of ofKind('megastore')) {
+      const gain = E.working(c) || E.isFrozen(c, t) ? 0 : K.megastore.gain(c, t);
+      if (gain > 0 && gain >= K.megastore.incomePerHr(c, t) * D.megastore.todoAt) out.push({ kind: 'frontpage', uid: c.uid, gain });
+    }
+    for (const c of ofKind('robotaxi')) {
+      if (E.working(c)) continue;
+      const R = K.robotaxi, done = c.tests.filter(x => R.waits(x) && !R.canWait(c, x));
+      if (done.length) out.push({ kind: 'testdone', uid: c.uid, n: done.length, city: done[0].id });
+      const need = R.freeTeams(c) > 0 ? R.needTest(c, t) : [];
+      if (need.length) out.push({ kind: 'licence', uid: c.uid, n: need.length, city: need[0], ends: c.cities[need[0]].until });
+    }
     for (const c of ofKind('farm')) {
       const F = K.farm, ripe = F.ripeCount(c, t);
       // A manager harvests and replants; it can't plant a field that never had a crop.
@@ -182,7 +196,7 @@ const Todo = (() => {
     const full = Paths.waiting(s, t);
     if (full) out.push({ kind: 'path', uid: full.uid });
     const grow = Expansion.waiting(s, t);
-    if (grow) out.push({ kind: 'expand', uid: grow.uid });
+    if (grow) out.push({ kind: 'expand', uid: grow.uid, type: Expansion.canStart(s, grow, t) });
 
     const seats = Board.empty(s, t), swap = Board.news(s, t).length;
     if (seats || swap) out.push({ kind: 'board', empty: seats, swap });

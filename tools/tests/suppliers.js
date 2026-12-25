@@ -2,7 +2,7 @@
 (() => {
   const S = Suppliers, K = D.suppliers, T0 = 1e12, HR = E.HOUR, DAY = 24 * HR;
   const start = () => { const s = E.newGame(T0); s.cash = 1e14; s.slotsBought = 12; s.sharesSeed = 1; s.keepCash = 0; s.events = { list: [], slot: 1e9 }; return s; };
-  check('suppliers: every business in the list exists', Object.entries(K.supplies).every(([a, l]) => E.type(a) && l.length === 3 && l.every(b => E.type(b))));
+  check('suppliers: every business in the list exists', Object.entries(K.supplies).every(([a, l]) => E.type(a) && l.length >= 3 && l.every(b => E.type(b))));
 
   const s = start(), add = (ty, v = null) => { const c = E.startCompany(s, ty, v, T0); c.seed = 5; return c; };
   const farm = add('farm'), r1 = add('restaurant'), r2 = add('restaurant'), r3 = add('restaurant'), shop = add('shop', 'local');

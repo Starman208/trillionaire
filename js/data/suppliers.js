@@ -9,11 +9,11 @@ GameData.suppliers = {
   customers: 2,         // at most, for each supplier
   changeHours: 24,      // a link stays for at least a day
   supplies: {
-    farm:    ['restaurant', 'foodgiant', 'themepark'],
+    farm:    ['restaurant', 'foodgiant', 'themepark', 'megastore'],
     oil:     ['airline', 'taxi', 'shipping'],
     mining:  ['construction', 'factory', 'carmaker'],
-    power:   ['factory', 'chips', 'ailab'],
-    chips:   ['it', 'telecom', 'carmaker'],
-    telecom: ['ridehail', 'tvnet', 'bank'],
+    power:   ['factory', 'chips', 'ailab', 'robotaxi'],
+    chips:   ['it', 'telecom', 'carmaker', 'robotaxi'],
+    telecom: ['ridehail', 'tvnet', 'bank', 'robotaxi'],
   },
 };

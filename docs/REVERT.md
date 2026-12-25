@@ -13,4 +13,6 @@ rehearsed in a throwaway copy on 25 Dec 2026: every game file matched and all te
 3. Set `CACHE` in `sw.js` to a **new** number, never an old one, so phones load the change.
    After v3.7 the company history may hold rocket launches (`k: 'launch'`), which v3.6.1 can't show: opening Company history
    would fail there. The backup file from step 1 avoids that too.
+   After v3.9 the save may hold an **Online megastore** or a **Robotaxi company**. v3.6.1 doesn't know either, so it would crash at the
+   start: only go back with a backup file made before that merger.
 4. Run the tests, publish, then update "Where we are" in CLAUDE.md.

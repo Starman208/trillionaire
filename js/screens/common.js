@@ -186,7 +186,7 @@ const View = (() => {
     const s = UI.state(), c = E.byUid(s, uid);
     UI.confirm({
       icon: 'trash', color: 'var(--red)', title: `Close ${c.name}?`,
-      body: `You get back 30% of its value (after its unpaid tax): <b>${Fmt.money(E.closeValue(s, c, UI.now()))}</b>. ${c.expand ? 'Its expansion is lost too. ' : ''}This can't be undone.`,
+      body: `You get back 30% of its value (after its unpaid tax): <b>${Fmt.money(E.closeValue(s, c, UI.now()))}</b>. ${Expansion.typesOf(c).some(type => Expansion.rec(c, type)) ? 'Its expansion is lost too. ' : ''}This can't be undone.`,
       ok: 'Close company', danger: true,
       onOk: () => { E.closeCompany(s, uid, UI.now()); UI.toast('trash', `${c.name} closed`); },
     });

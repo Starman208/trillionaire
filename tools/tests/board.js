@@ -62,6 +62,8 @@
       carmaker: ['carmaker', c => M.carmaker.nextLinePrice(c), (s, c) => M.carmaker.buyLine(s, c)], it: ['it', c => M.it.packs(c)[0].price, (s, c) => M.it.expand(s, c, 0, T0)],
       ailab: ['ailab', c => M.ailab.centreCost(c), (s, c) => M.ailab.build(s, c, T0)], airline: ['airline', c => M.airline.licencePrice(c, region(c)), (s, c) => M.airline.buyLicence(s, c, region(c))],
       railway: ['railway', c => M.railway.nextTrack(c).price, (s, c) => M.railway.build(s, c, M.railway.nextTrack(c).i, T0)],
+      megastore: ['megastore', c => M.megastore.priceOf(c, 'home'), (s, c) => M.megastore.build(s, c, 'home', T0)], robocars: ['robotaxi', c => M.robotaxi.carsPrice(c, 'lisbon'), (s, c) => M.robotaxi.buyCars(s, c, 'lisbon')],
+      software: ['robotaxi', c => M.robotaxi.softPrice(c), (s, c) => M.robotaxi.buySoftware(s, c)],
       programme: [D.businessTypes.find(x => x.mechanic === 'programme').id, c => M.programme.next(c).cost, (s, c) => M.programme.startStage(s, c, T0)],
     };
     const city = c => D.ridehail.cities.find(y => !M.ridehail.find(c, y.id)).id, region = c => D.airline.regions.find(r => !M.airline.hasLicence(c, r.id)).id;

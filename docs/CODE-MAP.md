@@ -74,6 +74,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
   `E.mechanics.programme.extra(c)`. Only the Space agency does (`js/biz/launches.js`), never the Holding.
 - Expansion levels (`js/expansion.js`, numbers in `js/data/expansion.js`): a fixed extra income. A company's income before boosts is
   `E.ownPerHr(c, t)`, not the mechanic's `incomePerHr`; an average that also works for selling businesses: `E.usualPerHr(c, t, s)`.
+- Super mergers (`super: true` in data.js → `mergers`): need `built` companies. The expansions of what was used up live in `c.moved[type]`, so read
+  steps with `Expansion.rec(c, type)`, never `c.expand` directly. Its type also belongs in none of the groups in `js/data/expansion.js`.
 - Board of directors (`js/board.js`): `E.board(s, 'tax')` = one multiplier; keys in `js/data/board.js`.
 - Headquarters (`js/hq.js`) plugs in with `Economy.registerOffice`: `E.taxPerk`, `E.quick`, `E.callBonus`.
 - Extras (`js/calls.js`, `js/weekly.js`) plug in with `Economy.registerExtra` (hooks listed there).

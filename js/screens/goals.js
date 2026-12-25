@@ -53,6 +53,8 @@ const GoalsView = (() => {
     mast:     () => ({ icon: 'antenna', title: 'Send out the mobile masts' }),
     trial:    () => ({ icon: 'pill', title: 'Start a drug trial', sub: 'Any phase counts' }),
     charter:  () => ({ icon: 'plane', title: 'Send charter planes for a new group' }),
+    frontpage: () => ({ icon: 'cart', title: 'Plan a front page', sub: 'In your Online megastore' }),
+    testdrive: () => ({ icon: 'selfdrive', title: 'Start a test drive', sub: 'Driving on for a better grade counts too' }),
     bid:      () => ({ icon: 'film', title: 'Bid on sports or film rights' }),
     brand:    () => ({ icon: 'basket',  title: 'Launch a food brand' }),
   };

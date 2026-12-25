@@ -53,7 +53,7 @@ const OrderView = (() => {
           <div class="card tight">${View.kv('They pay', `<b class="green">${Fmt.money(Orders.pay(s, x, t))}</b>`)}
             ${View.kv('Time left', `<span data-live="os:left">${left(x.until, t)}</span>`)}</div>
           <div class="list" style="background:var(--surface-2)">${x.team.map(m => row(s, m, t)).join('')}</div>
-          <p class="hint" style="text-align:center">A company you send earns ${slow} for ${K.workHours} hours. You are paid when all of them are sent.</p>
+          <p class="hint" style="text-align:center">A company you send earns ${slow} for ${Orders.workHours(s)} hours. You are paid when all of them are sent.</p>
           <button class="btn primary" data-act="all" ${x.team.some(m => !m.sent && !Orders.blocker(s, m.uid, t)) ? '' : 'disabled'}>Send everyone</button>
           <div class="row2" style="margin-top:8px">${x.team.some(m => m.sent) ? '' : '<button class="btn" style="margin:0" data-act="no">No thanks</button>'}
             <button class="btn" style="margin:0" data-act="close-sheet">Decide later</button></div>`;

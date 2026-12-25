@@ -1,6 +1,9 @@
 # Status: not yet confirmed, and open questions (read only when asked about status)
 
 Not yet confirmed or tested:
+- Batch 42 (v3.9): both mergers, both company screens, planning, test drives, managers, to-dos and the round were tapped through in the browser
+  at iPhone size with an invented save, dark and light. Both real backups run 30 days ahead with exactly the same cash as in v3.8. Not tried:
+  the iPhone, and a super merger on Tushar's real save.
 - Batch 41 (v3.8): the round, the bar and the three orders were tapped through in the browser at iPhone size with an invented save,
   dark and light; the rules also ran on both real backups. Not tried on the iPhone (the bar above the home line, real swipes).
 - Batch 39 (v3.6): faster IT company checked in the browser with a new test save only; not tried on the iPhone or by

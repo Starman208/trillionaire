@@ -31,11 +31,13 @@ const Orders = (() => {
   const nextEvent = (s, t) => Math.min(Infinity, ...s.companies.map(c => c.orderEnds || 0).filter(x => x > t));
 
   /* ---------- Money ---------- */
+  // How long the work takes: half as long with the Robotaxi company's perk.
+  const workHours = s => K.workHours * (E.perk(s, 'robotaxi').orderTime || 1);
   // One company's income per hour (an average for the ones that only sell).
   const hourly = (s, c, t) => Calls.hourly(s, c, t);
   const empire = (s, t) => s.companies.reduce((a, c) => a + hourly(s, c, t), 0) + E.portfolioIncome(s, t);
   // What sending this company costs you: 25% of 6 hours.
-  const workCost = (s, c, t) => hourly(s, c, t) * K.slow * K.workHours;
+  const workCost = (s, c, t) => hourly(s, c, t) * K.slow * workHours(s);
   // What the order pays. Set when it came in, but if your companies grew a
   // lot since then, it still pays at least twice what the work costs.
   function pay(s, x, t) {
@@ -110,7 +112,7 @@ const Orders = (() => {
     if (blocker(s, uid, t)) return null;
     const x = open(s, t), c = E.byUid(s, uid), cash = pay(s, x, t);
     x.cost += workCost(s, c, t);
-    c.orderEnds = t + K.workHours * HOUR;
+    c.orderEnds = t + workHours(s) * HOUR;
     x.team.find(m => m.uid === uid).sent = true;
     if (x.team.some(m => !m.sent)) return { paid: 0 };
     // That was the last one: the customer pays. It's a prize, not a
@@ -143,7 +145,7 @@ const Orders = (() => {
   E.registerOrders({ slow, nextEvent });
   E.registerExtra({ update, shift });
 
-  return { story, busy, slow, empire, workCost, pay, update, open, blocker, send, decline };
+  return { story, busy, slow, workHours, empire, workCost, pay, update, open, blocker, send, decline };
 })();
 
 if (typeof module !== 'undefined') module.exports = Orders;

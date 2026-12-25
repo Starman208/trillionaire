@@ -122,6 +122,9 @@ const Economy = (() => {
   let expansion = null;
   const registerExpansion = rules => { expansion = rules; };
   const extraPerHr = c => (expansion ? expansion.income(c) : 0);
+  // The company's expansion records: one, or two after a super merger.
+  // grown(c, 'paid') / grown(c, 'earned') = that number added up.
+  const grown = (c, key) => (expansion ? expansion.records(c).reduce((a, x) => a + x[key], 0) : 0);
   const ownPerHr = (c, t) => mech(c).incomePerHr(c, t) + extraPerHr(c);
 
   // Daily goals (js/goals.js) plug in here. did() calls out that the
@@ -435,7 +438,7 @@ const Economy = (() => {
   // For businesses that only earn when they sell something (Farm, IT…):
   // their average since they opened. 0 for the ones that earn every hour.
   const soldPerHr = (c, t) => (!isFrozen(c, t) && mech(c).incomePerHr(c, t) > 0 ? 0
-    : Math.max(0, c.earned - (c.expand ? c.expand.earned : 0)) / Math.max(24, (t - c.createdAt) / HOUR));
+    : Math.max(0, c.earned - grown(c, 'earned')) / Math.max(24, (t - c.createdAt) / HOUR));
   // What a company usually makes in an hour, whichever kind it is.
   const usualPerHr = (c, t, s) => incomePerHr(c, t, s) + soldPerHr(c, t);
   /* "Invested" on a company screen: what you paid for it plus what
@@ -443,7 +446,7 @@ const Economy = (() => {
      value, e.g. vehicles or clothing collections (its putIn). Running
      costs such as wages, fuel and repairs don't count. Display only. */
   // (premium: what you paid for a taken-over company above what is in it.)
-  const invested = c => c.invested + (mech(c).putIn ? mech(c).putIn(c) : 0) + (c.premium || 0) + (c.expand ? c.expand.paid : 0);
+  const invested = c => c.invested + (mech(c).putIn ? mech(c).putIn(c) : 0) + (c.premium || 0) + grown(c, 'paid');
   const paidBack = c => (invested(c) > 0 ? c.earned / invested(c) : 0);
 
   const totalIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s), 0);
@@ -600,7 +603,7 @@ const Economy = (() => {
         const m = mech(c);
         // Car maker: add up what each car has sold (for the history).
         if (m.countSales && story) m.countSales(c, t, next, (1 + boostFor(s, c, t)) * perkIncome(s, c), car => story.carSales(s, car));
-        if (c.expand) c.expand.earned += extraPerHr(c) * hours * (1 + boostFor(s, c, t)) * perkIncome(s, c);
+        if (expansion) expansion.earn(c, hours * (1 + boostFor(s, c, t)) * perkIncome(s, c));
         credit(s, c, amount, taxRate(ownPerHr(c, t)), t, report);
       }
       // Rent and dividends for the same stretch. No tax bill.
@@ -841,7 +844,7 @@ const Economy = (() => {
   /* ---------- Net worth, stats and badges ----------------------------- */
 
   // A company's worth, plus any sale money the tax office is holding.
-  const value = (c, t) => mech(c).value(c, t) + (c.held || 0) + (c.expand ? c.expand.paid : 0);
+  const value = (c, t) => mech(c).value(c, t) + (c.held || 0) + grown(c, 'paid');
   const businessValue = (s, t) => s.companies.reduce((a, c) => a + value(c, t), 0) + (expansion ? expansion.waitingValue(s) : 0);
   // Items (cars, homes, art…) count at the price paid.
   const itemsValue = s => (s.items || []).reduce((a, x) => a + x.price, 0);
@@ -866,6 +869,7 @@ const Economy = (() => {
       taxes:    () => s.taxPayments >= 10,
       slots10:  () => s.companies.length >= 10,
       merger:   () => (s.mergersDone || 0) >= 1,
+      supermerger: () => D.mergers.some(m => m.super && s.perks[m.type]),
       allmerge: () => ['clothing', 'space', 'holding'].every(ty => s.companies.some(c => c.type === ty)),
       garage:   () => (s.items || []).filter(x => x.cat === 'car').length >= 10,
       jetset:   () => ['plane', 'yacht'].every(k => (s.items || []).some(x => x.cat === k)),

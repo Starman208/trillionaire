@@ -195,6 +195,11 @@ const Goals = (() => {
     (!d || d.until <= t + left * HOUR / 2) && M.pharma.phaseCost(d ? d.area : 'flu', d ? Math.min(2, d.phase + (d.until ? 1 : 0)) : 0) <= budget(s, t)));
   // A group you haven't sent planes for yet, now or in time.
   const charterable = (s, t, left) => byHand(s, 'resort').some(c => c.sent !== M.resort.block(c, t) || M.resort.nextGroupAt(c, t) <= t + left * HOUR / 2);
+  // The Online megastore: a page that isn't planned yet, now or in time.
+  const plannable = (s, t, left) => byHand(s, 'megastore').some(c => c.plan.some(x => !x.length) || M.megastore.nextPageAt(c, t) <= t + left * HOUR / 2);
+  // A Robotaxi test you could start or drive on with, now or in time.
+  const testable = (s, t, left) => byHand(s, 'robotaxi').some(c => c.tests.some(x => x.until <= t + left * HOUR / 2) ||
+    (M.robotaxi.freeTeams(c) > 0 && M.robotaxi.mine(c).some(m => !M.robotaxi.testOf(c, m.id))));
   // Room for another right, and money for a small one.
   const biddable = (s, t) => byHand(s, 'mediagroup').some(c => M.mediagroup.freeRooms(c, t) > 0 &&
     M.mediagroup.offers(c, M.mediagroup.round(c, t))[0].usual <= budget(s, t));
@@ -254,6 +259,8 @@ const Goals = (() => {
     mast:     { size: 'medium', on: 'mast',    need: (s, t, left) => (sendable(s, t, left) ? 1 : 0) },
     trial:    { size: 'medium', on: 'trial',   need: (s, t, left) => (triable(s, t, left) ? 1 : 0) },
     charter:  { size: 'easy',   on: 'charter', need: (s, t, left) => (charterable(s, t, left) ? 1 : 0) },
+    frontpage: { size: 'easy',  on: 'frontpage', need: (s, t, left) => (plannable(s, t, left) ? 1 : 0) },
+    testdrive: { size: 'medium', on: 'testdrive', need: (s, t, left) => (testable(s, t, left) ? 1 : 0) },
     bid:      { size: 'medium', on: 'bid',     need: (s, t) => (biddable(s, t) ? 1 : 0) },
     earn2:    { size: 'medium', on: 'earn',    need: earn(G.earnHours.medium), spare: true },
     earn3:    { size: 'big',    on: 'earn',    need: earn(G.earnHours.big) },

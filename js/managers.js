@@ -359,6 +359,18 @@ const Managers = (() => {
       if (M.resort.sendBest(w.c, w.t)) w.note('charter', 1);
     },
 
+    // The front page: hot departments first, then the fullest wish lists.
+    megastore(w) {
+      if (M.megastore.setBest(w.s, w.c, w.t)) w.note('frontpage', 1);
+    },
+
+    // Test drives up to grade 3, and the next one before a licence ends.
+    robotaxi(w) {
+      const n = M.robotaxi.manage(w.s, w.c, w.t);
+      if (n.test) w.note('testdrive', n.test);
+      if (n.taken) w.note('taxilicence', n.taken);
+    },
+
     // Flops and empty slots get a new show, stale shows a new season.
     tvnet(w) {
       const { s, c, t } = w, V = M.tvnet, a = V.advice(c, t);
@@ -599,6 +611,20 @@ const Managers = (() => {
         if (!x || !w.invest(x.price, 'resort', 1, () => R.build(s, c, x.id, t), true)) break;
       }
       R.sendBest(c, t);
+    },
+
+    // The next department, one at a time.
+    megastore(w) {
+      const { s, c, t } = w, G = M.megastore, d = G.nextDept(c);
+      if (d && !c.work) w.invest(G.priceOf(c, d.id), 'aisle', 1, () => G.build(s, c, d.id, t), true);
+    },
+
+    // Cars for the next city, cheapest first. All 12? Then better software.
+    robotaxi(w) {
+      const { s, c } = w, R = M.robotaxi;
+      for (let m = R.nextCity(c); m; m = R.nextCity(c)) if (!w.invest(R.carsPrice(c, m.id), 'robocars', 1, () => R.buyCars(s, c, m.id), true)) break;
+      while (!R.nextCity(c) && R.softPrice(c) !== null) if (!w.invest(R.softPrice(c), 'software', 1, () => R.buySoftware(s, c), true)) break;
+      JOBS.robotaxi(w);
     },
 
     // Towers and licences, whatever pays back fastest.

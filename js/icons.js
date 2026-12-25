@@ -131,6 +131,8 @@ const Icon = (() => {
     moon: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
     antenna: '<path d="M12 9v12M8 21h8M8.500 12.500a5 5 0 0 1 0-7M15.500 5.500a5 5 0 0 1 0 7M5.500 15.500a9 9 0 0 1 0-13M18.500 2.500a9 9 0 0 1 0 13"/><circle cx="12" cy="9" r="1"/>',
     basket: '<path d="M3 10h18l-2 10H5zM7 10l4-6M17 10l-4-6M9 14v3M12 14v3M15 14v3"/>',
+    cart: '<path d="M2.5 4h2.6l2.3 11h10.4l2.2-8H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>',
+    selfdrive: '<path d="M5 14l1.4-3.6A2 2 0 0 1 8.3 9h7.4a2 2 0 0 1 1.9 1.4L19 14"/><rect x="3" y="14" width="18" height="5" rx="2"/><path d="M6 19v2M18 19v2M9.5 5.5a3.6 3.6 0 0 1 5 0M7.5 3a6.6 6.6 0 0 1 9 0"/>',
   };
 
   // Icon('truck') or Icon('truck', 28) for a bigger one.

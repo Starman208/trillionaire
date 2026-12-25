@@ -220,7 +220,7 @@ const Chart = (() => {
   /* ---------- Company history ---------- */
   const FILTERS = [
     { id: 'all',    name: 'All' },
-    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'expand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort', 'launch'] },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'expand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort', 'launch', 'aisle', 'driverless'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge', 'rival'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'director', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
@@ -258,6 +258,8 @@ const Chart = (() => {
     drug: x => ({ icon: 'pill', color: E.type('pharma').accent, title: `${x.name} approved`, sub: `First drug for ${E.mechanics.pharma.area(x.area).name.toLowerCase()}` }),
     rights: x => ({ icon: 'film', color: E.type('mediagroup').accent, title: `Won the rights to ${x.name}`, sub: x.co }),
     resort: x => { const p = E.mechanics.resort.place(x.id); return { icon: E.mechanics.resort.kind(p.kind).icon, color: E.type('resort').accent, title: `Opened a resort in ${p.name}`, sub: x.name }; },
+    aisle: x => { const d = E.mechanics.megastore.dept(x.dept); return { icon: d.icon, color: E.type('megastore').accent, title: `Opened ${d.name} online`, sub: x.name }; },
+    driverless: x => ({ icon: 'selfdrive', color: E.type('robotaxi').accent, title: `First driverless taxis in ${E.mechanics.robotaxi.city(x.city).name}`, sub: x.name }),
     brand: x => ({ icon: 'basket', color: E.type('foodgiant').accent, title: `New food brand: ${x.name}`, sub: E.mechanics.foodgiant.cat(x.cat).name }),
     dropbrand: x => ({ icon: 'trash', color: 'var(--red)', title: `Discontinued ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
     event: x => { const e = Events.byId(x.id); return { icon: e.icon, color: 'var(--amber)', title: e.name, sub: e.about }; },

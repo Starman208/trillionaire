@@ -19,6 +19,9 @@
    makes it cheaper. You still need to own the building, and it is still
    used up. Skip money is gone for good: it is not part of the new
    company's value.
+   SUPER MERGERS (batch 42, `super: true`) use up two fully built merged
+   companies (requirement kind `built`). What they make never merges again.
+
    Most functions below take `skips`: a list of the requirement numbers
    (0 = the first one) the player chose to skip. Leave it out for none.
    The choice lives on the screen only; nothing about it is saved.
@@ -87,6 +90,11 @@ const Mergers = (() => {
       if (c.type !== req.type) return null;
       return { have: M.railway.joined(c).length, need: req.count };
     }
+    if (req.kind === 'built') {               // fully built, by the same rule as expansions
+      if (c.type !== req.type) return null;
+      const steps = Expansion.needs(c), sum = f => steps.reduce((a, x) => a + f(x), 0);
+      return { have: sum(x => Math.min(x.have, x.need)), need: sum(x => x.need), steps };
+    }
     if (req.kind === 'flights') {
       if (c.type !== req.type) return null;
       return { have: c.flights.length, need: req.count };
@@ -130,7 +138,9 @@ const Mergers = (() => {
         x.ok = req.kind === 'trucks' ? x.long >= req.long && x.city >= req.city : x.have >= x.need;
         // Several taxi fleets (or banks, airlines…) big enough? Use up the smallest one.
         const smaller = ['cars', 'vault', 'doctors', 'flights', 'earned', 'branches', 'cities'].includes(req.kind) && best && best.ok && x.ok && x.have < best.have;
-        if (!best || x.frac > best.frac || (x.ok && !best.ok) || smaller) best = { ...x, uid: c.uid };
+        // Two fully built ones? Use the one that has expanded: those steps move along.
+        const expanded = req.kind === 'built' && best && best.ok && x.ok && c.expand && !E.byUid(s, best.uid).expand;
+        if (!best || x.frac > best.frac || (x.ok && !best.ok) || smaller || expanded) best = { ...x, uid: c.uid };
       }
       if (!best) return { req, have: 0, need: 1, frac: 0, ok: false, done: false, skipCost: 0, skipped: false, uid: 0 };
       const skipCost = req.kind === 'level' && !best.ok ? skipPrice(req, E.byUid(s, best.uid)) : 0;
@@ -166,7 +176,9 @@ const Mergers = (() => {
     // Settle their tax first (this also pays out any sale money held back).
     for (const c of used) if (c.taxDebt > 0) E.payTax(s, c.uid, now);
     // Their expansions wait for the next company of that type (js/expansion.js).
-    if (typeof Expansion !== 'undefined') for (const c of used) Expansion.keep(s, c);
+    // A super merger takes them along instead: never both, or they'd pay twice.
+    const steps = m.super ? used.map(c => [c.type, Expansion.take(c)]) : [];
+    if (!m.super && typeof Expansion !== 'undefined') for (const c of used) Expansion.keep(s, c);
     const worth = used.reduce((a, c) => a + E.value(c, now), 0);
     s.companies = s.companies.filter(c => !used.includes(c));
     // Computers round big sums by tiny fractions of a cent. If that leaves
@@ -177,6 +189,7 @@ const Mergers = (() => {
     const c = E.startCompany(s, m.type, null, now, true);
     if (!c) return null;                      // can't happen: blocker checked the cash
     c.invested += worth - less;
+    for (const [type, x] of steps) Expansion.move(c, type, x);
     c.mergedFrom = used.map(x => x.name);
     s.mergersDone = (s.mergersDone || 0) + 1;
     E.givePerk(s, m.type, now);               // yours for good (data.js → perks)

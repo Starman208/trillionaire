@@ -89,6 +89,108 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 42 details: Super mergers, v3.9 (agreed 24 Dec 2026, built 25 Dec 2026)
+Numbers come from a rough simulation: small changes are fine if `tools/balance.js` shows one is off.
+
+**Rules for a super merger**
+- Made from two **fully built** merged companies, plus a fee. Fully built means the same as for expansions: Clothing
+  brand 10 collections launched, Food giant 6 regions and 6 brands, Ride-hailing app 12 cities, Car maker 6
+  production lines.
+- Both companies are used up, so a business slot comes free. Their perks stay for good, and either can be started
+  again from scratch.
+- **Expansions move into the new company** and keep paying there. Steps not bought yet can still be bought there, at the
+  same price. A new company of the old type can't expand a second time (one per type, as now).
+- Only these two. Pharma and everything later never merge again. Mars colony stays parked.
+- No paths and no expansion steps of their own, like the other later mergers.
+- Own section "Super mergers" under the 13 mergers. The confirm sheet lists what is used up and what is kept. New
+  badge for the first one: "Merger of mergers".
+
+**Online megastore** ($5B fee, starts at $600M/hr, up to ~$30B/hr)
+- Made from the Clothing brand and the Food giant.
+- 10 departments. Fashion and Groceries are open from the start. A department earns 20% more while you own a company
+  that makes its products.
+
+  | Department | Price | Opens in | Earns | Own products from |
+  |---|---|---|---|---|
+  | Fashion | open | | $200M/hr | (the Clothing brand you merged) |
+  | Groceries | open | | $400M/hr | (the Food giant you merged) |
+  | Home & garden | $3.5B | 4h | $250M/hr | Factory or Construction |
+  | Fresh food | $7B | 5h | $410M/hr | Farm or Restaurant chain |
+  | Health | $14B | 7h | $660M/hr | Hospital group or Pharma |
+  | Jewellery | $28B | 9h | $1.1B/hr | Mining |
+  | Films & music | $56B | 11h | $1.8B/hr | TV network or Media group |
+  | Phones | $110B | 14h | $2.9B/hr | Telecom |
+  | Computers | $225B | 18h | $4.7B/hr | Chip maker or AI lab |
+  | Trips | $450B | 24h | $7.7B/hr | Airline or Resort group |
+
+- Each department has a **wish list** that fills up in 24 hours while it's off the front page. On the front page people
+  buy what's on their list: a full list means 3 times the sales for those 8 hours, then it starts at empty again.
+- Front page: 1 spot, 2 from 4 departments, 3 from 7. It changes every 8 hours.
+- Each time 2 departments are hot (wish lists sell 1.6 times as much) and 3 are quiet (half). You see this front page
+  and the next two and can plan all three, so once a day is enough.
+- Nothing planned: the old front page stays and every department sells as normal. Nothing is lost.
+- Simulated: ~$31B/hr by hand, ~$37B owning all 8 suppliers, ~$27B with a manager after the fee, $20B if the front page
+  is never used.
+- Manager: plans every front page, hot departments first, then the fullest lists. Switch: opens departments.
+- Perk: everything in the Items tab costs 10% less.
+
+**Robotaxi company** ($15B fee, starts at $4B/hr, up to ~$90B/hr)
+- Made from the Ride-hailing app and the Car maker. Starts with your own app, your own cars and human drivers
+  ($4B/hr, for good). Then you go driverless in the same 12 cities.
+- Buy the cars for a city, then test-drive there. After every 8-hour test you choose: **take the licence now, or drive on
+  for a better grade**.
+
+  | Grade | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|
+  | The city earns | 70% | 90% | 110% | 135% | 165% |
+  | Chance to reach it | always | 95% | 85% | 72% | 58% |
+
+- An incident (a scratched bumper, a confused traffic light: nobody is ever hurt) ends the test and costs two grades,
+  never below 1. Easy streets add 10 points to every chance, busy streets take 10 off.
+- A finished test waits for your answer. A licence lasts 10 days, then the city drops to grade 1, never to zero. You can
+  test for the next one early: the old one counts until the new one starts.
+- 3 test teams, one city each.
+
+  | City | Streets | Cars | Earns at 100% | | City | Streets | Cars | Earns at 100% |
+  |---|---|---|---|---|---|---|---|---|
+  | Lisbon | easy | $7B | $700M/hr | | Los Angeles | easy | $97B | $4.6B/hr |
+  | Istanbul | normal | $11B | $1B/hr | | Paris | normal | $150B | $6.2B/hr |
+  | Jakarta | busy | $17B | $1.3B/hr | | London | busy | $233B | $8.5B/hr |
+  | Mexico City | easy | $26B | $1.8B/hr | | Shanghai | easy | $361B | $11.6B/hr |
+  | São Paulo | normal | $40B | $2.4B/hr | | Tokyo | normal | $560B | $15.9B/hr |
+  | Mumbai | busy | $63B | $3.3B/hr | | New York | busy | $868B | $21.7B/hr |
+
+- Driving software: 5 levels, 2 points on every chance each ($25B, $45B, $75B, $105B, $135B). Owning an AI lab adds 5.
+- Simulated: ~$87B/hr by hand, ~$98B with the best software, ~$75B with a manager after the fee.
+- Manager: tests again before a licence ends and always stops at grade 3. Switch: buys cars for new cities and software.
+- Perk: companies on a big order are back after 3 hours instead of 6.
+
+**Also:** Shopping season gives the megastore +30%, Travel boom the Robotaxi company +30%. Suppliers: a Farm can supply
+the megastore; Power, Chip maker and Telecom can supply the Robotaxi company. To-dos: "Plan the front page", "A test
+drive is finished: your call", "A licence ends within a day". Test drives can't be sped up with Stars.
+
+**Existing save:** nothing changes until the player merges.
+
+**For the build:** requirement kind `built` (uses `Expansion.needs` / `isFull`). In `Mergers.merge`, a super merger moves
+the steps into the new company instead of calling `Expansion.keep`. Front pages and test results from `E.mix`.
+
+**Measured after building** (`tools/balance.js`; no number was changed)
+- Megastore, everything open: $20.1B/hr if the front page is never used, $29.3B by hand with a simple rule ($31B to $32B if you also save
+  lists for a hot page), 1.19 times that with all 8 suppliers ($35B to $37B), $27.0B with a manager. On its own income only, everything is open on day 8.
+- Robotaxi: $86.5B/hr by hand, $97.6B with the best software, $74.7B with a manager. On its own income only: cars in every city
+  on day 7, the best software on day 8.
+- Testing a city again right away after a grade 1 or 2 (free, it only costs taps) gives ~$104B, ~$112B with the best software. The
+  agreed rules allow that, so it stayed.
+
+**Decided while building (not in the agreed details)**
+- Departments open one at a time, in any order.
+- The front page that is on now can still be planned late, for the hours it has left; it then uses up the whole list.
+- A test result worse than the licence that is still running can wait until that one ends (its team stays busy). Taking it asks first.
+- The "licence" to-do also covers a city without a licence and one whose licence ended.
+- The manager starts the next test 48 hours before a licence ends, and buys all cities before software.
+- With two fully built companies of a type, the one that has expanded is used. Steps nobody started are open to whichever company starts first.
+- Two new daily goals: plan front pages, and finish test drives.
+
 ### Batch 41 details: Faster check-ins (v3.8, agreed 24 Dec 2026, built 25 Dec 2026)
 No prices, income or balance change.
 
@@ -1794,3 +1896,18 @@ Dec 2026 change batch (Tushar), done:
 - `js/sorting.js`: gives a list of uids, never touches `s.companies`. Choice in `s.settings.companySort` (`mine`, `income`, `todo`);
   old saves get `mine` from `newGame`.
 - `Todo.uids(s, t)` = companies with a to-do (the dots). A to-do about several companies needs `uids: […]` (taxlate, taxdue, worn).
+
+### Batch 42 (v3.9): Super mergers
+- `super: true` on the merger in data.js. Requirement kind `built` (biz/mergers.js) asks `Expansion.needs`/`isFull`. `Mergers.merge` calls
+  `Expansion.take` before the old companies go and `Expansion.move` after the new one exists; other mergers still use `keep`.
+- Moved steps live in `c.moved = { clothing: { n, until, paid, earned }, … }`; a normal company keeps `c.expand`. Read both with
+  `Expansion.rec(c, type)`. Nearly every Expansion function takes a `type` as last argument (default: the company's own). Timer keys: `expand:<type>`.
+- Megastore (`js/biz/megastore.js`): pages count from `createdAt` (so `shiftTime` moves them by itself). `turn()` works out what a page looks
+  like and changes nothing; both the real page change and looking ahead (`pages(c)`) use it, so what you see is what happens.
+  Hot and quiet are picked from all 10 departments, so opening one never changes them. `c.own` is refreshed by `registerExtra`.
+- Robotaxi (`js/biz/robotaxi.js`): the dice are `E.mix(seed, city, number of the test, step)`: reloading never changes a result.
+  A finished test has `until: 0`. `timers` is empty on purpose: "Finish now" can't touch a test.
+- To-do kinds: `frontpage`, `testdone`, `licence`. `expand` has a `type`. History kinds: `aisle`, `driverless`.
+- Perks are read in `Items.basePrice` (10% off; you sell back at 70% of what you paid, so no profit) and `Orders.workHours`.
+- Tests: `tools/tests/megastore.js` also holds the shared super merger rules. Two traps there: a company stops earning after 72h of unpaid
+  tax, and skipping time turns world events back on (`s.events`).

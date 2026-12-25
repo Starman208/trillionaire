@@ -21,21 +21,25 @@ const Items = (() => {
   const owned = (s, catId) => (s.items || []).filter(x => !catId || x.cat === catId);
   const ownsUnique = (s, catId, id) => owned(s, catId).some(x => x.id === id);
 
+  // Everything costs 10% less with the Online megastore's perk. You can't make
+  // money with it: selling gives back 70% of what YOU paid.
+  const less = s => E.perk(s, 'megastore').items || 1;
+  const basePrice = (s, m) => Math.round(m.price * less(s));
   // Price with the chosen options: each option adds its % of the base price.
-  function price(catId, id, opts) {
+  function price(catId, id, opts, s) {
     const c = cat(catId), m = model(catId, id);
     const extra = c.options.reduce((a, o) => a + o.choices[(opts && opts[o.key]) || 0][1], 0);
-    return Math.round(m.price * (1 + extra));
+    return Math.round(m.price * (1 + extra) * less(s));
   }
 
   function canBuy(s, catId, id, opts) {
     if (cat(catId).unique && ownsUnique(s, catId, id)) return false;
-    return s.cash >= price(catId, id, opts);
+    return s.cash >= price(catId, id, opts, s);
   }
 
   function buy(s, catId, id, opts, now) {
     if (!canBuy(s, catId, id, opts)) return null;
-    const p = price(catId, id, opts);
+    const p = price(catId, id, opts, s);
     const x = { n: s.nextItem || 1, cat: catId, id, price: p, opts: { ...(opts || {}) }, at: now };
     s.nextItem = x.n + 1;
     s.cash -= p;
@@ -69,7 +73,7 @@ const Items = (() => {
       .map(o => `${o.choices[x.opts[o.key]][0]} ${o.name.toLowerCase()}`).join(', ');
   }
 
-  return { cat, model, owned, ownsUnique, price, canBuy, buy, sellPrice, sell, value, optsText };
+  return { cat, model, owned, ownsUnique, basePrice, price, canBuy, buy, sellPrice, sell, value, optsText };
 })();
 
 if (typeof module !== 'undefined') module.exports = Items;

@@ -31,7 +31,7 @@
       };
       const shop = c => `<button class="item" data-act="open" data-to="shop" data-cat="${c.id}">
           ${Media.photo(c.list[c.unique ? 0 : c.list.length - 1].wiki, c.icon, 'thumb')}
-          <div class="grow"><div class="name">${c.shop}</div><div class="sub">${c.list.length} ${c.unique ? 'paintings' : 'models'} · from ${Fmt.money(from(c.list), true)}</div></div>
+          <div class="grow"><div class="name">${c.shop}</div><div class="sub">${c.list.length} ${c.unique ? 'paintings' : 'models'} · from ${Fmt.money(Items.basePrice(s, { price: from(c.list) }), true)}</div></div>
           ${Icon('chevron-right', 18)}</button>`;
       return `<div class="card">
           <div class="big-money">${Fmt.money(total)}</div>
@@ -71,11 +71,11 @@
         return `<div class="card vehicle">
           ${Media.photo(m.wiki, c.icon, 'wide' + (c.unique ? ' art' : ''))}
           <div class="name" style="font-weight:600;font-size:17px">${m.name}</div>
-          <div class="sub muted">${m.by || (c.options.length ? 'Price from' : '')} ${c.unique ? '' : Fmt.money(m.price)}</div>
-          ${c.unique ? View.kv('Price', Fmt.money(m.price)) : ''}
+          <div class="sub muted">${m.by || (c.options.length ? 'Price from' : '')} ${c.unique ? '' : Fmt.money(Items.basePrice(s, m))}</div>
+          ${c.unique ? View.kv('Price', Fmt.money(Items.basePrice(s, m))) : ''}
           ${mine ? `<button class="btn" style="margin-top:8px" data-act="open" data-to="owned" data-cat="${c.id}">${Icon('check', 18)} In your collection</button>`
-            : `<button class="btn primary" style="margin-top:8px" data-act="cfg" data-arg="${m.id}" ${!c.options.length && s.cash < m.price ? 'disabled' : ''}>
-                ${c.options.length ? 'Configure' : `Buy for ${Fmt.money(m.price, true)}`}</button>`}
+            : `<button class="btn primary" style="margin-top:8px" data-act="cfg" data-arg="${m.id}" ${!c.options.length && s.cash < Items.basePrice(s, m) ? 'disabled' : ''}>
+                ${c.options.length ? 'Configure' : `Buy for ${Fmt.money(Items.basePrice(s, m), true)}`}</button>`}
         </div>`;
       };
       return `${filter}${list.length ? list.map(card).join('')
@@ -93,7 +93,7 @@
     const c = Items.cat(catId), m = Items.model(catId, id);
     UI.sheet({
       render(p, s) {
-        const price = Items.price(catId, id, p);
+        const price = Items.price(catId, id, p, s);
         const opts = c.options.map(o => `<div style="font-size:13px;color:var(--muted);margin:6px 2px 0">${o.name}</div>
           <div class="seg">${o.choices.map(([name, pct], i) => `<button class="${(p[o.key] || 0) === i ? 'on' : ''}" data-act="opt" data-arg="${o.key}:${i}">${name}${pct ? ` +${Math.round(pct * 100)}%` : ''}</button>`).join('')}</div>`).join('');
         return `${Media.photo(m.wiki, c.icon, 'wide' + (c.unique ? ' art' : ''))}
@@ -101,8 +101,8 @@
           <p class="muted" style="margin:0 0 10px">${m.by || m.brand || c.name}</p>
           ${opts}
           <div class="card tight">
-            ${View.kv('Base price', Fmt.money(m.price))}
-            ${c.options.map(o => (p[o.key] ? View.kv(`${o.name}: ${o.choices[p[o.key]][0]}`, '+' + Fmt.money(m.price * o.choices[p[o.key]][1])) : '')).join('')}
+            ${View.kv('Base price', Fmt.money(Items.basePrice(s, m)))}
+            ${c.options.map(o => (p[o.key] ? View.kv(`${o.name}: ${o.choices[p[o.key]][0]}`, '+' + Fmt.money(Items.basePrice(s, m) * o.choices[p[o.key]][1])) : '')).join('')}
             ${View.kv('<b>Total</b>', `<b>${Fmt.money(price)}</b>`)}
           </div>
           <button class="btn primary" data-act="buy" ${Items.canBuy(s, catId, id, p) ? '' : 'disabled'}>Buy for ${Fmt.money(price, true)}</button>

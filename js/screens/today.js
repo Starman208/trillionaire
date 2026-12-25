@@ -70,8 +70,8 @@
         title: `${plural(x.n, 'robot team')} worn out`, sub: `${c.name} has robots to replace ${x.n === 1 ? 'it' : 'them'}.` };
       case 'path': return { icon: 'award', tone: 'accent', go: toCompany,
         title: `${c.name} is fully built`, sub: 'Choose a path for it: more income, for free.' };
-      case 'expand': { const y = Expansion.next(c); return { icon: y.icon, tone: 'accent', go: toCompany,
-        title: `${c.name} can go ${y.name}`, sub: `+${Fmt.perHr(y.income)} for ${Fmt.money(y.price)}.` }; }
+      case 'expand': { const y = Expansion.next(c, x.type); return { icon: y.icon, tone: 'accent', go: toCompany,
+        title: `${Expansion.isSuper(c) ? `${c.name}: ${E.type(x.type).name}` : c.name} can go ${y.name}`, sub: `+${Fmt.perHr(y.income)} for ${Fmt.money(y.price)}.` }; }
       case 'board': return { icon: 'users', tone: 'accent', go: 'data-act="open" data-to="board"',
         title: x.empty ? `${plural(x.empty, 'empty seat')} on your board` : `You can swap ${plural(x.swap, 'director')}`,
         sub: x.empty ? 'Hire a director for the whole empire.' : 'Or keep the board as it is.' };
@@ -96,6 +96,14 @@
         title: 'New holidaymakers', sub: `${c.name}. Better routes for your planes earn +${Fmt.perHr(x.gain, true)}.` };
       case 'bids': return { icon: 'film', tone: 'accent', go: toCompany,
         title: 'Rights up for auction', sub: `${c.name}. You have room for more: make a bid.` };
+      case 'frontpage': return { icon: 'cart', tone: 'accent', go: toCompany,
+        title: 'Plan the front page', sub: `${c.name}. People are waiting to buy: up to +${Fmt.perHr(x.gain, true)}.` };
+      case 'testdone': return { icon: 'selfdrive', tone: 'accent', go: toCompany,
+        title: x.n === 1 ? 'A test drive is finished: your call' : `${x.n} test drives are finished: your call`,
+        sub: `${c.name}, ${E.mechanics.robotaxi.city(x.city).name}. Take the licence or drive on?` };
+      case 'licence': { const where = E.mechanics.robotaxi.city(x.city).name; return { icon: 'clock', tone: x.ends ? 'amber' : 'accent', go: toCompany,
+        title: x.n > 1 ? `${x.n} cities need a test drive` : x.ends ? 'A licence ends within a day' : `${where} needs a test drive`,
+        sub: `${c.name}${x.ends ? `, ${where}. The old one counts until the new one starts.` : '. A test team is free.'}` }; }
       case 'train': return { icon: 'brain', tone: 'accent', go: toCompany,
         title: 'No model in training', sub: `${c.name}. You can afford the next one.` };
       case 'short': return { icon: 'user', tone: 'amber', go: toCompany,

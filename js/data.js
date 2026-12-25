@@ -119,6 +119,9 @@ const GameData = {
     { id: 'delivery',     name: 'Delivery giant',   icon: 'box',       accent: '#d99a4a', mechanic: 'delivery',  from: 60e9, merger: true },
     { id: 'robots',       name: 'Robot maker',      icon: 'robot',     accent: '#6d9fd8', mechanic: 'robots',    from: 80e9, merger: true },
     { id: 'holding',      name: 'Holding company',  icon: 'building',  accent: '#b08a5a', mechanic: 'programme', from: 100e9, merger: true },
+    // Super mergers: made from two merged companies (js/biz/mergers.js).
+    { id: 'megastore',    name: 'Online megastore', icon: 'cart',      accent: '#e08a5c', mechanic: 'megastore', from: 5e9, merger: true },
+    { id: 'robotaxi',     name: 'Robotaxi company', icon: 'selfdrive', accent: '#4fb3a5', mechanic: 'robotaxi',  from: 15e9, merger: true },
   ],
 
   /* ------------------------------------------------------------------
@@ -479,6 +482,7 @@ const GameData = {
        flights an airline with `count` flights launched
        shares  your shares are worth `amount` (you keep them)
        hotel   you own a hotel in Real estate (you keep it)
+       built   a merged company that is fully built (js/expansion.js)
      ------------------------------------------------------------------ */
   // Level skip: instead of waiting for a building's levels you can pay
   // this many times the price of the upgrades it is still missing.
@@ -576,6 +580,19 @@ const GameData = {
         { kind: 'vault', type: 'bank', amount: 200e9, label: 'Bank with $200B in the vault' },
         { kind: 'shares', amount: 40e9, label: 'Shares worth $40B (you keep them)' },
       ] },
+    // Super mergers (batch 42): two fully built merged companies. Their expansions move along.
+    { id: 'megastore', type: 'megastore', fee: 5e9, super: true,
+      effect: 'Earns $600M/hr from the start. Open 10 departments and choose what goes on the front page every 8 hours: people buy what is on their wish list. With every department open it sells about $31B/hr, and more if you own the companies that make its products.',
+      needs: [
+        { kind: 'built', type: 'clothing', label: 'Clothing brand, fully built: 10 collections launched' },
+        { kind: 'built', type: 'foodgiant', label: 'Food giant, fully built: 6 regions and 6 brands' },
+      ] },
+    { id: 'robotaxi', type: 'robotaxi', fee: 15e9, super: true,
+      effect: 'Earns $4B/hr from the start, with human drivers. Then go driverless in 12 cities: after every 8-hour test drive you take the licence, or drive on for a better grade. With cars in every city it earns about $87B/hr.',
+      needs: [
+        { kind: 'built', type: 'ridehail', label: 'Ride-hailing app, fully built: 12 cities' },
+        { kind: 'built', type: 'carmaker', label: 'Car maker, fully built: 6 production lines' },
+      ] },
   ],
 
   /* ------------------------------------------------------------------
@@ -606,6 +623,8 @@ const GameData = {
     delivery: { customers: 3,       text: 'Every supplier can have 3 customers' },
     robots:   { rush: 0.8,          text: 'Finishing a timer with Stars costs 20% less' },
     holding:  { tax: 0.9,           text: 'All tax bills are 10% smaller' },
+    megastore: { items: 0.9,        text: 'Everything in the Items tab costs 10% less' },
+    robotaxi: { orderTime: 0.5,     text: 'Companies on a big order are back after 3 hours instead of 6' },
   },
 
   /* ------------------------------------------------------------------
@@ -1445,14 +1464,14 @@ const GameData = {
      ------------------------------------------------------------------ */
   worldEvents: [
     { id: 'oil',      name: 'Oil price spike',  icon: 'droplet',     bonus: { oil: 0.5 },                           about: 'Oil & Gas +50%' },
-    { id: 'travel',   name: 'Travel boom',      icon: 'plane',       bonus: { airline: 0.4, taxi: 0.3, ridehail: 0.3, resort: 0.3 }, about: 'Airline +40%, Taxi, Ride-hailing and Resorts +30%' },
+    { id: 'travel',   name: 'Travel boom',      icon: 'plane',       bonus: { airline: 0.4, taxi: 0.3, ridehail: 0.3, resort: 0.3, robotaxi: 0.3 }, about: 'Airline +40%, Taxi, Ride-hailing, Robotaxis and Resorts +30%' },
     { id: 'housing',  name: 'Housing boom',     icon: 'crane',       bonus: { construction: 0.25 },                 about: 'Building sales +25%' },
     { id: 'cars',     name: 'Car craze',        icon: 'car',         bonus: { dealership: 0.3, carmaker: 0.3 },     about: 'Dealership and Car maker +30%' },
     { id: 'tech',     name: 'Tech rush',        icon: 'chip',        bonus: { it: 0.4, chips: 0.4 },                about: 'IT and Chip maker +40%' },
     { id: 'heat',     name: 'Heatwave',         icon: 'sun',         bonus: { power: 0.4 },                         about: 'Power +40%' },
     { id: 'gold',     name: 'Gold rush',        icon: 'pickaxe',     bonus: { mining: 0.5 },                        about: 'Mining +50%' },
     { id: 'fashion',  name: 'Fashion week',     icon: 'shirt',       bonus: { clothing: 0.4 },                      about: 'Clothing +40%' },
-    { id: 'shopping', name: 'Shopping season',  icon: 'store',       bonus: { shop: 0.4 },                          about: 'Shops +40%' },
+    { id: 'shopping', name: 'Shopping season',  icon: 'store',       bonus: { shop: 0.4, megastore: 0.3 },          about: 'Shops +40%, Online megastore +30%' },
     { id: 'harvest',  name: 'Harvest festival', icon: 'sprout',      bonus: { farm: 0.5 },                          about: 'Farm +50%' },
     { id: 'holidays', name: 'School holidays',  icon: 'ferris',      bonus: { themepark: 0.4 },                     about: 'Theme park +40%' },
     { id: 'flu',      name: 'Flu wave',         icon: 'hospital',    bonus: { hospital: 0.3 },                      about: 'Hospital group +30%' },
@@ -1568,6 +1587,7 @@ const GameData = {
     { id: 'taxes',    icon: 'receipt',  name: 'Model citizen',     desc: 'Pay your taxes 10 times' },
     { id: 'slots10',  icon: 'grid',     name: 'Conglomerate',      desc: 'Own 10 companies at once' },
     { id: 'merger',   icon: 'merge',    name: 'Deal maker',        desc: 'Complete a merger' },
+    { id: 'supermerger', icon: 'layers', name: 'Merger of mergers', desc: 'Complete a super merger' },
     { id: 'allmerge', icon: 'crown',    name: 'Empire',            desc: 'Own a Clothing brand, Space agency and Holding company' },
     { id: 'garage',   icon: 'car',      name: 'Car collector',     desc: '10 cars in your garage' },
     { id: 'jetset',   icon: 'plane',    name: 'Jet set',           desc: 'Own a private aircraft and a yacht' },

@@ -104,7 +104,7 @@ Shared pieces: `View.numPicker`, `View.qtySheet`, `View.openBoost` (see screens/
 | `js/screens/story.js` | new history kind: a line in `ROWS` (`kind: x => ({ icon, color: E.type('xx').accent, title, sub })`) and its id in a `FILTERS` `kinds` list |
 | `js/ui.js` → `usesSideways` | only if the screen has sideways drags |
 | `js/paths.js` → `FULL` | not a merger: `xx: c => [step('What', c.have, needed)],` = what "fully built" means |
-| merger | a perk in data.js → `perks` (agreed with Tushar); a new requirement kind needs code in `biz/mergers.js`; a perk that changes income goes in `perkIncome` in economy.js |
+| merger | a perk in data.js → `perks` (agreed with Tushar); requirement kind `built` = fully built, for a super merger (`super: true`; example `js/biz/megastore.js`); a new requirement kind needs code in `biz/mergers.js`; a perk that changes income goes in `perkIncome` in economy.js |
 
 ## 5. Tests and balance
 - New file `tools/tests/xx.js` (runs last, after the pacing robot; keep the wrapper so names don't clash):
