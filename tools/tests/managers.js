@@ -75,7 +75,8 @@
     check('power: builds everything, then goes back to 3% by itself', P.nextGrid(c) === null && !c.manager.expand && G.share(c) === 0.03 && G.finished(c));
     check('power: nearly all demand is met', P.today(c, t).reduce((a, x) => a + x.short, 0) < 0.12 * P.today(c, t).reduce((a, x) => a + x.demand, 0));
     for (const type of ['space', 'holding']) {
-      const a = open(type); t = T0; E.advance(a.s, t += 50 * H);
+      const a = open(type); t = T0; if (type === 'space') G.set(a.c, { launches: false });   // booking launches: tests/launches.js
+      E.advance(a.s, t += 50 * H);
       check(type + ': no stage until switched on, 3%', a.c.stage === 0 && !a.c.busyUntil && G.share(a.c) === 0.03);
       G.set(a.c, { invest: true }); const r = E.advance(a.s, t += 30 * H);
       check(type + ': stages follow each other for 10%', a.c.stage >= 3 && r.managers[a.c.uid].did.stage >= 4 && G.share(a.c) === 0.1);

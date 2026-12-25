@@ -20,6 +20,8 @@
      expand     grow when full: more places, desks, bays, crews… (GROW)
      models     fleets: which models to buy (ids)
      invest     may start big, expensive steps (upgrades, AI training)
+     launches   Space agency: books rocket launches. Managers hired before
+                launches existed don't have it: off, until switched on
      mineral    Mining: what to look for
      job        batch 21 jobs (NEW_JOB): true = does the real job. Managers
                 hired before that don't have it: tax only, until switched
@@ -47,9 +49,14 @@ const Managers = (() => {
   const NEW_JOB = { clothing: 1, ridehail: 1, carmaker: 1 };
   function taxOnly(c) {
     const m = settings(c), k = mech(c);
+    if (books(c) && M.programme.extra(c).isOpen(c)) return false;   // no launch pad yet = nothing to book
     if (SWITCH[k]) return !m[SWITCH[k]];
     return !!NEW_JOB[k] && m.on && !m.job;
   }
+  // Space agency: is "Book launches" on? For a manager you still have to hire
+  // it is; one hired before launches existed starts with it off.
+  const canBook = c => !!M.programme.extra(c);
+  const books = c => canBook(c) && (settings(c).launches ?? !has(c));
   const works = c => has(c) && !taxOnly(c);
   // What a manager with a real job takes: less with the Pharma perk or the right director.
   const fullShare = s => K.share * (E.perk(s, 'pharma').managerShare || 1) * E.board(s, 'manager');
@@ -67,7 +74,7 @@ const Managers = (() => {
   // The settings to show (nothing is saved until you change or hire).
   const settings = c => c.manager || fresh(c);
   function set(c, changes) { c.manager = { ...settings(c), ...changes }; }
-  const hire = (c, now) => set(c, { on: true, job: true, since: now, nextAt: 0 });
+  const hire = (c, now) => set(c, { on: true, job: true, since: now, nextAt: 0, ...(canBook(c) ? { launches: books(c) } : {}) });
   const letGo = c => set(c, { on: false, queue: [], need: 0, short: false });
 
   /* ---------- Doing the work ----------
@@ -427,11 +434,19 @@ const Managers = (() => {
       });
     },
 
-    // The next stage. All done? Then the switch goes off: back to 3%.
+    // Space agency: book launches, and buy the next launch pad.
+    // The next stage. All done? Then that switch goes off: back to 3%
+    // (or still 10% for booking launches).
     programme(w) {
-      const { s, c, m, t } = w, P = M.programme;
-      if (P.isDone(c)) { m.invest = false; w.note('done', 1); return; }
-      if (!c.busyUntil) w.pay(P.next(c).cost, 'stage', 1, () => P.startStage(s, c, t), true);
+      const { s, c, m, t } = w, P = M.programme, L = P.extra(c);
+      if (L && m.launches) {
+        const n = L.bookAll(c, t);
+        if (n) w.note('launch', n);
+      }
+      if (!m.invest) return;
+      if (L && L.padForSale(c)) w.pay(L.nextPad(c).price, 'pad', 1, () => L.buyPad(s, c), true);
+      if (finished(c)) { m.invest = false; w.note('done', 1); return; }
+      if (!P.isDone(c) && !c.busyUntil) w.pay(P.next(c).cost, 'stage', 1, () => P.startStage(s, c, t), true);
     },
 
     // Put the brands that sell best right now at eye level, everywhere.
@@ -704,11 +719,11 @@ const Managers = (() => {
     c.manager.nextAt = back(c.manager.nextAt);
   }
 
-  // Is there nothing left for this switch to do?
-  const finished = c => (mech(c) === 'programme' ? M.programme.isDone(c)
+  // Is there nothing left for this switch to do? (The Space agency also needs its last launch pads.)
+  const finished = c => (mech(c) === 'programme' ? M.programme.isDone(c) && !(canBook(c) && M.programme.extra(c).padForSale(c))
     : mech(c) === 'power' && !c.gridUntil && M.power.nextGrid(c) === null && !M.power.bestPlant(c));
   const canGrow = c => mech(c) === 'fleet' || !!GROW[mech(c)];
-  const shared = { canGrow, finished, works, has, share, cut, fullShare, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
+  const shared = { canGrow, finished, works, canBook, books, has, share, cut, fullShare, taxOnly, settings, set, hire, letGo, work, nextEvent, shift };
   E.registerManagers(shared);
   return shared;
 })();

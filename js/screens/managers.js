@@ -112,6 +112,8 @@ const ManagerView = (() => {
     carline: n => `bought ${many(n, 'production line', 'production lines')}`,
     plants:  n => `ordered ${Fmt.count(n)} MW of plants`,
     grid:    n => `started ${many(n, 'grid expansion', 'grid expansions')}`,
+    launch:  n => `booked ${many(n, 'launch', 'launches')}`,
+    pad:     n => `bought ${many(n, 'launch pad', 'launch pads')}`,
     stage:   n => `started ${many(n, 'stage', 'stages')}`,
     freshen: n => `refreshed ${many(n, 'ride', 'rides')}`,
     ticket:  n => `changed the ticket price${n > 1 ? ` ${n} times` : ''}`,
@@ -207,10 +209,11 @@ const ManagerView = (() => {
             <p class="hint">Until you switch, this manager only pays tax, for ${pct(c)}.</p>
             <button class="btn primary" data-act="newjob">Give them this job for ${full(c)}</button></div>` : ''}
           ${!old && (w.invest || Managers.canGrow(c)) ? `<div class="list" style="background:var(--surface-2)">
-            ${w.invest ? toggle('invest', m.invest, w.invest[0], w.invest[1]) : ''}
+            ${Managers.canBook(c) ? toggle('launches', Managers.books(c), 'Book launches', `Every 8 hours, only with at least an 80% chance${c.launch ? '' : '. Starts with your first launch pad'}`) : ''}
+            ${w.invest ? toggle('invest', m.invest, Managers.canBook(c) ? 'Start the next stages' : w.invest[0], w.invest[1] + (Managers.canBook(c) ? '. Also buys launch pads' : '')) : ''}
             ${mech(c) === 'fleet' ? toggle('expand', m.expand, 'Buy more places', m.models.length ? 'Whenever the fleet is full' : 'Choose a model first')
               : w.grow ? toggle('expand', m.expand, w.grow[0], w.grow[1]) : ''}</div>` : ''}
-          ${byswitch ? `<p class="hint">The manager takes ${full(c)} while this is on, and ${Math.round(K.taxOnlyShare * less(c) * 1000) / 10}% while it's off. It goes off by itself once everything is built.</p>` : ''}
+          ${byswitch && Managers.canBook(c) ? `<p class="hint">The manager takes ${full(c)} while one of these is on, and ${Math.round(K.taxOnlyShare * less(c) * 1000) / 10}% while both are off${c.launch ? '' : '. “Book launches” only counts once you have a launch pad'}.</p>` : byswitch ? `<p class="hint">The manager takes ${full(c)} while this is on, and ${Math.round(K.taxOnlyShare * less(c) * 1000) / 10}% while it's off. It goes off by itself once everything is built.</p>` : ''}
           ${mech(c) === 'fleet' ? modelList(c, s, m, p) : ''}
           ${mech(c) === 'mining' ? `<p class="mgr-head">Mineral to look for</p><div class="seg">${E.D.mining.minerals.map(x =>
             `<button data-act="mineral" data-arg="${x.id}" class="${x.id === m.mineral ? 'on' : ''}">${x.name}</button>`).join('')}</div>
@@ -245,6 +248,7 @@ const ManagerView = (() => {
           UI.toast('user', 'New job given', c.name);
           return 'keep';
         },
+        launches() { const c = E.byUid(UI.state(), uid); Managers.set(c, { launches: !Managers.books(c) }); return 'keep'; },
         invest() { const c = E.byUid(UI.state(), uid); if (nothingLeft(c, 'invest')) return 'keep'; Managers.set(c, { invest: !Managers.settings(c).invest }); return 'keep'; },
         expand() { const c = E.byUid(UI.state(), uid); if (nothingLeft(c, 'expand')) return 'keep'; Managers.set(c, { expand: !Managers.settings(c).expand }); return 'keep'; },
         mineral(id) { Managers.set(E.byUid(UI.state(), uid), { mineral: id }); return 'keep'; },

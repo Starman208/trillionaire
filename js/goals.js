@@ -210,6 +210,21 @@ const Goals = (() => {
        need   (s, t, left) → how many, or 0 if you can't do it today
               (left = hours until midnight)
        spare  only used when nothing else of that size is possible */
+  /* Rockets that can still launch today: every launch pad can use each window
+     until midnight (a booked one flies too), if there is cargo for it. */
+  function launchable(s, t, left) {
+    const end = t + left * HOUR;
+    let n = 0;
+    for (const c of ofKind(s, 'programme')) {
+      const L = M.programme.extra(c);
+      if (!L || !L.isOpen(c) || L.byManager(c)) continue;
+      const wins = from => L.forecast(c, t).filter(w => w.ok && w.at > from && w.at < end).length;
+      const mine = c.launch.flights.filter(x => !x.auto && x.at < end);
+      n += mine.length + Math.min(L.waiting(c, t).length, L.free(c) * wins(t) + mine.reduce((a, x) => a + wins(x.at), 0));
+    }
+    return n >= D.launches.goal ? D.launches.goal : 0;
+  }
+
   const KINDS = {
     earn1:    { size: 'easy',   on: 'earn',    need: earn(G.earnHours.easy) },
     tax:      { size: 'easy',   on: 'tax',     need: (s, t) => Math.min(3, s.companies.filter(c => !E.managed(c) && (c.taxDebt > 0 || E.incomePerHr(c, t) > 0)).length) },
@@ -225,6 +240,7 @@ const Goals = (() => {
     menu:     { size: 'easy',   on: 'menu',    need: s => (byHand(s, 'restaurant').length ? 1 : 0) },
     branch:   { size: 'medium', on: 'branch',  need: (s, t, left) => (branchable(s, t, left) ? 1 : 0) },
     insure:   { size: 'medium', on: 'insure',  need: insurable },
+    launch:   { size: 'medium', on: 'launch',  need: launchable },
     split:    { size: 'easy',   on: 'split',   need: (s, t, left) => (splittable(s, t, left) ? 1 : 0) },
     robots:   { size: 'easy',   on: 'sale:robots', need: (s, t, left) => (sellable(s, t, left) ? 1 : 0) },
     robotteam: { size: 'medium', on: 'robots', need: (s, t) => (staffable(s, t) ? 1 : 0) },

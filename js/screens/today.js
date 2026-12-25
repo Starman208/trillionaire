@@ -56,6 +56,8 @@
         sub: `${c.name}. ${x.empty ? 'Put your brands on the shelves.' : 'Put the brands that fit at eye level.'}` };
       case 'menu': return { icon: 'utensils', tone: 'accent', go: toCompany,
         title: 'Tastes have changed', sub: `${c.name}. Another menu would earn more today.` };
+      case 'launch': return { icon: 'rocket', tone: 'accent', go: toCompany,
+        title: x.n === 1 ? 'A launch pad is free' : `${x.n} launch pads are free`, sub: `${c.name}. ${plural(x.waiting, 'customer')} with cargo waiting.` };
       case 'insure': return { icon: 'shield', tone: 'accent', go: toCompany,
         title: `${plural(x.n, 'customer')} waiting`, sub: `${c.name}. Accept, charge more or refuse.` };
       case 'split': return { icon: 'train', tone: 'accent', go: toCompany,

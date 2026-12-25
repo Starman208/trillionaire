@@ -58,6 +58,8 @@ Not yet confirmed or tested:
   dot maps look was measured, not looked at; Tushar's real save not tried.
 - Batch 32 (Robot maker, Two paths): tapped through in the browser at iPhone size with an invented save (the merger,
   a robot team, choosing a path, light theme measured but not looked at); Tushar's real save not tried.
+- Batch 40 (Rocket launches): tapped through in the browser at iPhone size with an invented save (booking, a pad, Skip time,
+  the manager's switches; contrast measured in 8 themes, not looked at); Tushar's real save not tried.
 
 Open questions for Tushar (defaults chosen, easy to change): v2 started fresh (the v1 save is
 left untouched in localStorage); number format is a setting (Short $4.1M default / Full /

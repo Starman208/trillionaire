@@ -124,6 +124,7 @@
           ${View.kv('Mergers completed', Fmt.count(s.mergersDone || 0))}
           ${s.orders.done ? View.kv('Big orders completed', Fmt.count(s.orders.done)) : ''}
           ${s.rival.n ? View.kv('Weekly races won', `${Fmt.count(s.rival.wins)} of ${Fmt.count(s.rival.n)}`) : ''}
+          ${s.rockets.n ? View.kv('Rockets launched', `${Fmt.count(s.rockets.n)} (${Fmt.count(s.rockets.ok)} worked)`) : ''}
           ${s.prizes ? View.kv('Prize money', Fmt.money(s.prizes)) : ''}
           ${View.kv('Vehicles on the road', Fmt.count(vehicles))}
           ${D.items.cats.map(k => View.kv(k.name + ' owned', Fmt.count(Items.owned(s, k.id).length) + (k.unique ? ' / ' + k.list.length : ''))).join('')}
@@ -155,7 +156,7 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Version 3.6.1 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 3.7 · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);

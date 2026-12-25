@@ -171,6 +171,7 @@ const Economy = (() => {
       calls: { next: 0, n: 0, list: [], last: [] },   // phone calls (see calls.js)
       orders: { next: 0, n: 0, done: 0, now: null, last: [] },   // big orders (see orders.js)
       rival: { from: 0, until: 0, id: null, base: 0, target: 0, level: 1, hist: [], n: 0, wins: 0, result: null },   // the weekly race (see rival.js)
+      rockets: { n: 0, ok: 0, first: {} },   // Space agency: rockets launched, how many worked (see biz/launches.js)
       prizes: 0,            // cash won with big orders and races (not in totalEarned)
       weekly: null,         // the Sunday paper; starts at the first look (see weekly.js)
       boosts: [],           // [{ uid (0 = every company, -1 = Empire boost), pct, endsAt }]

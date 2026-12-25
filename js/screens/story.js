@@ -220,7 +220,7 @@ const Chart = (() => {
   /* ---------- Company history ---------- */
   const FILTERS = [
     { id: 'all',    name: 'All' },
-    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'expand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort'] },
+    { id: 'co',     name: 'Companies',        kinds: ['open', 'close', 'merge', 'takeover', 'car', 'best', 'crop', 'brand', 'branch', 'insline', 'signup', 'rail', 'depot', 'robot', 'path', 'expand', 'ride', 'dept', 'channel', 'signal', 'drug', 'rights', 'resort', 'launch'] },
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge', 'rival'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'director', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
@@ -242,6 +242,8 @@ const Chart = (() => {
     car:   x => ({ icon: 'car', color: E.type('carmaker').accent, title: `First car designed: ${x.name}`, sub: buyers(x.group) }),
     crop:  x => { const k = E.mechanics.farm.crop(x.crop); return { icon: k.icon, color: E.type('farm').accent, title: `First ${k.name.toLowerCase()} harvested`, sub: x.name }; },
     branch: x => ({ icon: 'utensils', color: E.type('restaurant').accent, title: `Branch ${x.n} opened: ${x.place}`, sub: x.name }),
+    launch: x => ({ icon: x.first === 'launch' ? 'rocket' : { tourists: 'users', moon: 'moon', mars: 'globe' }[x.first], color: E.type('space').accent, sub: x.name,
+      title: { launch: 'First rocket launched', tourists: 'First tourists in space', moon: 'First cargo to the Moon', mars: 'First cargo to Mars' }[x.first] }),
     insline: x => { const l = E.mechanics.insurance.line(x.line); return { icon: l.icon, color: E.type('insurance').accent, title: `Started insuring ${l.name.toLowerCase()}`, sub: x.name }; },
     rail: x => ({ icon: 'train', color: E.type('railway').accent, title: `The railway reached ${E.D.railway.cities.find(y => y.id === x.city).name}`, sub: x.name }),
     depot: x => ({ icon: 'box', color: E.type('delivery').accent, title: `First warehouse in ${E.mechanics.delivery.place(x.place).name}`, sub: x.name }),

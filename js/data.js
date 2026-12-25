@@ -513,7 +513,7 @@ const GameData = {
         { kind: 'earned', type: 'mining', amount: 500e6, label: 'Mining company that has earned $500M' },
       ] },
     { id: 'space', type: 'space', fee: 2e9,
-      effect: 'Earns $250M/hr from the start. A 12-stage space programme (research, licences, rockets, launches…) raises it to about $20B/hr.',
+      effect: 'Earns $250M/hr from the start. A 12-stage space programme (research, licences, rockets, launches…) raises it to about $20B/hr. From stage 4 you also launch rockets for customers.',
       needs: [
         { kind: 'level', type: 'factory', variant: 'large', level: 50, label: 'Large factory at stage 50' },
         { kind: 'earned', type: 'oil', amount: 500e6, label: 'Oil & Gas company that has earned $500M' },

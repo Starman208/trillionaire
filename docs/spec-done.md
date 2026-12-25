@@ -89,6 +89,68 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 40 details: Real rocket launches (v3.7, agreed 24 Dec 2026, built 25 Dec 2026)
+Numbers come from a simulation of 400 days: small changes are fine if `tools/balance.js` shows one is off.
+
+**Where:** a "Launch pads" card on the Space agency's screen, above the next stage. The 12 stages keep their
+prices, times and income. The Holding company doesn't change.
+
+**How it plays**
+- The stage "First rocket" opens the first launch pad. Later stages open more (table below).
+- New customers come every 8 hours and wait 24 hours. Each has one cargo to launch.
+- Booking a launch: choose a rocket, the cargo and a launch window. A pad holds one booked launch at a time.
+- Launch windows are at 0:00, 6:00, 12:00 and 18:00, and must be at least 2 hours away. The weather for the next
+  24 hours is shown and is always right: clear 35%, cloudy 30%, windy 22%, storm 13% of the time.
+- The chance of success is shown before booking:
+
+  | Rocket | Carries | Clear | Cloudy | Windy | Storm |
+  |---|---|---|---|---|---|
+  | Small | 1 cargo | 97% | 93% | 85% | 65% |
+  | Medium | up to 2 | 96% | 88% | 70% | 45% |
+  | Heavy | up to 3 | 95% | 80% | 55% | 25% |
+
+- Launching is free: the customer pays for the rocket. The pad and the wait are what it costs you.
+- Success: every cargo on board pays per hour for 3 days, as part of the company's income (taxed, boosts count).
+- Failure: the insurance pays 10% of what the cargo would have earned, at once. Pads and stages are never lost.
+- Launches also happen while the game is closed. Stars can't speed them up.
+
+  | Stage done | Opens | New cargo | Pays per hour, for 3 days |
+  |---|---|---|---|
+  | 4 First rocket | Pad 1, small rocket, 2 customers every 8 hours | Small satellite | $45M |
+  | 5 Orbital launch | Medium rocket | Weather satellite | $55M |
+  | 6 Satellite network | Pad 2 for sale ($5B) | Internet satellites | $70M |
+  | 7 Reusable boosters | Heavy rocket, 3 customers | Space telescope | $85M |
+  | 8 Crewed capsule | | Space tourists | $110M |
+  | 9 Space station module | Pad 3 for sale ($15B), 4 customers | Station supplies | $135M |
+  | 10 Moon lander | | Moon rover | $185M |
+  | 11 Moon base | | Moon base parts | $250M |
+  | 12 Mars mission | | Mars probe | $350M |
+
+- Customers bring one of the 3 newest cargos. What they pay differs by up to 15%.
+
+**What it adds** (4 check-ins a day): $1.2B/hr becomes ~$1.6B at stage 4, $20B becomes ~$29B with all 12 stages.
+Once a day still gives +12% to +42%. Anyone who never launches earns exactly what they earn now.
+
+**Manager:** books launches every 8 hours, when new customers come: the best cargo, on the biggest rocket with at
+least an 80% chance. After the fee about 10% less than by hand. Two switches: "Book launches" (on for new managers,
+off for managers hired before this batch, so their fee doesn't change by itself) and "Start the next stages" (as
+now, also buys pads). 10% with either switch on, 3% with both off.
+
+**Also:** to-do "A launch pad is free" (only with customers waiting); daily goal "Launch 2 rockets"; history lines
+for the first launch, first tourists, first Moon and first Mars cargo; statistic "Rockets launched".
+
+**Existing save:** nothing is taken away. An agency past First rocket gets its pad at once.
+
+**For the build:** new files `launches.js` in js/data, js/biz, js/screens and tools/tests. Only for type `space` (it
+shares the `programme` mechanic with the Holding). Weather and customers from `E.mix(seed, window or round)`; save the
+weather and the chance with the booking, because Skip time moves the clock. Pad prices go through `E.up`.
+
+**As built:** all numbers as agreed. Measured with `tools/balance.js` over 400 days: 4 check-ins a day $1.21B → $1.58B at stage 4
+and $20.1B → $28.3B with all 12 stages; once a day +12% to +42%; a manager after the fee 9% to 13% less than by hand.
+Filled in while building: "Book launches" only counts for the manager's fee once there is a launch pad (before that there is
+nothing to book, so it stays 3%); insurance money is taxed at 16%, like the company's income; the history's "first launch" is
+the first one that works; only launches you booked yourself count for the daily goal, when they fly.
+
 ### Batch 39 details: Faster IT company (v3.6, built 23 Dec 2026)
 **Why:** mergers use up IT companies, and building a new one to $5B took 5 to 7 days (a bank reaches the $20B vault
 in about 3). Tushar grows 3 IT companies side by side, so the help must reach all of them at once.
@@ -1679,3 +1741,17 @@ Dec 2026 change batch (Tushar), done:
 - Prices inside a button take the button's text colour (`.item .btn .sub` in the CSS); they were grey on blue in list rows.
 - `View.moneyPicker` (common.js) for big amounts: type "20B" (`Fmt.parse`), slider and chips scale with `rich`. Used for
   "Always keep at least". Use it instead of `numPicker` whenever the amount can run into billions.
+
+### Batch 40 (v3.7): Rocket launches
+- `E.mechanics.programme.plug(type, rules)` lets one company type add something to the shared stages; `P.extra(c)` = those rules, or
+  undefined (the Holding). Only `'space'` is plugged in (`js/biz/launches.js`; numbers in `js/data/launches.js`; `LaunchView` in
+  `js/screens/launches.js`, called from the programme screen in `screens/mergers.js`, so it must load before that file).
+- Everything is in `c.launch` (field list at the top of biz/launches.js). `applyEvents` creates it when stage 4 is done, so old
+  saves need no migration. Its seed is worked out from `uid` and `createdAt`, not random: opening a save twice gives the same customers.
+- Two clocks: customers count from `c.launch.from` (moves with Skip time); launch windows follow the phone's clock (don't move). So
+  a booking saves its own weather and chance, and a skipped launch may fly at an odd hour. Screens show "in 3h", not a clock time.
+- Success is `E.mix(seed, launch number)`, so reloading can't change it.
+- `flight.auto` = booked by the manager: its message is hidden (`job: 'routine'`) and it doesn't count for the daily goal.
+- `Managers.books(c)` = the "Book launches" switch. Missing in the save means: off if already hired, on if not hired yet.
+- `Managers.finished` for the Space agency also needs the pads that are for sale.
+- `s.rockets` = `{ n, ok, first }`: the statistic, and which "firsts" are in the history.

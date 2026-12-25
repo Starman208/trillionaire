@@ -33,6 +33,7 @@
      shows    { uid, empty, flops, stale }  slots without a show, flops, shows to renew
      masts    { uid }                busy squares and the mobile masts are still at home
      labs     { uid, ready, free }  drugs waiting for their next phase, free labs
+     launch   { uid, n, waiting }   n free launch pads at the Space agency, with customers waiting
      bids     { uid, n }            rights you could bid on, with room for them
      charters { uid, gain }         better routes for the planes earn `gain` more per hour
      farm     { uid, ripe, empty, full }  fields to harvest or plant; full = the silo is
@@ -157,6 +158,12 @@ const Todo = (() => {
       if (E.working(c) || c.bids.length || G.freeRooms(c, t) <= 0) continue;
       const n = G.offers(c, G.round(c, t)).filter(o => s.cash >= o.usual).length;
       if (n) out.push({ kind: 'bids', uid: c.uid, n });
+    }
+    for (const c of ofKind('programme')) {
+      const L = K.programme.extra(c);                    // only the Space agency has this
+      if (!L || L.byManager(c) || L.free(c) <= 0) continue;
+      const waiting = L.waiting(c, t).length;
+      if (waiting) out.push({ kind: 'launch', uid: c.uid, n: L.free(c), waiting });
     }
     for (const c of ofKind('foodgiant')) {
       if (E.managed(c) || !K.foodgiant.canImprove(c, t)) continue;

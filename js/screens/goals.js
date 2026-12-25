@@ -38,6 +38,7 @@ const GoalsView = (() => {
     harvest:  n => ({ icon: 'sprout',  title: `Harvest ${plural(n, 'field')}` }),
     menu:     () => ({ icon: 'utensils', title: 'Put a new dish on the menu', sub: 'In your restaurants' }),
     branch:   () => ({ icon: 'store', title: 'Open a restaurant branch' }),
+    launch:   n => ({ icon: 'rocket', title: `Launch ${plural(n, 'rocket')}`, sub: 'From your Space agency' }),
     insure:   n => ({ icon: 'shield', title: `Decide about ${plural(n, 'customer')}`, sub: 'In your insurance company' }),
     split:    () => ({ icon: 'train', title: 'Change the split of your trains', sub: 'In your Railway' }),
     robots:   () => ({ icon: 'robot', title: 'Sell some robots', sub: 'In your Robot maker' }),

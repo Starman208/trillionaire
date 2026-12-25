@@ -69,6 +69,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
 - The weekly rival (`js/rival.js`): `Rival.pace(s, t)` = steady income, no boosts. Prizes: `s.cash` + `s.prizes`, never `totalEarned`.
 - Two paths (`js/paths.js`, numbers in `js/data/paths.js`): `c.path`, read with `E.path(c)` in `perkIncome`, `taxHours`
   and `Managers.share`.
+- Staged programmes (`js/biz/programme.js`): one company type can add its own part with `plug(type, rules)`; read it with
+  `E.mechanics.programme.extra(c)`. Only the Space agency does (`js/biz/launches.js`), never the Holding.
 - Expansion levels (`js/expansion.js`, numbers in `js/data/expansion.js`): a fixed extra income. A company's income before boosts is
   `E.ownPerHr(c, t)`, not the mechanic's `incomePerHr`; an average that also works for selling businesses: `E.usualPerHr(c, t, s)`.
 - Board of directors (`js/board.js`): `E.board(s, 'tax')` = one multiplier; keys in `js/data/board.js`.

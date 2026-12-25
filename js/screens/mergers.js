@@ -272,6 +272,7 @@
           <div class="kv" style="padding-top:0"><span class="k">Programme</span><span class="v">${c.stage} of ${n} stages</span></div>
           <div class="dots">${Array.from({ length: n }, (_, i) => `<i class="${i < c.stage ? 'on' : i === c.stage && c.busyUntil ? 'busy' : ''}"></i>`).join('')}</div>
         </div>
+        ${LaunchView.card(c, s, t)}
         ${View.section(x ? 'Next stage' : 'Programme')}
         ${card}
         ${View.section('All stages')}
@@ -285,7 +286,7 @@
         ${View.closeButton(c)}`;
     },
     live(c, s, t) {
-      const out = { 'pr:tax': Fmt.money(c.taxDebt) };
+      const out = { 'pr:tax': Fmt.money(c.taxDebt), ...LaunchView.live(c, s, t) };
       const x = PR().next(c);
       if (x && c.busyUntil) {
         out['pr:left'] = Fmt.time((c.busyUntil - t) / 1000);
@@ -294,6 +295,7 @@
       return out;
     },
     actions: {
+      ...LaunchView.actions,                  // the Space agency's launch pads (screens/launches.js)
       prgo(c) {
         const s = UI.state();
         if (PR().startStage(s, c, UI.now())) UI.toast('clock', 'Stage started', `Ready in ${Fmt.time((c.busyUntil - UI.now()) / 1000)}`);
