@@ -17,6 +17,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
       the screen; add it to the list in `tools/tests/board.js`. Not for vehicles, stock or staff.
 - [ ] If it can sit idle: an entry in `js/todo.js`, worded in `js/screens/today.js` → `todoText`
       (completely empty: `EMPTY` in todo.js + `IDLE` in today.js).
+      One to-do about several companies also needs `uids: […]`, for the dots on the Business tab.
 - [ ] Daily goals: call `Economy.did(s, what, n, at)` (pass the company as 5th arg for money); add to `KINDS` (goals.js) and `WORDS`
       (screens/goals.js). One-off sales are counted as `'sale:' + type` already.
 - [ ] Managers: a job in `JOBS` (and `GROW` if it can expand) in managers.js, words in
@@ -80,6 +81,7 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
   when given `s`. `uid` 0 = every company, -1 = Empire boost (also rent and dividends).
 - Today tab (`js/screens/today.js`): anything that wants the player's attention goes here, not on Business.
   Its icon's number is `Todo.count`; a new kind of card also needs a line in `pageKey`.
+- Going through the to-dos: `js/round.js` (rules) and `js/screens/round.js` (the bar, `UI.strip`). Order of My companies: `js/sorting.js`.
 - Company screens show `View.money3(c)` (Invested / Earned / Paid back). Spending that should
   count as Invested but isn't in `c.invested` goes in the mechanic's `putIn(c)`.
 - **Screens:** `js/ui.js` = machinery (a screen stack per tab, sheets, toasts, delegated

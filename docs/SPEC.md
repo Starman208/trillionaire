@@ -35,6 +35,9 @@ Lasting decisions about one feature each. Every batch adds its own here, one or 
 - Themes (batch 37): all free; income green, warnings amber, overdue red in every theme; text at least 4.5:1 contrast.
 - Rocket launches (batch 40): Space agency only. Launching is free, the forecast is always right, Stars can't speed one up, and a
   failure never costs a pad or a stage. The manager never books below an 80% chance; "Book launches" stays off for managers hired before it.
+- Faster check-ins (batch 41): a round always goes to the most urgent open to-do; one left undone is skipped for that round only.
+  Going back to Today, or the cross, ends it. Calls, big orders and the newspaper aren't part of it. Sorting My companies never
+  changes "My order", and rows never move while the page is open.
 - Board of directors (batch 34): not a boost. Upgrade prices go through `E.up(c, price)` (CODE-MAP.md).
 - Photos come from Wikipedia's REST API at runtime (`page/summary/<title>`, 500px thumbs).
   Where an airport's lead image is a logo, data.js uses the city's article.
@@ -129,7 +132,7 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 38. Expansion by business size, v3.5 (built 22 Dec 2026; details in spec-done.md)
 - [x] 39. Faster IT company: executives, bigger offices, one-tap teams, shorter big projects, v3.6 (built 23 Dec 2026; details in spec-done.md)
 - [x] 40. Real rocket launches for the Space agency, v3.7 (built 25 Dec 2026; details in spec-done.md)
-- [ ] 41. Faster check-ins: Next button, sorting My companies, v3.8 (agreed 24 Dec 2026; details below)
+- [x] 41. Faster check-ins: Next button, sorting My companies, v3.8 (built 25 Dec 2026; details in spec-done.md)
 - [ ] 42. Super mergers: Online megastore, Robotaxi company, v3.9 (agreed 24 Dec 2026; details below)
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
@@ -207,27 +210,6 @@ next to the neighbouring businesses. Ask Tushar only if one can't balance.
   | Shopping season | Shops +40% |
   | Harvest festival | Farm +50% |
   | Dividend season | Dividends +50% |
-
-### Batch 41 details: Faster check-ins, v3.8 (agreed with Tushar, 24 Dec 2026)
-No prices, income or balance change.
-
-**Next button (Today tab)**
-- With 2 or more to-dos the To do card gets a button "Go through all 8". It opens the first one.
-- A slim bar above the tabs then shows the next to-do and how many are left, with a Next button and a cross to stop.
-- Next goes straight to the most urgent to-do that is still open. One you leave undone is skipped for this round
-  only: it stays on the list.
-- After the last one you're back on Today: "All done", or "2 left for later". Going back also ends the round.
-- Phone calls, big orders and the newspaper aren't part of it: they are already on Today.
-
-**My companies (Business tab)**
-- Three pills above the list: **My order** (as now), **Income** (highest first) and **To do** (companies that need you
-  first). The game remembers the choice.
-- A small dot on every company with a to-do, in all three orders.
-- The order is worked out when the screen opens, so rows never jump while you're tapping.
-
-**Existing save:** one new setting, "My order" to start with, so the list looks the same as now.
-
-**For the build:** `Todo.list` already gives the order. Where you are in the round is kept by the screen, never saved.
 
 ### Batch 42 details: Super mergers, v3.9 (agreed with Tushar, 24 Dec 2026)
 Numbers come from a rough simulation: small changes are fine if `tools/balance.js` shows one is off.

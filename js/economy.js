@@ -203,7 +203,7 @@ const Economy = (() => {
       week: { id: null, need: 0, have: 0, paid: 0, until: 0 },   // weekly challenge (goals.js)
       eventGoals: [],       // world event goals: [{ id, from, to, need, have, paid }]
       endlessOn: false,     // true once milestones past the end of a ladder are being counted
-      settings: { theme: 'graphite', numFmt: 'short' },
+      settings: { theme: 'graphite', numFmt: 'short', companySort: 'mine' },   // companySort: see sorting.js
     };
   }
 

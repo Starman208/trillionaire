@@ -7,11 +7,13 @@
 
    Todo.count(s, t) → the number on the Today tab: to-dos, waiting calls,
                       an open big order, a race result and an unread newspaper (unfinished goals don't count)
+   Todo.uids(s, t) → the companies with a to-do, most urgent first
    Todo.list(s, t) → [{ kind, ... }]
-     taxlate  { n }                companies stopped by overdue tax
+     (uids = the companies meant, when one to-do is about several of them)
+     taxlate  { n, uids }          companies stopped by overdue tax
      strike   { uid }              IT staff stopped: no cash for wages
-     taxdue   { n, at }            tax due within taxWarnHours (12h)
-     worn     { n, fleets }        worn-out vehicles in all your fleets
+     taxdue   { n, at, uids }      tax due within taxWarnHours (12h)
+     worn     { n, fleets, uids }  worn-out vehicles in all your fleets
      cars     { uid, fading, empty }  Car maker lines that need a new car
      mines    { uid, n, sites }  mining crews without a mine
      power    { uid, mw }        demand you can't meet, and could pay to fix
@@ -65,17 +67,17 @@ const Todo = (() => {
     const out = [];
     const ofKind = mech => s.companies.filter(c => E.type(c.type).mechanic === mech);
 
-    const late = s.companies.filter(c => E.isFrozen(c, t)).length;
-    if (late) out.push({ kind: 'taxlate', n: late });
+    const late = s.companies.filter(c => E.isFrozen(c, t));
+    if (late.length) out.push({ kind: 'taxlate', n: late.length, uids: late.map(c => c.uid) });
 
     for (const c of ofKind('it')) if (c.strike) out.push({ kind: 'strike', uid: c.uid });
 
     const soon = dueSoon(s, t);
-    if (soon.length) out.push({ kind: 'taxdue', n: soon.length, at: Math.min(...soon.map(E.taxDueAt)) });
+    if (soon.length) out.push({ kind: 'taxdue', n: soon.length, at: Math.min(...soon.map(E.taxDueAt)), uids: soon.map(c => c.uid) });
 
     const F = E.mechanics.fleet;
     const fleets = ofKind('fleet').filter(c => F.wornCount(c, t) > 0);
-    if (fleets.length) out.push({ kind: 'worn', n: fleets.reduce((a, c) => a + F.wornCount(c, t), 0), fleets: fleets.length });
+    if (fleets.length) out.push({ kind: 'worn', n: fleets.reduce((a, c) => a + F.wornCount(c, t), 0), fleets: fleets.length, uids: fleets.map(c => c.uid) });
 
     const CM = E.mechanics.carmaker;
     for (const c of ofKind('carmaker')) {
@@ -207,6 +209,10 @@ const Todo = (() => {
 
   const count = (s, t) => list(s, t).length + Calls.waiting(s, t).length + (Weekly.unread(s) ? 1 : 0) + (Orders.open(s, t) ? 1 : 0) + (s.rival.result ? 1 : 0);
 
-  return { list, dueSoon, count };
+  // The companies with something to do, most urgent first, each one once.
+  // (A to-do about the board or so has no company: nothing to add.)
+  const uids = (s, t) => [...new Set(list(s, t).flatMap(x => x.uids || (x.uid ? [x.uid] : [])))];
+
+  return { list, dueSoon, count, uids };
 })();
 if (typeof module !== 'undefined') module.exports = Todo;

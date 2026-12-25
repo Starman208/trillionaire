@@ -73,12 +73,13 @@ const View = (() => {
 
   // A tappable company row for the Business tab. The right-hand side is
   // income per hour, unless the mechanic shows something else (rowRight).
-  function companyRow(c, t) {
+  // dot = it has something on the to-do list.
+  function companyRow(c, t, dot) {
     const scr = screenFor(c);
     const right = scr.rowRight ? scr.rowRight(c, t)
       : `<span data-live="inc:${c.uid}">${Fmt.money(E.incomePerHr(c, t, UI.state()))}</span><div class="sub">per hour</div>`;
     return `<button class="item" data-act="open" data-to="company" data-uid="${c.uid}">
-      ${logo(c)}
+      <span class="with-dot">${logo(c)}<i class="todo-dot" role="img" aria-label="Has something to do" data-show="todo:${c.uid}" ${dot ? '' : 'hidden'}></i></span>
       <div class="grow"><div class="name">${c.name}</div><div class="sub">${status(c, t)}</div></div>
       <div class="right">${right}</div>
     </button>`;

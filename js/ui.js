@@ -9,6 +9,7 @@
        big                 true = large title (tab home screens)
        render(p, s, t)     returns the screen's HTML
        live(p, s, t)       returns numbers that change every moment
+       enter(p, s, t)      runs once each time the screen opens (optional)
        actions: { name(arg, el, p) }  what buttons do
      (p = the screen's parameters, e.g. which company; s = game state;
       t = the current time)
@@ -26,6 +27,11 @@
    the current screen's actions.upgrade('3', button). Built-in actions:
        data-act="open" data-to="screenId" (+ data-uid etc.) → push a screen
        data-act="back"                                      → go back
+
+   STRIP — UI.strip({ html, live, changed, left, actions }) shows a slim bar
+   between the page and the tabs; UI.strip(null) takes it away. Only the
+   to-do round uses it (screens/round.js). left() runs when you go back
+   to Today's main page yourself.
 
    SWIPING — on a tab's main page, swipe left or right for the next tab.
    On a page deeper in, swipe right from the screen's left edge to go back.
@@ -46,6 +52,8 @@ const UI = (() => {
   const stacks = Object.fromEntries(TABS.map(t => [t.id, [{ id: t.id, p: {} }]]));
   let tab = 'business';
   let sheet = null;           // the open bottom sheet, if any
+  let strip = null;           // the slim bar above the tabs, if any
+  let drawn = null;           // the screen that was drawn last (to notice a new one opening)
 
   const $ = id => document.getElementById(id);
   const now = () => Date.now();
@@ -77,6 +85,34 @@ const UI = (() => {
     render(0);
   }
 
+  // A tab's main page, where you left it.
+  function home(tabId) {
+    if (top() === stacks[tabId][0]) return render();
+    top().scroll = $('screen').scrollTop;
+    tab = tabId;
+    stacks[tabId].length = 1;
+    render(top().scroll || 0);
+  }
+  // Act as if you tapped a button with these data-act="…" attributes.
+  function press(attrs) {
+    const box = document.createElement('div');
+    box.innerHTML = `<button ${attrs}></button>`;
+    onTap({ target: box.firstChild });
+  }
+
+  /* ---------- The slim bar above the tabs ---------- */
+  function setStrip(def) {
+    strip = def;
+    $('strip').hidden = !def;
+    $('strip').innerHTML = def ? def.html() : '';
+  }
+  // You tapped or swiped your way back to Today's main page: tell the bar.
+  function wentHome() {
+    if (!strip || tab !== 'today' || stacks.today.length > 1) return;
+    strip.left();
+    render();
+  }
+
   /* ---------- Drawing ---------- */
   // scrollTo: number = jump there; undefined = keep current position.
   function render(scrollTo) {
@@ -87,6 +123,7 @@ const UI = (() => {
     // A screen can refuse to show (e.g. the company was closed).
     if (def.valid && !def.valid(entry.p, S)) { stacks[tab].pop(); return render(0); }
     const t = now();
+    if (entry !== drawn) { drawn = entry; if (def.enter) def.enter(entry.p, S, t); }
     const depth = stacks[tab].length;
     const title = typeof def.title === 'function' ? def.title(entry.p, S) : def.title;
 
@@ -110,6 +147,7 @@ const UI = (() => {
     Media.fill($('screen'));
     if (sheet) renderSheet();
     countedAt = 0;                         // something may have changed: count again
+    if (strip) strip.changed();
     refresh();
   }
 
@@ -139,6 +177,7 @@ const UI = (() => {
     const t = now(), entry = top(), def = screens[entry.id];
     const vals = Object.assign(globalLive(t),
       def.live ? def.live(entry.p, S, t) : {},
+      strip ? strip.live(S, t) : {},
       sheet && sheet.def.live ? sheet.def.live(sheet.p, S, t) : {});
     document.querySelectorAll('[data-live]').forEach(el => {
       const v = vals[el.dataset.live];
@@ -227,8 +266,9 @@ const UI = (() => {
     if (sheet && sheet.def.stay && (act === 'close-sheet' || !el.closest('#sheet-root'))) return;
 
     // Built-in actions
-    if (act === 'tab') { closeSheet(); return goTab(arg); }
-    if (act === 'back') return back();
+    if (act === 'tab') { closeSheet(); goTab(arg); return wentHome(); }
+    if (act === 'back') { back(); return wentHome(); }
+    if (el.closest('#strip')) { strip.actions[act](); return render(); }
     if (act === 'close-sheet') { closeSheet(); return; }
     if (act === 'open-dev') { closeSheet(); return openIn('profile', 'devmode'); }
     if (act === 'open-stars') { closeSheet(); return openIn('profile', 'stars'); }
@@ -421,6 +461,7 @@ const UI = (() => {
     if (!go || (Math.abs(dx) < innerWidth * 0.28 && !flick)) return swipeStop();
     swipeDrop();
     go();
+    wentHome();
     settle(dx > 0 ? -innerWidth * 0.4 : innerWidth * 0.4);   // the new page comes from the other side
   }
 
@@ -432,15 +473,16 @@ const UI = (() => {
     document.addEventListener('touchmove', () => {}, { passive: false });
     $('screen').addEventListener('transitionend', settled);
     document.addEventListener('visibilitychange', swipeStop);   // left the game in mid-swipe
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) drawn = null; });   // back in the game: counts as opening the screen
     document.addEventListener('click', onTap);
     document.addEventListener('input', onNumInput);
     document.addEventListener('change', onNumChange);
     render(0);
   }
-  const setState = state => { S = state; };
+  const setState = state => { S = state; drawn = null; if (strip) strip.left(); };   // another game: no round, a fresh start
   const state = () => S;
   const busy = () => !!sheet;       // is a pop-up open?
 
-  return { screen, init, setState, state, render, refresh, open, back, goTab, openIn, logPos,
+  return { screen, init, setState, state, render, refresh, open, back, goTab, openIn, home, press, strip: setStrip, logPos,
            sheet: openSheet, closeSheet, confirm, notice, toast, now, busy };
 })();

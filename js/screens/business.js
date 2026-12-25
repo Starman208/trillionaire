@@ -17,12 +17,26 @@
   window.CompanyScreens = {};
 
   /* ---------- Home of the Business tab ---------- */
+  // Income for sorting: what the row shows. Companies that earn by selling
+  // (their row shows sales) count with their average per hour.
+  const sortIncome = (c, s, t) => (E.isFrozen(c, t) ? 0 : View.screenFor(c).rowRight ? E.usualPerHr(c, t, s) : E.incomePerHr(c, t, s));
+
+  // Which companies get a dot. Looking takes some work: once a second is enough.
+  let dots = new Set(), lookedAt = 0;
+  const lookForDots = (s, t) => { dots = new Set(Todo.uids(s, t)); lookedAt = t; };
+
   UI.screen('business', {
     title: 'Business',
     big: true,
+    // The order is worked out when you open the page (or tap a pill), and
+    // kept in p.order. So rows never jump away from under your finger.
+    enter(p) { p.order = null; },
     render(p, s, t) {
+      const how = Sorting.kindOf(s);
+      p.order = p.order || Sorting.order(s, t, how, c => sortIncome(c, s, t));
+      lookForDots(s, t);
       const list = s.companies.length
-        ? `<div class="list">${s.companies.map(c => View.companyRow(c, t)).join('')}</div>`
+        ? `<div class="list">${Sorting.rows(s, p.order).map(c => View.companyRow(c, t, dots.has(c.uid))).join('')}</div>`
         : `<div class="card empty">${Icon('briefcase', 36)}<div>No companies yet.<br>Start with a shop: you have ${Fmt.money(s.cash)}.</div></div>`;
       return `<div class="card">
           <div style="display:flex;align-items:center;gap:10px">
@@ -40,14 +54,18 @@
         <div class="section"><h3>My companies</h3><span class="pills">
           ${s.companies.length ? `<button class="pill blue" data-act="open" data-to="managers">${Icon('user', 12)} Managers</button>` : ''}
           <button class="pill blue" data-act="slots">${Icon('grid', 12)} ${s.companies.length}/${E.slotsTotal(s)} slots</button></span></div>
+        ${s.companies.length > 1 ? `<div class="seg">${Sorting.KINDS.map(([id, name]) => `<button class="${id === how ? 'on' : ''}" data-act="sort" data-arg="${id}">${name}</button>`).join('')}</div>` : ''}
         ${list}`;
     },
     live(p, s, t) {
       const out = { 'h:income': Fmt.money(E.totalIncomePerHr(s, t)), 'h:wages': '−' + Fmt.perHr(E.totalCostPerHr(s, t)), 'h:fees': '−' + Fmt.perHr(ManagerView.feesPerHr(s, t)) };
+      if (Math.abs(t - lookedAt) >= 1000) lookForDots(s, t);
+      for (const c of s.companies) out['todo:' + c.uid] = dots.has(c.uid);
       return View.companyRowLive(s, t, out);
     },
     actions: {
       slots: () => openSlots(),
+      sort(how, el, p) { UI.state().settings.companySort = how; p.order = null; },
       boostall: () => View.openBoost(0),       // +10% / +25% for every company
     },
   });

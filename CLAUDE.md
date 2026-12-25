@@ -20,11 +20,11 @@ code comments in the same "learning mode" style (short is fine).
 
 | | |
 |---|---|
-| Live version | v3.7, cache `trillionaire-v3-9` (batch 40: Real rocket launches for the Space agency) |
+| Live version | v3.8, cache `trillionaire-v3-10` (batch 41: Faster check-ins) |
 | Not published yet | Nothing |
 | Half-built code | None |
 | Tests | All passing |
-| Next | Batch 41 (Faster check-ins), then 42 (Super mergers): both agreed 24 Dec 2026. Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
+| Next | Batch 42 (Super mergers), agreed 24 Dec 2026. Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
 
 Not yet confirmed / open questions: see `docs/STATUS.md` (read it only if asked about status).
 
@@ -101,7 +101,7 @@ decisions": `grep` there before changing a feature, and put new ones there, not 
 - Payback per business: same `jsc` with `tools/balance.js`.
 - Browser: the preview tool can't read the Desktop folder, so run
   `python3 -m http.server <port> --bind 127.0.0.1` from Bash (background) and open it at
-  mobile size. **Use a new port each session** (last used: 8685) for a fresh save and no old
+  mobile size. **Use a new port each session** (last used: 8686) for a fresh save and no old
   cached files. After editing a file: `await fetch('js/…', { cache: 'reload' })`, then reload.
 - `UI.state()` gives the live save. Skip time: `Economy.shiftTime(s, hours * 3.6e6)`, then
   `Economy.advance(s, Date.now())`.

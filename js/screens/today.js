@@ -72,7 +72,7 @@
         title: `${c.name} is fully built`, sub: 'Choose a path for it: more income, for free.' };
       case 'expand': { const y = Expansion.next(c); return { icon: y.icon, tone: 'accent', go: toCompany,
         title: `${c.name} can go ${y.name}`, sub: `+${Fmt.perHr(y.income)} for ${Fmt.money(y.price)}.` }; }
-      case 'board': return { icon: 'users', tone: 'accent', go: 'data-act="board"',
+      case 'board': return { icon: 'users', tone: 'accent', go: 'data-act="open" data-to="board"',
         title: x.empty ? `${plural(x.empty, 'empty seat')} on your board` : `You can swap ${plural(x.swap, 'director')}`,
         sub: x.empty ? 'Hire a director for the whole empire.' : 'Or keep the board as it is.' };
       case 'checks': return { icon: 'receipt', tone: 'accent', go: toCompany,
@@ -107,11 +107,13 @@
         sub: `${c.name}. ${x.repeat ? `${plural(x.repeat, 'project')} ready to repeat.` : 'Start a project.'}` };
     }
   }
+  window.TodoView = { text: todoText };          // the bar uses the same words (screens/round.js)
+
   function todoCard(p, s, t) {
     const all = Todo.list(s, t);
     if (!all.length) return '';
     const shown = p.allTodo ? all : all.slice(0, TODO_SHOWN);
-    return `${View.section('To do', all.length)}
+    return `${View.section('To do', all.length)}${RoundView.button(all.length)}
       <div class="list">${shown.map(x => {
         const r = todoText(x, s, t);
         return `<button class="item" ${r.go}><div class="badge-ic" style="--c:var(--${r.tone})">${Icon(r.icon, 20)}</div>
@@ -225,7 +227,7 @@
       race: () => RivalView.openResult(),
       goalswap: i => GoalsView.openSwap(i),
       wornall: () => openReplaceAll(),
-      board: () => UI.openIn('profile', 'board'),
+      round: () => RoundView.start(),            // "Go through all 8"
       alltodo(a, el, p) { p.allTodo = !p.allTodo; },
       savefile() { BackupView.saveFile(); },   // the weekly backup reminder
       backuplater() { Save.later(); },

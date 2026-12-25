@@ -89,6 +89,34 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 41 details: Faster check-ins (v3.8, agreed 24 Dec 2026, built 25 Dec 2026)
+No prices, income or balance change.
+
+**Next button (Today tab)**
+- With 2 or more to-dos the To do card gets a button "Go through all 8". It opens the first one.
+- A slim bar above the tabs then shows the next to-do and how many are left, with a Next button and a cross to stop.
+- Next goes straight to the most urgent to-do that is still open. One you leave undone is skipped for this round
+  only: it stays on the list.
+- After the last one you're back on Today: "All done", or "2 left for later". Going back also ends the round.
+- Phone calls, big orders and the newspaper aren't part of it: they are already on Today.
+
+**My companies (Business tab)**
+- Three pills above the list: **My order** (as now), **Income** (highest first) and **To do** (companies that need you
+  first). The game remembers the choice.
+- A small dot on every company with a to-do, in all three orders.
+- The order is worked out when the screen opens, so rows never jump while you're tapping.
+
+**Existing save:** one new setting, "My order" to start with, so the list looks the same as now.
+
+**For the build:** `Todo.list` already gives the order. Where you are in the round is kept by the screen, never saved.
+
+**Decided while building (not in the agreed details)**
+- "Going back ends the round" = coming back to Today's main page yourself (back arrow, swipe, or tapping Today). Going back from a
+  page deeper inside a company, or a trip to another tab, doesn't end it: finishing a to-do often needs that.
+- Income: companies that earn by selling (their row shows sales) count with their average per hour. Tax overdue = 0.
+- The pills show from 2 companies. Coming back to the game from another app counts as opening the page: a fresh order.
+- The board's to-do now opens inside Today, like all the others, so Back leads to Today (it used to lead to Profile).
+
 ### Batch 40 details: Real rocket launches (v3.7, agreed 24 Dec 2026, built 25 Dec 2026)
 Numbers come from a simulation of 400 days: small changes are fine if `tools/balance.js` shows one is off.
 
@@ -1755,3 +1783,14 @@ Dec 2026 change batch (Tushar), done:
 - `Managers.books(c)` = the "Book launches" switch. Missing in the save means: off if already hired, on if not hired yet.
 - `Managers.finished` for the Space agency also needs the pads that are for sale.
 - `s.rockets` = `{ n, ok, first }`: the statistic, and which "firsts" are in the history.
+
+### Batch 41 (v3.8): Faster check-ins
+- `js/round.js` (rules) keeps only the to-do you're at and the skipped ones, in memory. Every step asks `Todo.list` again. A to-do's
+  name is `kind:uid:to`. Only one still open when you tap Next is skipped, so one you finished can come back if it's needed again.
+- `js/screens/round.js` (the bar) opens a to-do with `UI.home('today')` + `UI.press(attributes)`: exactly what tapping its row does.
+  So a new kind of to-do works in the round without extra code. The words come from `TodoView.text` (today.js).
+- `UI.strip(def)` = the slim bar between `#screen` and `#tabs`. It's part of the column, not floating: the page gets shorter.
+- `enter(p, s, t)` on a screen runs once each time it opens (not on redraws). The Business tab clears `p.order` there.
+- `js/sorting.js`: gives a list of uids, never touches `s.companies`. Choice in `s.settings.companySort` (`mine`, `income`, `todo`);
+  old saves get `mine` from `newGame`.
+- `Todo.uids(s, t)` = companies with a to-do (the dots). A to-do about several companies needs `uids: […]` (taxlate, taxdue, worn).

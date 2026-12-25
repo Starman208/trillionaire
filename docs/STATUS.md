@@ -1,6 +1,8 @@
 # Status: not yet confirmed, and open questions (read only when asked about status)
 
 Not yet confirmed or tested:
+- Batch 41 (v3.8): the round, the bar and the three orders were tapped through in the browser at iPhone size with an invented save,
+  dark and light; the rules also ran on both real backups. Not tried on the iPhone (the bar above the home line, real swipes).
 - Batch 39 (v3.6): faster IT company checked in the browser with a new test save only; not tried on the iPhone or by
   tapping in the light theme.
 - Batch 38 (v3.5): the one-time expansion refund on the real save (only tested with made-up saves).
