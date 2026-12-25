@@ -192,7 +192,7 @@
       report.events.push({ job: 'big', uid: c.uid, icon: 'antenna', text: `${c.name}: ${done.length === 1 ? `a ${signal(done[0].g).name} tower is` : `${done.length} towers are`} ready`, sub: `${Math.round(reached(c) * 100)}% of people have a signal` });
     },
     value: c => c.invested,
-    timers: c => Object.keys(c.towers).filter(i => c.towers[i].next).map(i => ({ key: 'tower-' + i, label: `${signal(c.towers[i].next).name} tower`, endsAt: c.towers[i].until, set: t => { c.towers[i].until = t; } })),
+    timers: c => Object.keys(c.towers).filter(i => c.towers[i].next).map(i => ({ key: 'tower-' + i, label: `${signal(c.towers[i].next).name} tower`, rate: 'part', endsAt: c.towers[i].until, set: t => { c.towers[i].until = t; } })),
     shift(c, back) { for (const i in c.towers) c.towers[i].until = back(c.towers[i].until); },
 
     // Extra helpers the screens, managers and goals use:

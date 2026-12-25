@@ -742,7 +742,7 @@ check('no Stars, no finishing', E.rushAll(s9, sh9, t9 + 1) === 0 && sh9.busyUnti
   check('property times move with fast-forward', x.work.endsAt === end - H && x.at === T0 - H);
   g.stars = 100;
   const left = x.work.endsAt - t;
-  check('finish now costs Stars like companies', RE.rush(g, 'barbican', t) === E.rushCost(left));
+  check('finish now costs Stars like adding a part', RE.rush(g, 'barbican', t) === E.rushCost(left, g, 'part'));
   E.advance(g, t += 1000);
   check('rushed improvement is finished', x.ups.includes('smart'));
 
@@ -1784,7 +1784,7 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
 
 /* ---- Newer features: each has its own file in tools/tests/ ----
    They can use everything above (check, near, E, D, H). Add the name here. */
-const TEST_FILES = ['cars', 'office', 'managers', 'themepark', 'hospital', 'tvnet', 'telecom', 'pharma', 'mediagroup', 'resort', 'legacy', 'takeovers', 'today', 'restaurant', 'suppliers', 'insurance', 'payments', 'railway', 'delivery', 'robots', 'paths', 'orders', 'rival', 'board', 'polish', 'slots', 'expansion', 'themes', 'execs', 'launches', 'checkins', 'megastore', 'robotaxi', 'vanity'];   // e.g. 'football' = tools/tests/football.js
+const TEST_FILES = ['cars', 'office', 'managers', 'themepark', 'hospital', 'tvnet', 'telecom', 'pharma', 'mediagroup', 'resort', 'legacy', 'takeovers', 'today', 'restaurant', 'suppliers', 'insurance', 'payments', 'railway', 'delivery', 'robots', 'paths', 'orders', 'rival', 'board', 'polish', 'slots', 'expansion', 'themes', 'execs', 'launches', 'checkins', 'megastore', 'robotaxi', 'vanity', 'fairer'];   // e.g. 'football' = tools/tests/football.js
 for (const name of TEST_FILES) {
   const file = `tools/tests/${name}.js`;
   if (typeof require === 'undefined') load(file);

@@ -158,7 +158,7 @@
       }
     },
     value: c => c.invested,
-    timers: c => c.rides.filter(r => r.until).map(r => ({ key: 'ride-' + r.id, label: `${kind(r.kind).name}${r.fresh ? ' refresh' : ''}`, endsAt: r.until, set: t => { r.until = t; } })),
+    timers: c => c.rides.filter(r => r.until).map(r => ({ key: 'ride-' + r.id, label: `${kind(r.kind).name}${r.fresh ? ' refresh' : ''}`, rate: 'small', endsAt: r.until, set: t => { r.until = t; } })),
     shift(c, back) { for (const r of c.rides) { r.at = back(r.at); r.until = back(r.until); } },
 
     // Extra helpers the screens, managers and goals use:

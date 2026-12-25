@@ -1,6 +1,8 @@
 # Status: not yet confirmed, and open questions (read only when asked about status)
 
 Not yet confirmed or tested:
+- Batch 44 (v3.11): the Shipping, Taxi, IT and property screens, the Finish now sheet and the Stars screen were checked in the browser at
+  iPhone size with an invented save, dark and light. Not tried: the iPhone. The Headquarters button only by the tests.
 - Batch 43 (v3.10): the Items tab, all six shops, every filter, buying, selling and the lobby were tried in the browser at iPhone size with
   an invented save, dark and light; all 206 photos loaded. Both real backups run 30 days ahead with the same fortune as in v3.9. Not tried:
   the iPhone. Open question: a $25 watch counts for "Items owned" (75 Stars in all for 50 items) and a Hobie Cat for the "Jet set" badge.

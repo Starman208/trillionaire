@@ -144,7 +144,7 @@
       if (gone.length) report.events.push({ job: 'routine', uid: c.uid, icon: 'robot', text: 'Robot teams wore out', sub: `In ${gone.map(x => x.name).join(', ')}` });
     },
     value: c => c.invested,
-    timers: c => c.work.map((w, i) => ({ key: `robot-${w.id}-${i}`, label: `Line for ${kind(w.id).name.toLowerCase()}`, endsAt: w.endsAt, set: t => { w.endsAt = t; } })),
+    timers: c => c.work.map((w, i) => ({ key: `robot-${w.id}-${i}`, label: `Line for ${kind(w.id).name.toLowerCase()}`, rate: 'part', endsAt: w.endsAt, set: t => { w.endsAt = t; } })),
     shift(c, back) {                                    // prices count from createdAt
       for (const w of c.work) w.endsAt = back(w.endsAt);
       for (const id in c.stock) c.stock[id].at = back(c.stock[id].at);

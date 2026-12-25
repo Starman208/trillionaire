@@ -224,7 +224,9 @@ const GameData = {
       vehicleWord: 'truck',
       startCapacity: 5,
       maxCapacity: 1_000,
-      packs: [ { add: 5, price: 30_000, minutes: 20 }, { add: 10, price: 80_000, minutes: 60 }, { add: 20, price: 200_000, minutes: 180 } ],
+      packs: [ { add: 5, price: 30_000, minutes: 20 }, { add: 10, price: 80_000, minutes: 60 }, { add: 20, price: 200_000, minutes: 180 },
+               // opensAt: only for a company that already has this many places
+               { add: 100, price: 2e6, minutes: 240, opensAt: 100 }, { add: 250, price: 8e6, minutes: 360, opensAt: 250 } ],
       classes: [
         { id: 'city', name: 'City' },
         { id: 'long', name: 'Long distance' },
@@ -388,7 +390,7 @@ const GameData = {
     seatsStart: 10,              // desks in the first office
     seatsMax: 5000,
     // minutes: how long fitting out the new desks takes (one at a time)
-    seatPacks: [ { add: 15, price: 150e3, minutes: 30 }, { add: 70, price: 1.5e6, minutes: 120 }, { add: 250, price: 15e6, minutes: 360 },
+    seatPacks: [ { add: 15, price: 150e3, minutes: 30 }, { add: 70, price: 1.5e6, minutes: 120 }, { add: 250, price: 15e6, minutes: 240 },
                  { add: 1000, price: 60e6, minutes: 360 } ],
     advancedFactor: 4,           // advanced hiring: fee × 4 ÷ √(chance a random person qualifies)
     advancedMinChance: 0.002,    // stricter than this is refused ("nobody like that applies")
@@ -1495,7 +1497,9 @@ const GameData = {
      ------------------------------------------------------------------ */
   stars: {
     devStars: 100_000,           // the developer test game gets plenty
-    minutesPerStar: 10,          // "finish now" costs 1 star per 10 minutes left
+    // "Finish now": how many minutes 1 Star buys. Each timer says which rate
+    // it uses (rate: 'small' in its timers list); no rate = a big step.
+    starMinutes: { small: 30, part: 20, big: 10 },
     companyBoosts: [
       { id: 'c1', pct: 0.5, hours: 4,  stars: 10 },
       { id: 'c2', pct: 1.0, hours: 8,  stars: 25 },

@@ -127,7 +127,7 @@
       }
     },
     value: c => c.invested,
-    timers: c => c.work.map((w, i) => ({ key: `depot-${w.id}-${i}`, label: `Warehouse in ${place(w.id).name}`, endsAt: w.endsAt, set: t => { w.endsAt = t; } })),
+    timers: c => c.work.map((w, i) => ({ key: `depot-${w.id}-${i}`, label: `Warehouse in ${place(w.id).name}`, rate: 'part', endsAt: w.endsAt, set: t => { w.endsAt = t; } })),
     shift(c, back) { for (const w of c.work) w.endsAt = back(w.endsAt); },   // rounds count from createdAt
 
     // Extra helpers the screens, managers and goals use:

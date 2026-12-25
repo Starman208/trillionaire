@@ -100,8 +100,8 @@
     value: c => c.invested,
     timers(c) {
       const out = [];
-      if (c.run) out.push({ key: 'run', label: `Training model ${c.model + 2}`, endsAt: endsAt(c), set: t => { c.run = { done: need(c), at: t }; } });
-      if (c.centreUntil) out.push({ key: 'centre', label: `Data centre ${c.centres + 1}`, endsAt: c.centreUntil, set: t => { c.centreUntil = t; } });
+      if (c.run) out.push({ key: 'run', label: `Training model ${c.model + 2}`, rate: 'big', endsAt: endsAt(c), set: t => { c.run = { done: need(c), at: t }; } });
+      if (c.centreUntil) out.push({ key: 'centre', label: `Data centre ${c.centres + 1}`, rate: 'big', endsAt: c.centreUntil, set: t => { c.centreUntil = t; } });
       return out;
     },
     shift(c, back) {

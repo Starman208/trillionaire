@@ -155,7 +155,7 @@
     },
     value: c => c.invested,
     putIn: c => c.showSpent,
-    timers: c => all(c).filter(({ x }) => x.next).map(({ ch, i, x }) => ({ key: `show-${ch.id}-${i}`, label: x.next.name, endsAt: x.next.until, set: t => { x.next.until = t; } })),
+    timers: c => all(c).filter(({ x }) => x.next).map(({ ch, i, x }) => ({ key: `show-${ch.id}-${i}`, label: x.next.name, rate: 'small', endsAt: x.next.until, set: t => { x.next.until = t; } })),
     shift(c, back) {
       for (const { x } of all(c)) {
         if (x.show) x.show.at = back(x.show.at);

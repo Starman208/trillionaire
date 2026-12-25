@@ -72,7 +72,7 @@
           <div class="big-label">Stars · ${Fmt.count(s.starsEarned || 0)} earned, ${Fmt.count(s.starsSpent || 0)} spent</div>
         </div>
         ${streakCard(s)}
-        <p class="hint">Stars come from your daily check-in, daily and weekly goals, world events and milestones. Spend them on a company's screen to finish a timer right away (${ST.minutesPerStar} min = 1 Star) or to boost its income, on the Business tab to boost every business, or here to skip time or start an Empire boost.</p>
+        <p class="hint">Stars come from your daily check-in, daily and weekly goals, world events and milestones. Spend them on a company's screen to finish a timer right away (1 Star buys ${ST.starMinutes.big} to ${ST.starMinutes.small} minutes: the most for small jobs) or to boost its income, on the Business tab to boost every business, or here to skip time or start an Empire boost.</p>
         ${s.dev ? '<p class="hint">Developer mode: milestones are off and daily goals pay nothing; you start with plenty of Stars.</p>' : ''}
 
         ${GoalsView.summary(s, t)}

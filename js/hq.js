@@ -71,8 +71,8 @@ const HQ = (() => {
     s.hq.work = { dept: id, endsAt: now + x.hours * HOUR };
     return true;
   }
-  // "Finish now" with Stars: the same price as for companies.
-  const rushCost = (s, t) => (s.hq && s.hq.work ? E.rushCost(s.hq.work.endsAt - t, s) : 0);
+  // "Finish now" with Stars: the same price as a company's big steps.
+  const rushCost = (s, t) => (s.hq && s.hq.work ? E.rushCost(s.hq.work.endsAt - t, s, 'big') : 0);
   function rush(s, t) {
     const cost = rushCost(s, t);
     if (!cost || s.hq.work.endsAt <= t || s.stars < cost) return 0;

@@ -137,9 +137,9 @@
     value: c => c.invested,
     timers(c) {
       const out = [];
-      if (c.launch) out.push({ key: 'launch', label: `Launch in ${city(c.launch.id).name}`, endsAt: c.launch.until, set: t => { c.launch.until = t; } });
+      if (c.launch) out.push({ key: 'launch', label: `Launch in ${city(c.launch.id).name}`, rate: 'part', endsAt: c.launch.until, set: t => { c.launch.until = t; } });
       for (const x of c.cities) {
-        if (x.promo) out.push({ key: 'promo-' + x.id, label: `Promo in ${city(x.id).name}`, endsAt: x.promo.endsAt, set: t => { x.promo.endsAt = t; } });
+        if (x.promo) out.push({ key: 'promo-' + x.id, label: `Promo in ${city(x.id).name}`, rate: 'small', endsAt: x.promo.endsAt, set: t => { x.promo.endsAt = t; } });
       }
       return out;
     },

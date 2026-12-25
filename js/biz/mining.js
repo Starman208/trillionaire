@@ -181,9 +181,9 @@
     },
     timers(c) {
       const out = [];
-      if (c.survey) out.push({ key: 'survey', label: `${mineral(c.survey.mineral).name} survey`, endsAt: c.survey.until, set: t => { c.survey.until = t; } });
-      for (const x of c.sites) if (x.look) out.push({ key: 'look-' + x.id, label: `Closer look at site ${x.id}`, endsAt: x.look, set: t => { x.look = t; } });
-      c.crews.forEach((w, i) => { if (w.dig) out.push({ key: 'dig-' + i, label: `Crew ${i + 1}: ${mineral(w.dig.mineral).name.toLowerCase()} mine`, endsAt: w.dig.until, set: t => { w.dig.until = t; } }); });
+      if (c.survey) out.push({ key: 'survey', label: `${mineral(c.survey.mineral).name} survey`, rate: 'small', endsAt: c.survey.until, set: t => { c.survey.until = t; } });
+      for (const x of c.sites) if (x.look) out.push({ key: 'look-' + x.id, label: `Closer look at site ${x.id}`, rate: 'small', endsAt: x.look, set: t => { x.look = t; } });
+      c.crews.forEach((w, i) => { if (w.dig) out.push({ key: 'dig-' + i, label: `Crew ${i + 1}: ${mineral(w.dig.mineral).name.toLowerCase()} mine`, rate: 'part', endsAt: w.dig.until, set: t => { w.dig.until = t; } }); });
       return out;
     },
     shift(c, back) {

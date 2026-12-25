@@ -56,8 +56,10 @@
       const f = F().cfg(c), word = f.vehicleWord;
       const worn = F().wornCount(c, t);
       const wornCost = c.batches.filter(b => !F().isActive(b, t)).reduce((a, b) => a + F().replaceCost(s, c, b), 0);
-      const packs = F().packs(c).map((p, i) => `<button class="btn stack" data-act="expand" data-arg="${i}" data-dis="pk:${i}">
-          +${p.add} places<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(E.quick(UI.state(), p.minutes) * 60)}</span></button>`).join('');
+      // Three small packs side by side; the big ones (Shipping) in a row of two below.
+      const pack = (p, i) => `<button class="btn stack" data-act="expand" data-arg="${i}" data-dis="pk:${i}">
+          +${p.add} places<span class="sub">${Fmt.money(p.price, true)} · ${Fmt.time(E.quick(UI.state(), p.minutes) * 60)}</span>${c.capacity < (p.opensAt || 0) ? `<span class="sub">Opens at ${p.opensAt} places</span>` : ''}</button>`;
+      const buttons = F().packs(c).map(pack), more = buttons.slice(3);
       const health = F().health(c, t);
       return `${View.hero(c, `${E.type(c.type).name} · ${Fmt.count(c.capacity)} places`, t)}
         ${worn ? `<div class="banner">${Icon('wrench')}<div class="grow"><b>${worn} ${word}${worn > 1 ? 's' : ''} worn out</b>Replace all for ${Fmt.money(wornCost)}</div>
@@ -80,7 +82,7 @@
         ${F().free(c) ? '' : `<p class="hint">All places are taken. Expand capacity below${worn ? ` or scrap worn-out ${word}s` : ''} to buy more.</p>`}
         ${View.section('Expand fleet capacity')}
         ${c.expandUntil ? `<div class="card tight">${View.kv(`Adding ${c.expandAdd} places`, View.timerPill('fx:t', (c.expandUntil - t) / 1000))}</div>`
-          : `<div class="row3">${packs}</div>`}
+          : `<div class="row3">${buttons.slice(0, 3).join('')}</div>${more.length ? `<div class="row2" style="margin-top:8px">${more.join('')}</div>` : ''}`}
         ${View.section('Your fleet', `${Fmt.count(F().used(c))}/${Fmt.count(c.capacity)}`)}
         ${fleetList(c, s, t)}
         ${View.section('Numbers')}

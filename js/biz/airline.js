@@ -161,7 +161,7 @@
     },
     value: c => c.invested,
     timers: c => c.flights.filter(f => !f.seen).map(f => ({
-      key: f.id, label: `Launch ${f.id.replace('-', ' → ')}`, endsAt: f.readyAt, set: t => { f.readyAt = t; },
+      key: f.id, label: `Launch ${f.id.replace('-', ' → ')}`, rate: 'part', endsAt: f.readyAt, set: t => { f.readyAt = t; },
     })),
     shift(c, back) {
       for (const f of c.flights) f.readyAt = back(f.readyAt);

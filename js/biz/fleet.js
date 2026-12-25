@@ -148,12 +148,12 @@
     return true;
   }
 
-  // Buy an expansion pack (+5 / +10 / +20 places). The places take a
+  // Buy an expansion pack (+5 / +10 / +20 places; Shipping also +100 and +250). The places take a
   // while to build (pack.minutes) and only one expansion runs at a time.
   const packs = c => cfg(c).packs.map(p => E.upOf(c, p));
   function canExpand(s, c, packIndex) {
     const p = packs(c)[packIndex];
-    return !!p && !c.expandUntil && c.capacity + p.add <= cfg(c).maxCapacity && s.cash >= p.price;
+    return !!p && !c.expandUntil && E.packFits(p, c.capacity, cfg(c).maxCapacity) && s.cash >= p.price;
   }
   function expand(s, c, packIndex, now) {
     if (!canExpand(s, c, packIndex)) return false;
@@ -213,7 +213,7 @@
     },
 
     // Running timers, for "Finish now" (Stars). See Economy.timers.
-    timers: c => (c.expandUntil ? [{ key: 'exp', label: `+${c.expandAdd} places`, endsAt: c.expandUntil, set: t => { c.expandUntil = t; } }] : []),
+    timers: c => (c.expandUntil ? [{ key: 'exp', label: `+${c.expandAdd} places`, rate: 'part', endsAt: c.expandUntil, set: t => { c.expandUntil = t; } }] : []),
     shift(c, back) {
       for (const b of c.batches) { b.boughtAt = back(b.boughtAt); b.endsAt = back(b.endsAt); }
       c.expandUntil = back(c.expandUntil);

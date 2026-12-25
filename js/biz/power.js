@@ -166,8 +166,8 @@
     },
     value: c => c.invested,
     timers(c) {
-      const out = Object.keys(c.builds).map(id => ({ key: 'build-' + id, label: `${plant(id).name} plants`, endsAt: c.builds[id].until, set: t => { c.builds[id].until = t; } }));
-      if (c.gridUntil) out.push({ key: 'grid', label: 'Bigger grid', endsAt: c.gridUntil, set: t => { c.gridUntil = t; } });
+      const out = Object.keys(c.builds).map(id => ({ key: 'build-' + id, label: `${plant(id).name} plants`, rate: 'part', endsAt: c.builds[id].until, set: t => { c.builds[id].until = t; } }));
+      if (c.gridUntil) out.push({ key: 'grid', label: 'Bigger grid', rate: 'big', endsAt: c.gridUntil, set: t => { c.gridUntil = t; } });
       return out;
     },
     shift(c, back) {

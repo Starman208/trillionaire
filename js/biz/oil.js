@@ -112,8 +112,8 @@
     value: c => c.invested,
     timers(c) {
       const out = [];
-      if (c.drill) out.push({ key: 'drill', label: `Drilling ${c.drill.oil + c.drill.gas} wells`, endsAt: c.drill.until, set: t => { c.drill.until = t; } });
-      if (c.signing) out.push({ key: 'sign', label: `Contract with ${next(c).customer}`, endsAt: c.signing, set: t => { c.signing = t; } });
+      if (c.drill) out.push({ key: 'drill', label: `Drilling ${c.drill.oil + c.drill.gas} wells`, rate: 'part', endsAt: c.drill.until, set: t => { c.drill.until = t; } });
+      if (c.signing) out.push({ key: 'sign', label: `Contract with ${next(c).customer}`, rate: 'part', endsAt: c.signing, set: t => { c.signing = t; } });
       return out;
     },
     shift(c, back) {

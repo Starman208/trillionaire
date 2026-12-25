@@ -84,7 +84,7 @@
       }
     },
     value: c => c.invested,
-    timers: c => (c.until ? [{ key: 'shops', label: `Connecting ${nextShop(c).name.toLowerCase()}`, endsAt: c.until, set: t => { c.until = t; } }] : []),
+    timers: c => (c.until ? [{ key: 'shops', label: `Connecting ${nextShop(c).name.toLowerCase()}`, rate: 'part', endsAt: c.until, set: t => { c.until = t; } }] : []),
     shift(c, back) { c.until = back(c.until); },     // rounds count from createdAt
 
     // Extra helpers the screens, managers and goals use:

@@ -84,6 +84,6 @@
     const c = Mergers.merge(s, 'robots', T0);
     check('robots merger: uses up three', c && c.type === 'robots' && s.companies.length === 1);
     check('robots perk: Stars finish timers 20% cheaper', E.rushCost(100 * 60e3) === 10 && E.rushCost(100 * 60e3, s) === 8 && E.rushCost(60e3, s) === 1 && E.rushCost(25 * 60e3, s) === 2);
-    s.stars = 100; R.build(s, c, 'home', T0); const cost = Math.ceil(480 / 10 * 0.8); check('robots perk: it is what you really pay', E.rushAllCost(c, T0, s) === cost && E.rushAll(s, c, T0) === cost && s.stars === 100 - cost);
+    s.stars = 100; R.build(s, c, 'home', T0); const cost = Math.ceil(480 / 20 * 0.8); check('robots perk: it is what you really pay', E.rushAllCost(c, T0, s) === cost && E.rushAll(s, c, T0) === cost && s.stars === 100 - cost);
   }
 })();

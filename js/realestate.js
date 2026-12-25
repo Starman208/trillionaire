@@ -89,8 +89,8 @@ const RealEstate = (() => {
   // Improvements not done yet (the one in progress included).
   const todo = x => catOf(x.id).ups.filter(u => !x.ups.includes(u.id));
 
-  // "Finish now" with Stars: same price as for companies.
-  const rushCost = (x, t, s) => (x.work ? E.rushCost(x.work.endsAt - t, s) : 0);
+  // "Finish now" with Stars: same price as adding a part to a company.
+  const rushCost = (x, t, s) => (x.work ? E.rushCost(x.work.endsAt - t, s, 'part') : 0);
   function rush(s, propId, t) {
     const x = find(s, propId);
     if (!x || !x.work || x.work.endsAt <= t) return 0;

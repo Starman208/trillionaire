@@ -89,6 +89,38 @@ Build and show Tushar something playable after each step or two. He tests on his
 
 # Part B: later batches, as built
 
+### Batch 44 details: Fairer Finish now, IT desks, faster Shipping, v3.11 (agreed and built 25 Dec 2026)
+
+**1. Finish now: three rates** instead of 1 Star per 10 minutes for everything. Nothing gets more expensive.
+
+| Rate | 1 Star buys | Timers |
+|---|---|---|
+| Small jobs | 30 min | Construction buildings, IT projects, farm fields, car repairs and sales, theme park rides, TV shows, ride-hailing promos, mining surveys and closer looks |
+| Adding a part | 20 min | Parking places, desks, dealership bay / showroom / car lot, flight routes, phone towers, warehouses, rail tracks, power plants, oil wells and contracts, mine digs, new cities, regions and branches, robot lines, connecting shops, property improvements |
+| Big steps | 10 min (as now) | Levels and stages, national expansion, resorts, research, bigger grid, AI training, data centres, drug trials, new car models, clothing collections, insurance lines, megastore departments, Headquarters floors |
+
+- Examples: house 3h 18 -> 6 Stars, Business district 36h 216 -> 72, Operating system 60h 360 -> 120, +20 places 3h 18 -> 9.
+- Same as now: at least 1 Star per timer, the Robot maker's 20% off, Skip time prices, no Stars for test drives and launches.
+- The Finish now sheet shows each timer's own rate. A timer that names no rate counts as a big step.
+- Properties and Headquarters have their own rush code (`js/realestate.js`, `js/hq.js`): give them their rate too.
+
+**2. IT desks:** +250 desks takes 4 hours (was 6). 15, 70 and 1,000 desks stay at 30 min, 2h and 6h. Prices stay.
+
+**3. Shipping:** two bigger expansions, because the largest today is +20 in 3 hours.
+
+| Expansion | Price | Takes | Opens at |
+|---|---|---|---|
+| +5 / +10 / +20 | as now | as now | |
+| +100 | $2M | 4h | 100 places |
+| +250 | $8M | 6h | 250 places |
+
+- Back to back: 350 places (Space agency) 54h -> 27h, 500 places (Delivery giant) 75h -> 29h, both in about 8 expansions instead of 18 and 25.
+- The smaller mergers (10, 20 and 70 trucks) and merger requirements don't change. Taxi doesn't change.
+- Managers use the bigger ones too (`pickPack` in `js/managers.js` must respect "Opens at"; so must "fully built" in `js/paths.js`).
+- Checked 25 Dec 2026 on a copy, even without the "Opens at" rule: all tests pass and the pacing robot doesn't move.
+
+**Existing save:** only prices and times of new timers change. An expansion already running keeps its end time.
+
 ### Batch 43 details: New things to show off, v3.10 (agreed and built 25 Dec 2026)
 He asked for more cars, yachts, planes and homes, and left the prices to Claude: the top ones should cost billions, and
 existing items may change price too. **81 new items, 11 watches, new prices for the old ones.** Bold = new item.
@@ -1606,8 +1638,8 @@ Dec 2026 change batch (Tushar), done:
   skill (`pickFrom`). Pin projects + "Start ×n".
 - Stars (premium currency, `s.stars`): milestone ladders in data.js
   (`stars.milestones`, measured in economy.js `MEASURES`, paid once each,
-  kept in `s.milestones`). Spend on "Finish now" (1 Star / 10 min; each
-  mechanic lists `timers(c,t)` → `{key,label,endsAt,set}`) or boosts
+  kept in `s.milestones`). Spend on "Finish now" (three rates since batch 44; each
+  mechanic lists `timers(c,t)` → `{key,label,rate,endsAt,set}`) or boosts
   (`s.boosts` `{uid (0 = all), pct, endsAt}`; company boosts bigger/longer,
   all-business smaller/shorter; they add up). Boosts apply in `advance` and
   `earnLump`; `E.incomePerHr(c,t,s)` includes them when given `s`. Dev game
@@ -1978,3 +2010,13 @@ Dec 2026 change batch (Tushar), done:
 - `Items.sellPrice` rounds to whole dollars now ($775B x 0.7 showed as $542,499,999,999).
 - Photos: check many article titles in one request with `action=query&prop=pageimages&redirects=1` (50 titles at a time).
 - Tests: `tools/tests/vanity.js`.
+
+### Batch 44 (v3.11): Fairer Finish now, IT desks, faster Shipping
+- `GameData.stars.starMinutes = { small: 30, part: 20, big: 10 }` replaced `minutesPerStar`. Each timer in a mechanic's `timers(c, t)` names
+  its `rate`; without one it is a big step (levels, research, insurance and so on name none).
+- `E.timerCost(x, t, s)` = the price of one timer from the list. `rush`, `rushAll` and the Finish now sheet all use it, so shown = paid.
+  `E.rushCost(ms, s, rate)` is the plain formula; properties pass 'part', headquarters 'big'.
+- `E.packFits(p, now, max)` = the pack is open (`opensAt`) and fits under the maximum. Used by `canExpand` (fleet, IT), the managers'
+  `pickPack` and `noPack` in paths.js. A pack without `opensAt` is always open.
+- `js/screens/fleet.js`: the first three packs in a row of three, any others in a row of two below.
+- Tests: `tools/tests/fairer.js`.

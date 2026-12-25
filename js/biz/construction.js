@@ -151,7 +151,7 @@
     },
     // Running timers, for "Finish now" (Stars). See Economy.timers.
     timers: c => c.builds.filter(b => !b.ready).map(b => ({
-      key: 'b' + b.startAt + b.id + c.builds.indexOf(b), label: building(b.id).name, endsAt: b.endsAt, set: t => { b.endsAt = t; },
+      key: 'b' + b.startAt + b.id + c.builds.indexOf(b), label: building(b.id).name, rate: 'small', endsAt: b.endsAt, set: t => { b.endsAt = t; },
     })),
     shift(c, back) {
       for (const b of c.builds) { b.startAt = back(b.startAt); b.endsAt = back(b.endsAt); }

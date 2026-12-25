@@ -46,7 +46,7 @@ GameData.xx = { price: 350_000, lumpTaxRate: 0.08, /* … */ };
       // job: 'routine' = a manager handles it, 'big' = always worth saying
     },
     value: c => c.invested,                // for net worth
-    timers(c) { return []; },              // Stars can finish: { key, label, endsAt, set: t => {…} }
+    timers(c) { return []; },              // Stars can finish: { key, label, rate: 'small'|'part'|'big', endsAt, set: t => {…} }
     shift(c, back) { /* x.at = back(x.at) for EVERY saved time field */ },
     // optional: incomeBetween(c,t0,t1), costPerHr(c,t)+stopWork(c,t), putIn(c)
     // …then list the helpers screens/managers/goals use:

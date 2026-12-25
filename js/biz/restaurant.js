@@ -146,7 +146,7 @@
       }
     },
     value: c => c.invested,
-    timers: c => (c.until ? [{ key: 'branch', label: `${nextBranch(c).name} branch`, endsAt: c.until, set: t => { c.until = t; } }] : []),
+    timers: c => (c.until ? [{ key: 'branch', label: `${nextBranch(c).name} branch`, rate: 'part', endsAt: c.until, set: t => { c.until = t; } }] : []),
     shift(c, back) { c.until = back(c.until); },
 
     // Extra helpers the screens, managers and goals use:

@@ -141,7 +141,7 @@
 
   /* ---------- Desks (office), one expansion at a time ---------- */
   const packs = c => T.seatPacks.map(p => E.upOf(c, p));
-  const canExpand = (s, c, i) => !!T.seatPacks[i] && !c.deskUntil && s.cash >= packs(c)[i].price && c.seats + T.seatPacks[i].add <= T.seatsMax;
+  const canExpand = (s, c, i) => !!T.seatPacks[i] && !c.deskUntil && s.cash >= packs(c)[i].price && E.packFits(T.seatPacks[i], c.seats, T.seatsMax);
   function expand(s, c, i, now) {
     if (!canExpand(s, c, i)) return false;
     const p = packs(c)[i];
@@ -432,8 +432,8 @@
     value: c => c.invested,
     // Running timers, for "Finish now" (Stars). See Economy.timers.
     timers(c) {
-      const out = c.strike ? [] : c.jobs.map(j => ({ key: 'j' + j.id, label: project(j.proj).name, endsAt: j.doneAt, set: t => { j.doneAt = t; } }));
-      if (c.deskUntil) out.push({ key: 'desk', label: `+${c.deskAdd} desks`, endsAt: c.deskUntil, set: t => { c.deskUntil = t; } });
+      const out = c.strike ? [] : c.jobs.map(j => ({ key: 'j' + j.id, label: project(j.proj).name, rate: 'small', endsAt: j.doneAt, set: t => { j.doneAt = t; } }));
+      if (c.deskUntil) out.push({ key: 'desk', label: `+${c.deskAdd} desks`, rate: 'part', endsAt: c.deskUntil, set: t => { c.deskUntil = t; } });
       return out;
     },
     shift(c, back) {

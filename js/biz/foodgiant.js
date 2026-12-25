@@ -201,7 +201,7 @@
     },
     value: c => c.invested,
     timers(c) {
-      return c.entering ? [{ key: 'enter', label: `Listing in ${region(c.entering.id).name}`, endsAt: c.entering.until, set: t => { c.entering.until = t; } }] : [];
+      return c.entering ? [{ key: 'enter', label: `Listing in ${region(c.entering.id).name}`, rate: 'part', endsAt: c.entering.until, set: t => { c.entering.until = t; } }] : [];
     },
     shift(c, back) {
       if (c.entering) c.entering.until = back(c.entering.until);

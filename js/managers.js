@@ -133,9 +133,9 @@ const Managers = (() => {
   /* Which pack of places (or desks) to buy: the biggest one you can pay
      for (small ones back to back would be cheaper, but grow far too
      fast). Can't pay for any? Then wait for the smallest. Only packs
-     that still fit under the maximum count. */
+     that are open and still fit under the maximum count. */
   function pickPack(packs, now, max, money) {
-    const fits = packs.map((p, i) => ({ p, i })).filter(x => now + x.p.add <= max).sort((x, y) => y.p.add - x.p.add);
+    const fits = packs.map((p, i) => ({ p, i })).filter(x => E.packFits(x.p, now, max)).sort((x, y) => y.p.add - x.p.add);
     return fits.find(x => x.p.price <= money) || fits[fits.length - 1];
   }
 

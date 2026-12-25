@@ -726,17 +726,26 @@ const Economy = (() => {
     return true;
   }
 
+  // Can a company with `now` places (or desks) buy this pack? It must be open
+  // (opensAt) and still fit under the maximum. Money is checked elsewhere.
+  const packFits = (p, now, max) => now >= (p.opensAt || 0) && now + p.add <= max;
+
   /* Finish now. Each mechanic lists its running timers:
-       timers(c, t) → [{ key, label, endsAt, set(t) }]
-     set(t) moves the end to t; the next tick then finishes it. */
+       timers(c, t) → [{ key, label, rate, endsAt, set(t) }]
+     set(t) moves the end to t; the next tick then finishes it.
+     rate says how much time 1 Star buys: 'small' (a small job), 'part'
+     (adding a part) or 'big' (a big step, also when there is no rate). */
   const timers = (c, t) => (mech(c).timers ? mech(c).timers(c, t) : []).concat(expansion ? expansion.timers(c) : []).filter(x => x.endsAt > t);
   // Pass the save (s): the Robot maker's perk makes it cheaper. (The tiny
   // bit less keeps a rounding error from adding a Star.)
-  const rushCost = (ms, s) => Math.max(1, Math.ceil(ms / 60000 / ST.minutesPerStar * (perk(s, 'robots').rush || 1) - 1e-9));
+  const starMinutes = rate => ST.starMinutes[rate] || ST.starMinutes.big;
+  const rushCost = (ms, s, rate) => Math.max(1, Math.ceil(ms / 60000 / starMinutes(rate) * (perk(s, 'robots').rush || 1) - 1e-9));
+  // The price of one timer from the list above. Screens use this too, so shown = paid.
+  const timerCost = (x, t, s) => rushCost(x.endsAt - t, s, x.rate);
   function rush(s, c, key, t) {
     const x = timers(c, t).find(y => y.key === key);
-    if (!x || s.stars < rushCost(x.endsAt - t, s)) return 0;
-    const cost = rushCost(x.endsAt - t, s);
+    if (!x || s.stars < timerCost(x, t, s)) return 0;
+    const cost = timerCost(x, t, s);
     s.stars -= cost;
     s.starsSpent += cost;
     x.set(t);
@@ -772,7 +781,7 @@ const Economy = (() => {
     return true;
   }
 
-  const rushAllCost = (c, t, s) => timers(c, t).reduce((a, x) => a + rushCost(x.endsAt - t, s), 0);
+  const rushAllCost = (c, t, s) => timers(c, t).reduce((a, x) => a + timerCost(x, t, s), 0);
   function rushAll(s, c, t) {
     if (s.stars < rushAllCost(c, t, s)) return 0;
     return timers(c, t).reduce((a, x) => a + rush(s, c, x.key, t), 0);
@@ -902,7 +911,7 @@ const Economy = (() => {
     taxRate, taxDueAt, isFrozen, totalTaxDebt, closestTaxDue, payTax, payAllTaxes, canSettle,
     incomePerHr, totalIncomePerHr, invested, paidBack, costPerHr, totalCostPerHr, earnLump, advance, shiftTime,
     value, businessValue, itemsValue, investValue, netWorth, checkBadges,
-    boostFor, bonusFor, empireFor, activeBoosts, boostTiers, boostHours, boostsFull, buyBoost, skipLeft, skipFreezes, skip, timers, rushCost, rush, rushAllCost, rushAll,
+    boostFor, bonusFor, empireFor, activeBoosts, boostTiers, boostHours, boostsFull, buyBoost, skipLeft, skipFreezes, skip, timers, packFits, starMinutes, timerCost, rushCost, rush, rushAllCost, rushAll,
     checkMilestones, milestoneProgress,
   };
 })();

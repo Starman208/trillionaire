@@ -23,6 +23,9 @@ Only decisions and work still to come. Finished work is described in `docs/spec-
 
 ## Feature decisions (do not change without asking)
 Lasting decisions about one feature each. Every batch adds its own here, one or two lines.
+- **Finish now** (batch 44): 1 Star buys 30 minutes of a small job, 20 of adding a part, 10 of a big step (table in spec-done.md). Every new
+  timer gets one of these rates; none named = big step. At least 1 Star per timer.
+- **Shipping** (batch 44): +100 places opens at 100 places, +250 at 250. Taxi keeps its three expansions.
 - **Things to show off** (batch 43): cheap items keep real prices, then prices climb to $1T, so the top ones stay a goal. Named
   ships, castles and palaces exist once (`once: true`), like paintings; you can buy them again after selling. Owned items always
   keep the price that was paid. Never mention real owners. Cars and watches stay out of Company history (`quiet: true`).
@@ -86,7 +89,7 @@ These fill the price gap between Oil & Gas ($64M) and Airline ($13B), plus one e
 
 Still to decide when each is built: the exact level / size each ingredient needs.
 
-**Dropped by Tushar (22 Dec 2026), don't suggest again:** Football club, Film studio (boring).
+**Dropped by Tushar (22 Dec 2026), don't suggest again:** Football club, Film studio (boring). Real holidays (dropped 25 Dec 2026).
 Suggested but not picked: Games studio, Cruise line.
 
 
@@ -144,7 +147,8 @@ Older notes may use the old numbers (12 to 15 and 20 to 23 meant other things).
 - [x] 41. Faster check-ins: Next button, sorting My companies, v3.8 (built 25 Dec 2026; details in spec-done.md)
 - [x] 42. Super mergers: Online megastore, Robotaxi company, v3.9 (built 25 Dec 2026; details in spec-done.md)
 - [x] 43. New things to show off: 81 items, watches, new prices, v3.10 (built 25 Dec 2026; details in spec-done.md)
-- Nothing after 43 is agreed yet: 44 to 48 are only ideas (see "Liked by Tushar" below), so the next step is a planning session
+- [x] 44. Fairer Finish now, IT desks, faster Shipping, v3.11 (built 25 Dec 2026; details in spec-done.md)
+- Nothing after 44 is agreed yet: 45 to 48 are only ideas (see "Liked by Tushar" below), so the next step is a planning session
 - Mars colony: **parked**, no number, until the game reaches its endgame; don't suggest it before then
 
 **Rule (Tushar, 22 Dec 2026):** every new core business must be an ingredient of a merger. Agree
@@ -174,14 +178,11 @@ Tushar picked these from a list of suggestions. The numbers are examples, not de
   more. Most fail, a few become huge. You can only lose what you put in.
 - **Empire map** (Profile): a world map that lights up with headquarters, properties, resorts and airports. Looks only;
   `View.dotMap` already draws a world map.
-- **Real holidays** (Today): world events on real dates (New Year, Holi, Eid, Diwali, Christmas), each with a small bonus and
-  a keepsake for that week, back the next year.
 - **Challenge runs:** a separate short game with a twist ("$10M in 3 days without managers") while the main game keeps
   running; a win puts a trophy in it. Needs its own save, like developer mode.
 
-**Liked by Tushar (25 Dec 2026), details not agreed, don't build yet.** Proposed order after batch 43:
-44 Real holidays (live before 1 January, for New Year), 45 Business trips + Empire map, 46 Shareholder votes, 47 Rescue
-deals, 48 Manager careers.
+**Liked by Tushar (25 Dec 2026), details not agreed, don't build yet.** Proposed order after batch 44:
+45 Business trips + Empire map, 46 Shareholder votes, 47 Rescue deals, 48 Manager careers.
 - **Business trips** (Items): send a jet or yacht to a real city for 8 to 24 hours, then choose 1 of 3 deals. Each city
   visited lights up on the Empire map.
 - **Shareholder votes** (Investing): from a 5% stake, vote at regular meetings: a bigger dividend until the next one, or

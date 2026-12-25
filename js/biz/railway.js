@@ -113,7 +113,7 @@
       }
     },
     value: c => c.invested,
-    timers: c => c.work.map(w => ({ key: 'track-' + w.i, label: `${TRACKS[w.i].a.name} to ${TRACKS[w.i].b.name}`, endsAt: w.endsAt, set: t => { w.endsAt = t; } })),
+    timers: c => c.work.map(w => ({ key: 'track-' + w.i, label: `${TRACKS[w.i].a.name} to ${TRACKS[w.i].b.name}`, rate: 'part', endsAt: w.endsAt, set: t => { w.endsAt = t; } })),
     shift(c, back) { for (const w of c.work) w.endsAt = back(w.endsAt); if (c.setAt) c.setAt = back(c.setAt); },
 
     // Extra helpers the screens, managers, mergers and goals use:

@@ -169,7 +169,7 @@
     value: c => c.invested + Object.keys(c.silo).reduce((a, id) => a + c.silo[id] * crop(id).perTonne, 0),
     timers(c) {
       const out = [];
-      c.fields.forEach((f, i) => { if (f.crop) out.push({ key: 'field-' + i, label: `Field ${i + 1}: ${crop(f.crop).name.toLowerCase()}`, endsAt: f.ripeAt, set: t => { f.ripeAt = t; } }); });
+      c.fields.forEach((f, i) => { if (f.crop) out.push({ key: 'field-' + i, label: `Field ${i + 1}: ${crop(f.crop).name.toLowerCase()}`, rate: 'small', endsAt: f.ripeAt, set: t => { f.ripeAt = t; } }); });
       return out;
     },
     shift(c, back) {

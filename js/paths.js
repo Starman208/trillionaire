@@ -18,7 +18,7 @@ const Paths = (() => {
 
   const step = (label, have, need, ok = have >= need) => ({ label, have, need, ok });
   // Bigger places are sold in packs: full once no pack fits any more.
-  const noPack = (packs, now, max) => packs.every(p => now + p.add > max);
+  const noPack = (packs, now, max) => !packs.some(p => E.packFits(p, now, max));
 
   /* What "fully built" means for each kind of business: a list of things
      that must all be done. A new business needs a line here. */

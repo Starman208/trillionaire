@@ -224,12 +224,12 @@
     timers(c) {
       const out = [];
       for (const x of c.cars) {
-        if (x.state === 'repair') out.push({ key: 'r' + x.id, label: `Repair ${model(x.model).name}`, endsAt: x.doneAt, set: t => { x.doneAt = t; } });
-        if (x.state === 'listed') out.push({ key: 'l' + x.id, label: `Sell ${model(x.model).name}`, endsAt: x.sellAt, set: t => { x.sellAt = t; } });
+        if (x.state === 'repair') out.push({ key: 'r' + x.id, label: `Repair ${model(x.model).name}`, rate: 'small', endsAt: x.doneAt, set: t => { x.doneAt = t; } });
+        if (x.state === 'listed') out.push({ key: 'l' + x.id, label: `Sell ${model(x.model).name}`, rate: 'small', endsAt: x.sellAt, set: t => { x.sellAt = t; } });
       }
-      if (c.bayUntil) out.push({ key: 'bay', label: 'Service bay expansion', endsAt: c.bayUntil, set: t => { c.bayUntil = t; } });
-      if (c.showUntil) out.push({ key: 'show', label: 'Showroom expansion', endsAt: c.showUntil, set: t => { c.showUntil = t; } });
-      if (c.lotUntil) out.push({ key: 'lot', label: 'Car lot expansion', endsAt: c.lotUntil, set: t => { c.lotUntil = t; } });
+      if (c.bayUntil) out.push({ key: 'bay', label: 'Service bay expansion', rate: 'part', endsAt: c.bayUntil, set: t => { c.bayUntil = t; } });
+      if (c.showUntil) out.push({ key: 'show', label: 'Showroom expansion', rate: 'part', endsAt: c.showUntil, set: t => { c.showUntil = t; } });
+      if (c.lotUntil) out.push({ key: 'lot', label: 'Car lot expansion', rate: 'part', endsAt: c.lotUntil, set: t => { c.lotUntil = t; } });
       return out;
     },
     shift(c, back) {

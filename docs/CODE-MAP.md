@@ -10,7 +10,8 @@ code for each line is in `docs/RECIPE.md`**; keep it up to date if a pattern cha
       also added to `index.html` and `sw.js`.
 - [ ] Its tests go in a new file `tools/tests/<id>.js`, named in `TEST_FILES` (tools/test.js).
 - [ ] Every new time field goes in `Economy.shiftTime` and be tested.
-- [ ] Timers that can be finished with Stars: `timers(c,t)` → `{key,label,endsAt,set}`.
+- [ ] Timers that can be finished with Stars: `timers(c,t)` → `{key,label,rate,endsAt,set}`; `rate` = 'small' (small job, 30 min per Star),
+      'part' (adding a part, 20) or 'big' (big step, 10; also when left out). Show a price with `E.timerCost(x, t, s)`.
 - [ ] Building, upgrading, developing or researching something: `now + E.quick(s, hours) * HOUR`, and
       show it with `View.hours(hours)` (headquarters → Research makes it shorter). Not for contracts or luck.
 - [ ] Every price that makes the company bigger for good goes through `E.up(c, price)` or `E.upOf(c, step)`, in the rules and on
