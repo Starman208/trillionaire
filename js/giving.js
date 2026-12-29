@@ -43,6 +43,7 @@ const Giving = (() => {
     g.open = true;
     s.cash -= amount;
     g.given += amount;
+    E.book(s, 'charity', amount);
     E.deal(s, `Gave to ${id ? cause(id).name.toLowerCase() : 'people everywhere'}`, amount);
     if (!id) {
       const before = Math.floor(g.extra / K.perLife);

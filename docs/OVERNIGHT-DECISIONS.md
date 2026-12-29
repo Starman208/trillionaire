@@ -18,3 +18,11 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 11. **Payments are automatic by default**, so being away doesn't cost you a company as long as you have the cash.
 12. **Closing or merging a company doesn't cancel its loan**: it becomes a group loan.
 13. **Debt is taken off your net worth.**
+
+## Quarterly reports
+14. **A quarter is 3 real days, a year 12 days**, so you see a full year in under two weeks.
+15. **Sales are worked out from what companies earn.** The game has always shown income after normal costs, so each kind of business got a realistic cost share (30% to 70%) and sales = earned ÷ (1 − cost share). Your income itself didn't change.
+16. **Tax counts in the quarter it was earned in**, even if you pay later. The balance sheet shows tax owed as a debt (your net worth on Profile still doesn't, as before).
+17. **"Bought and built" in the cash flow is everything not named elsewhere**, so it always adds up to your real cash.
+18. **The last 12 quarters and 6 yearly letters are kept**, to keep the save small.
+19. **No reward for good quarters**: reports are for insight. Stars stay with goals and milestones.

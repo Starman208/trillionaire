@@ -237,6 +237,7 @@ const Chart = (() => {
   // One log entry → { icon, color, title, sub, right }
   const ROWS = {
     open:  x => ({ icon: E.type(x.type).icon, color: E.type(x.type).accent, title: `Opened ${x.name}` }),
+    quarter: x => ({ icon: 'bar-chart', color: 'var(--accent)', title: `Year ${x.year} closed`, sub: 'Letter to shareholders sent', right: Fmt.money(x.profit, true) }),
     bankrupt: x => ({ icon: 'alert', color: 'var(--red)', title: `${x.name} went bankrupt`, sub: `It owed ${Fmt.money(x.owed, true)}` }),
     close: x => ({ icon: 'trash', color: 'var(--red)', title: `Closed ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
     takeover: x => ({ icon: 'briefcase', color: E.type(x.type).accent, title: `Took over ${x.name}`, sub: `From ${x.from} for ${Fmt.money(x.price, true)}` }),

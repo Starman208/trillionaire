@@ -120,6 +120,7 @@ const RealEstate = (() => {
 
   /* ---------- Plugging into the game clock ---------- */
   E.registerPortfolio({
+    id: 'realestate',
     incomePerHr: (s, t) => totalRent(s),
     // The next improvement to finish (Infinity = nothing running).
     nextEvent: (s, t) => (s.props || []).reduce((a, x) => (x.work && x.work.endsAt > t ? Math.min(a, x.work.endsAt) : a), Infinity),

@@ -230,6 +230,7 @@ const Economy = (() => {
       streak: { day: 0, until: 0 },   // daily check-in: day of the streak, when the next one is due
       week: { id: null, need: 0, have: 0, paid: 0, until: 0 },   // weekly challenge (goals.js)
       loans: { score: D.loans ? D.loans.start : 620, auto: true, n: 0, list: [], paid: 0, missed: 0, bankrupt: 0 },   // see systems/loans.js
+      reports: null,        // quarterly reports; starts at the first look (see systems/reports.js)
       books: { sum: {} },   // money added up by kind (see book above)
       eventGoals: [],       // world event goals: [{ id, from, to, need, have, paid }]
       endlessOn: false,     // true once milestones past the end of a ladder are being counted
