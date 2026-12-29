@@ -3,24 +3,24 @@
    ---------------------------------------------------------------------
    Everything the game keeps on this phone lives in localStorage, a
    small store of named texts:
-     trillionaire-save-v2              your real game
-     trillionaire-save-dev             developer mode's own game
-     trillionaire-copy-2026-12-21      one copy per day, newest 7 kept
-     trillionaire-copy-before          your game just before a restore
-     trillionaire-last-backup          when you last saved a backup file
+     trillionaire-beta-save-v2              your real game
+     trillionaire-beta-save-dev             developer mode's own game
+     trillionaire-beta-copy-2026-12-21      one copy per day, newest 7 kept
+     trillionaire-beta-copy-before          your game just before a restore
+     trillionaire-beta-last-backup          when you last saved a backup file
    The copies and the backup time are separate from the save itself, so
    they never end up inside a backup, and restoring never changes them.
    The screen for all this is js/screens/backup.js.
    ===================================================================== */
 
 const Save = (() => {
-  const KEY = 'trillionaire-save-v2';
-  const DEV_KEY = 'trillionaire-save-dev';  // developer mode's own game
-  const MODE_KEY = 'trillionaire-dev-on';   // '1' while developer mode is on
-  const V1_KEY = 'trillionaire-save-v1';    // old v1 save: left untouched
-  const COPY = 'trillionaire-copy-';        // + the date, or 'before'
-  const LAST_KEY = 'trillionaire-last-backup';
-  const LATER_KEY = 'trillionaire-backup-later';
+  const KEY = 'trillionaire-beta-save-v2';
+  const DEV_KEY = 'trillionaire-beta-save-dev';  // developer mode's own game
+  const MODE_KEY = 'trillionaire-beta-dev-on';   // '1' while developer mode is on
+  const V1_KEY = 'trillionaire-beta-save-v1';    // old v1 save: left untouched
+  const COPY = 'trillionaire-beta-copy-';        // + the date, or 'before'
+  const LAST_KEY = 'trillionaire-beta-last-backup';
+  const LATER_KEY = 'trillionaire-beta-backup-later';
   const KEEP = 7;                           // how many daily copies
   const DAY = 24 * 3.6e6;
   const REMIND = 7 * DAY;                   // remind this long after a backup
@@ -169,7 +169,7 @@ const Save = (() => {
   }
 
   /* ---------- Backup files and codes ---------- */
-  const fileName = now => `trillionaire-${dayOf(now)}.json`;
+  const fileName = now => `trillionaire-beta-${dayOf(now)}.json`;
   // A backup file's text → { game, at, worth, companies }, or null if damaged.
   function readFile(text) {
     const game = parse(text);

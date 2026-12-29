@@ -15,7 +15,7 @@
    ===================================================================== */
 
 const Media = (() => {
-  const KEY = 'trillionaire-media-v2';
+  const KEY = 'trillionaire-beta-media-v2';
   let cache = {};               // title → { src, file, page } or { none: true }
   try { cache = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* ignore */ }
   const pending = {};           // titles being looked up right now

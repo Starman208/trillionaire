@@ -8,8 +8,9 @@
    new files instead of using their old copies.
    ===================================================================== */
 
-const CACHE = 'trillionaire-v3-13';
-const PHOTOS = 'trillionaire-photos';   // real photos; kept across versions
+const MINE = 'trillionaire-beta-';      // every cache of this beta starts with this
+const CACHE = MINE + 'v1';
+const PHOTOS = MINE + 'photos';   // real photos; kept across versions
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
   'js/data.js', 'js/data/cars.js', 'js/data/vanity.js', 'js/data/office.js', 'js/data/managers.js', 'js/data/themepark.js', 'js/data/hospital.js', 'js/data/tvnet.js', 'js/data/telecom.js', 'js/data/pharma.js', 'js/data/mediagroup.js', 'js/data/resort.js', 'js/data/megastore.js', 'js/data/robotaxi.js', 'js/data/legacy.js', 'js/data/takeovers.js', 'js/data/restaurant.js', 'js/data/insurance.js', 'js/data/payments.js', 'js/data/railway.js', 'js/data/delivery.js', 'js/data/robots.js', 'js/data/paths.js', 'js/data/expansion.js', 'js/data/execs.js', 'js/data/suppliers.js', 'js/data/orders.js', 'js/data/rival.js', 'js/data/board.js', 'js/data/launches.js', 'js/economy.js', 'js/biz/leveled.js', 'js/biz/fleet.js',
@@ -29,14 +30,18 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
-// Activate: delete copies from older versions (but keep the photos).
+// Activate: delete copies from older versions of THIS beta (but keep the
+// photos). Caches of the real game or of other apps are never touched.
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PHOTOS).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith(MINE) && k !== CACHE && k !== PHOTOS).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
+
+// Our own stored copy of a file (never another app's).
+const stored = req => caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }));
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
@@ -65,11 +70,11 @@ self.addEventListener('fetch', e => {
       .then(async res => {
         // An error page (the website is having trouble)? Use the stored
         // copy, and never store the error over it.
-        if (!res.ok) return (await caches.match(e.request, { ignoreSearch: true })) || res;
+        if (!res.ok) return (await stored(e.request)) || res;
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+      .catch(() => stored(e.request))
   );
 });

@@ -112,9 +112,30 @@ const Economy = (() => {
   // The same for a step from the data files: a copy with the right price.
   const upOf = (c, step, key = 'price') => (step ? { ...step, [key]: up(c, step[key]) } : null);
   function setUp(s, c) {
-    const m = board(s, 'upgrades');
+    const m = board(s, 'upgrades') * sysMult('upgrades', s, c);
     if (m === 1) delete c.upCost; else c.upCost = m;
   }
+
+  /* The big systems (loans, research, disasters, licences…) plug in here,
+     each from its own file in js/systems/. Every hook is optional:
+       steady(s,c)        multiplier on a company's income, always counted
+       slow(s,c,t)        multiplier that comes and goes (a disaster)
+       tax(s,c)           multiplier on a company's tax bill
+       upgrades(s,c)      multiplier on what making it bigger costs
+       share(s,c)         part of its income someone else takes (insurance)
+       blocks(s,typeId)   a reason you can't open this business now, or ''
+       perHr(s,t)         money per hour outside companies (minus = a cost); only for showing
+       worth(s,t)         added to your net worth (minus = a debt)
+       nextEvent(s,t)     when something changes by itself
+       apply(s,t,report)  make it happen
+     The changes must be saved in the state and switched off by apply(), so
+     a company's income is always steady between two events. */
+  const systems = [];
+  const registerSystem = rules => { systems.push(rules); };
+  const sysMult = (key, s, c, t) => (s ? systems.reduce((a, x) => (x[key] ? a * x[key](s, c, t) : a), 1) : 1);
+  const sysSum = (key, s, x) => (s ? systems.reduce((a, y) => (y[key] ? a + y[key](s, x) : a), 0) : 0);
+  // The bookkeeper: adds up money by kind ('interest', 'wages'…) for the quarterly reports.
+  const book = (s, kind, amount) => { if (s.books && amount) s.books.sum[kind] = (s.books.sum[kind] || 0) + amount; };
 
   // Expansion levels (js/expansion.js) plug in here: a fixed income per hour
   // on top of what a company earns by itself. ownPerHr = both together,
@@ -144,6 +165,8 @@ const Economy = (() => {
   // …and does that manager do the real job? (Some only pay the tax.)
   const working = c => !!managers && managers.works(c);
   const cut = (c, s) => (managers ? managers.cut(c, s) : 0);     // s: the Pharma perk makes them cheaper
+  // Everything taken off a company's income before it reaches you: manager and insurance.
+  const taken = (c, s) => cut(c, s) + sysSum('share', s, c);
 
   const type = id => TYPES[id];
   const mech = c => mechanics[TYPES[c.type].mechanic];
@@ -204,6 +227,7 @@ const Economy = (() => {
       goals: { list: [], until: 0, swapped: false, bonus: 0, last: [] },
       streak: { day: 0, until: 0 },   // daily check-in: day of the streak, when the next one is due
       week: { id: null, need: 0, have: 0, paid: 0, until: 0 },   // weekly challenge (goals.js)
+      books: { sum: {} },   // money added up by kind (see book above)
       eventGoals: [],       // world event goals: [{ id, from, to, need, have, paid }]
       endlessOn: false,     // true once milestones past the end of a ladder are being counted
       settings: { theme: 'graphite', numFmt: 'short', companySort: 'mine' },   // companySort: see sorting.js
@@ -245,9 +269,9 @@ const Economy = (() => {
   // Perks that raise a company's income, as one multiplier.
   const perkIncome = (s, c) => (perk(s, 'ailab').everything || 1) * (c.type === 'airline' ? perk(s, 'space').flights || 1 : 1)
     * (c.type === 'shop' ? perk(s, 'foodgiant').shops || 1 : 1) * ((perk(s, 'payments').types || []).includes(c.type) ? perk(s, 'payments').sales : 1)
-    * (strength(c).income || 1) * (path(c).income || 1) * board(s, 'income') * board(s, 'business');
+    * (strength(c).income || 1) * (path(c).income || 1) * board(s, 'income') * board(s, 'business') * sysMult('steady', s, c);
   // c = that company's own tax bill (its strength may help); leave it out for what counts for all.
-  const taxPerk = (s, c) => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1) * (strength(c).tax || 1) * board(s, 'tax');
+  const taxPerk = (s, c) => (perk(s, 'holding').tax || 1) * (office ? office.tax(s) : 1) * (strength(c).tax || 1) * board(s, 'tax') * sysMult('tax', s, c);
   // The headquarters (js/hq.js) plugs in here: its departments make tax,
   // new timers and phone calls a bit better. Each gives a multiplier.
   let office = null;
@@ -298,6 +322,7 @@ const Economy = (() => {
   function canStart(s, typeId, variantId) {
     if (slotsFree(s) <= 0) return 'no-slot';
     if (!mechanics[TYPES[typeId].mechanic]) return 'soon';
+    for (const x of systems) { const why = x.blocks && x.blocks(s, typeId); if (why) return why; }   // e.g. 'licence'
     if (s.cash < startPrice(typeId, variantId)) return 'no-cash';
     return 'ok';
   }
@@ -456,7 +481,10 @@ const Economy = (() => {
   // Adds earnings to your cash and the company's tax debt.
   function credit(s, c, amount, rate, t, report) {
     const fee = amount * cut(c, s);              // the manager's share
-    s.cash += amount - fee;
+    const cover = amount * sysSum('share', s, c);   // the insurance premium
+    s.cash += amount - fee - cover;
+    book(s, 'fees', fee);
+    book(s, 'cover', cover);
     s.totalEarned += amount;
     s.earnedBy[c.type] = (s.earnedBy[c.type] || 0) + amount;
     c.earned += amount;
@@ -513,7 +541,7 @@ const Economy = (() => {
      income into shorter pieces and change some tax bills.) */
   function worthDuring(s, t0, q, costs) {
     let gain = (portfolioIncome(s, t0) - costs) * ((q - t0) / HOUR);
-    for (const c of s.companies) gain += earnedBetween(s, c, t0, q) * (1 - cut(c, s));
+    for (const c of s.companies) gain += earnedBetween(s, c, t0, q) * (1 - taken(c, s));
     return netWorth(s, q) - s.cash + Math.max(0, s.cash + gain);
   }
 
@@ -525,7 +553,7 @@ const Economy = (() => {
      So we walk forward from event to event, paying the right income
      for each stretch in between. Returns a report of what happened. */
   function advance(s, now) {
-    const report = { earned: 0, rent: 0, dividends: 0, wages: 0, fees: 0, managers: {}, events: [], frozen: [] };
+    const report = { earned: 0, rent: 0, dividends: 0, abroad: 0, wages: 0, fees: 0, managers: {}, events: [], frozen: [] };
     let t = s.lastTick;
     if (now <= t) return report;
 
@@ -565,6 +593,7 @@ const Economy = (() => {
       if (orders) next = Math.min(next, orders.nextEvent(s, t));
       // World events starting or ending change income too.
       if (events) { const e = events.nextEvent(s, t); if (e > t && e < next) next = e; }
+      for (const x of systems) if (x.nextEvent) { const e = x.nextEvent(s, t); if (e > t && e < next) next = e; }
       // Managers stop the clock when they have something to do.
       if (managers) next = Math.min(next, managers.nextEvent(s, t));
       // Running costs (IT wages): if they are bigger than what comes in,
@@ -619,6 +648,7 @@ const Economy = (() => {
         const paid = Math.min(s.cash, costs * hours);
         s.cash -= paid;
         report.wages += paid;
+        book(s, 'wages', paid);
         for (const c of s.companies) {
           const k = costPerHr(c, t);
           if (k > 0) c.costsPaid = (c.costsPaid || 0) + paid * k / costs;
@@ -634,6 +664,7 @@ const Economy = (() => {
       }
       if (expansion) expansion.apply(s, t, report);
       for (const p of portfolios) p.applyEvents(s, t, report);
+      for (const x of systems) if (x.apply) x.apply(s, t, report);
       // Out of cash while paying wages: those companies stop working.
       if (costs > 0 && s.cash === 0) {
         for (const c of s.companies) {
@@ -657,7 +688,7 @@ const Economy = (() => {
   // What a company costs to run per hour (only IT companies have this).
   const costPerHr = (c, t) => (mech(c).costPerHr ? mech(c).costPerHr(c, t) : 0);
   // What really reaches your cash every hour: after managers and wages.
-  const netIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s) * (1 - cut(c, s)), 0) + portfolioIncome(s, t) - totalCostPerHr(s, t);
+  const netIncomePerHr = (s, t) => s.companies.reduce((a, c) => a + incomePerHr(c, t, s) * (1 - taken(c, s)), 0) + portfolioIncome(s, t) - totalCostPerHr(s, t);
   const totalCostPerHr = (s, t) => s.companies.reduce((a, c) => a + costPerHr(c, t), 0);
 
   /* ---------- Fast-forward (developer mode only) --------------------- */
@@ -701,7 +732,7 @@ const Economy = (() => {
     + (suppliers ? suppliers.pct(s, c, t) : 0) + (teams ? teams.pct(c, t) : 0);
   // The same, with a big order taken off: 25% less of everything it earns.
   // Income is always  amount * (1 + boostFor), so this is all it takes.
-  const boostFor = (s, c, t) => (1 + bonusFor(s, c, t)) * (orders ? orders.slow(c, t) : 1) - 1;
+  const boostFor = (s, c, t) => (1 + bonusFor(s, c, t)) * (orders ? orders.slow(c, t) : 1) * sysMult('slow', s, c, t) - 1;
   // The Empire boost on its own: what rent and dividends get.
   const empireFor = (s, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === -1).reduce((a, b) => a + b.pct, 0);
   const activeBoosts = (s, uid, t) => (s.boosts || []).filter(b => b.endsAt > t && b.uid === uid);
@@ -859,7 +890,7 @@ const Economy = (() => {
   const itemsValue = s => (s.items || []).reduce((a, x) => a + x.price, 0);
   // Investments (property, shares) count at their market value.
   const investValue = (s, t) => portfolios.reduce((a, p) => a + p.value(s, t), 0);
-  const netWorth = (s, t) => s.cash + businessValue(s, t) + itemsValue(s) + investValue(s, t);
+  const netWorth = (s, t) => s.cash + businessValue(s, t) + itemsValue(s) + investValue(s, t) + sysSum('worth', s, t);
 
   // Returns the badges newly earned right now (and records them).
   function checkBadges(s, t) {
@@ -903,7 +934,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, registerExpansion, extraPerHr, ownPerHr, soldPerHr, usualPerHr, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerSystem, sysMult, sysSum, book, taken, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, registerExpansion, extraPerHr, ownPerHr, soldPerHr, usualPerHr, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, path, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

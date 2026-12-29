@@ -1713,7 +1713,7 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
 
 { // Batch 18: daily copies, damaged saves, a full phone (js/save.js).
   // A pretend localStorage: `room` = how many characters fit in it.
-  const m = new Map(), KEY = 'trillionaire-save-v2';
+  const m = new Map(), KEY = 'trillionaire-beta-save-v2';
   let room = Infinity;
   const size = () => [...m].reduce((a, [k, v]) => a + k.length + v.length, 0);
   globalThis.localStorage = {
@@ -1739,7 +1739,7 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
   const list = Save.copies();
   check('copies: newest 7 kept, newest first', list.length === 7 && list[0].id === '2027-03-09' && list[6].id === '2027-03-03');
   check('copies: summary has date, net worth, companies', list[0].at === at(9) && near(list[0].worth, 9000) && list[0].companies === 0);
-  check('copies: not inside the save', !m.get(KEY).includes('trillionaire-copy'));
+  check('copies: not inside the save', !m.get(KEY).includes('trillionaire-beta-copy'));
   s.cash = 5; Save.keepBefore(s, at(9)); s.cash = 6; Save.keepBefore(s, at(9));
   check('before restore: only the latest, not one of the 7', Save.before() && Save.openCopy('before').cash === 6 && Save.copies().length === 7);
 
@@ -1747,14 +1747,14 @@ if (typeof require === 'undefined') load('js/events.js'); else global.Events = r
   check('a good save is not called broken', !Save.broken());
   m.set(KEY, m.get(KEY).slice(0, 200));
   check('damaged save: noticed, not loaded', Save.broken() && Save.load(false) === null);
-  m.set('trillionaire-copy-2027-03-09', m.get('trillionaire-copy-2027-03-09').slice(0, 200));
+  m.set('trillionaire-beta-copy-2027-03-09', m.get('trillionaire-beta-copy-2027-03-09').slice(0, 200));
   check('damaged copy: skipped for the newest good one', Save.openCopy('2027-03-09') === null && Save.newestGood().copy.id === '2027-03-08' && Save.newestGood().game.cash === 8000);
   m.delete(KEY);
   check('no save at all is not a broken save', !Save.broken());
   const file = JSON.stringify(s), f = Save.readFile(file);
   check('backup file: reads back with net worth and date', f && f.game.cash === 6 && near(f.worth, 6) && f.at === at(1));
   check('backup file: damaged or wrong ones refused', [file.slice(0, -40), '', 'hello', '[]', '{}', 'null', JSON.stringify({ ...s, version: 1 }), JSON.stringify({ ...s, cash: null }), JSON.stringify({ ...s, companies: [null] })].every(x => Save.readFile(x) === null));
-  check('backup file: named after the day', Save.fileName(at(9)) === 'trillionaire-2027-03-09.json');
+  check('backup file: named after the day', Save.fileName(at(9)) === 'trillionaire-beta-2027-03-09.json');
 
   // A full phone.
   s.cash = 7; Save.write(s, at(9, 13));
