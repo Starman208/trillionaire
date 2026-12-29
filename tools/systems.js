@@ -5,5 +5,5 @@
    all older checks, because they change what companies earn: that way the
    old checks keep testing the old rules by themselves.
    ===================================================================== */
-const SYSTEM_FILES = ['js/data/sectors.js', 'js/data/loans.js', 'js/data/reports.js', /*DATA*/ 'js/systems/sectors.js', 'js/systems/loans.js', 'js/systems/reports.js', /*RULES*/];
+const SYSTEM_FILES = ['js/data/sectors.js', 'js/data/loans.js', 'js/data/reports.js', 'js/data/chains.js', /*DATA*/ 'js/systems/sectors.js', 'js/systems/loans.js', 'js/systems/reports.js', 'js/systems/chains.js', /*RULES*/];
 for (const f of SYSTEM_FILES) load(f);

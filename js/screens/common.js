@@ -42,6 +42,7 @@ const View = (() => {
       ${OrderView.line(c)}
       ${PathView.line(c)}
       ${SupplierView.line(c)}
+      ${ChainView.line(c)}
       ${RobotView.line(c)}
       ${ManagerView.button(c)}
       ${SupplierView.button(c)}

@@ -664,3 +664,10 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 .qbars .on i { background: var(--accent); }
 .qbars .on i.neg { background: var(--red); }
 .qbars span { font-size: 11px; color: var(--muted); }
+
+/* ---------- Supply chains: a row of steps with links ---------- */
+.chain { display: flex; align-items: center; margin: 12px 0 10px; }
+.chain .step .badge-ic { width: 40px; height: 40px; }
+.chain .step:not(.on) { opacity: .55; }
+.chain .link { flex: 1; height: 2px; background: var(--surface-2); }
+.chain .link.on { background: var(--green); }

@@ -26,3 +26,10 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 17. **"Bought and built" in the cash flow is everything not named elsewhere**, so it always adds up to your real cash.
 18. **The last 12 quarters and 6 yearly letters are kept**, to keep the save small.
 19. **No reward for good quarters**: reports are for insight. Stars stay with goals and milestones.
+
+## Supply chains
+20. **11 chains of 3 to 5 steps.** Buyers save 2% of their costs, sellers 1%, and everyone in a complete chain 2% more. Top limit: 10% of a company's costs, so at most about 23% more income (Airline and other high-cost businesses gain the most).
+21. **It works by itself** for every company you own, and disappears when you close the neighbour.
+22. **Merged companies can fill a step** (a Food giant counts where a Restaurant does), so merging doesn't break a chain.
+23. **The older "supply another company" deals stay as they are** and come on top.
+24. **Savings count in the weekly race and in the price of hiring directors**, because they are steady income.
