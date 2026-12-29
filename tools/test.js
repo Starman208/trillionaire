@@ -1791,4 +1791,9 @@ for (const name of TEST_FILES) {
   else eval(require('fs').readFileSync(file, 'utf8'));
 }
 
+/* ---- The big systems (loans, reports, research…): loaded last, see tools/systems.js ---- */
+load('tools/systems.js');
+const SYSTEM_TESTS = ['loans'];
+for (const name of SYSTEM_TESTS) load(`tools/tests/${name}.js`);
+
 say(fails ? `\n${fails} FAILED (${passes} passed)` : `\nAll checks passed (${passes})`);

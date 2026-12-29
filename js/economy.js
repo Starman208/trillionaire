@@ -128,11 +128,13 @@ const Economy = (() => {
        worth(s,t)         added to your net worth (minus = a debt)
        nextEvent(s,t)     when something changes by itself
        apply(s,t,report)  make it happen
+       todo(s,t)          things for the to-do list: [{ kind, urgent?, uid? }]
      The changes must be saved in the state and switched off by apply(), so
      a company's income is always steady between two events. */
   const systems = [];
   const registerSystem = rules => { systems.push(rules); };
   const sysMult = (key, s, c, t) => (s ? systems.reduce((a, x) => (x[key] ? a * x[key](s, c, t) : a), 1) : 1);
+  const sysTodos = (s, t) => systems.flatMap(x => (x.todo ? x.todo(s, t) : []));
   const sysSum = (key, s, x) => (s ? systems.reduce((a, y) => (y[key] ? a + y[key](s, x) : a), 0) : 0);
   // The bookkeeper: adds up money by kind ('interest', 'wages'…) for the quarterly reports.
   const book = (s, kind, amount) => { if (s.books && amount) s.books.sum[kind] = (s.books.sum[kind] || 0) + amount; };
@@ -227,6 +229,7 @@ const Economy = (() => {
       goals: { list: [], until: 0, swapped: false, bonus: 0, last: [] },
       streak: { day: 0, until: 0 },   // daily check-in: day of the streak, when the next one is due
       week: { id: null, need: 0, have: 0, paid: 0, until: 0 },   // weekly challenge (goals.js)
+      loans: { score: D.loans ? D.loans.start : 620, auto: true, n: 0, list: [], paid: 0, missed: 0, bankrupt: 0 },   // see systems/loans.js
       books: { sum: {} },   // money added up by kind (see book above)
       eventGoals: [],       // world event goals: [{ id, from, to, need, have, paid }]
       endlessOn: false,     // true once milestones past the end of a ladder are being counted
@@ -934,7 +937,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerSystem, sysMult, sysSum, book, taken, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, registerExpansion, extraPerHr, ownPerHr, soldPerHr, usualPerHr, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerSystem, sysTodos, sysMult, sysSum, book, taken, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, registerExpansion, extraPerHr, ownPerHr, soldPerHr, usualPerHr, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
     registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, path, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

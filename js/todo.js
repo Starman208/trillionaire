@@ -46,6 +46,7 @@
      short    { uid, need }      a manager is waiting for cash to do a routine job
      idle     { uid }           a company with nothing in it: no staff, cars, wells…
      staff    { uid, free, repeat }   idle IT staff who could start work
+     …and whatever the big systems report (each one's todo() in js/systems/)
    ===================================================================== */
 
 const Todo = (() => {
@@ -77,6 +78,9 @@ const Todo = (() => {
 
     const soon = dueSoon(s, t);
     if (soon.length) out.push({ kind: 'taxdue', n: soon.length, at: Math.min(...soon.map(E.taxDueAt)), uids: soon.map(c => c.uid) });
+
+    const extra = E.sysTodos(s, t);                       // loans, licences, disasters… (js/systems/)
+    out.push(...extra.filter(x => x.urgent));
 
     const F = E.mechanics.fleet;
     const fleets = ofKind('fleet').filter(c => F.wornCount(c, t) > 0);
@@ -218,6 +222,7 @@ const Todo = (() => {
       const repeat = IT.repeatable(c).length;
       if (repeat || D.it.projects.some(p => IT.team(c, p.id).ok)) out.push({ kind: 'staff', uid: c.uid, free, repeat });
     }
+    out.push(...extra.filter(x => !x.urgent));
     return out;
   }
 

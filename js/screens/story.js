@@ -224,6 +224,7 @@ const Chart = (() => {
     { id: 'goal',   name: 'Milestones',       kinds: ['worth', 'badge', 'rival'] },
     { id: 'legacy', name: 'Your legacy',   kinds: ['hq', 'director', 'gift'] },
     { id: 'world', name: 'World events',   kinds: ['event'] },
+    { id: 'group', name: 'The group', kinds: ['bankrupt', 'quarter', 'tech', 'disaster', 'scandal', 'licence', 'country'] },
     { id: 'things', name: 'Investments & items', kinds: ['prop', 'unprop', 'share', 'unshare', 'item', 'unitem'] },
   ];
   // $1 million, $100 billion… (goals are round numbers)
@@ -236,6 +237,7 @@ const Chart = (() => {
   // One log entry → { icon, color, title, sub, right }
   const ROWS = {
     open:  x => ({ icon: E.type(x.type).icon, color: E.type(x.type).accent, title: `Opened ${x.name}` }),
+    bankrupt: x => ({ icon: 'alert', color: 'var(--red)', title: `${x.name} went bankrupt`, sub: `It owed ${Fmt.money(x.owed, true)}` }),
     close: x => ({ icon: 'trash', color: 'var(--red)', title: `Closed ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
     takeover: x => ({ icon: 'briefcase', color: E.type(x.type).accent, title: `Took over ${x.name}`, sub: `From ${x.from} for ${Fmt.money(x.price, true)}` }),
     merge: x => ({ icon: 'merge', color: E.type(x.type).accent, title: `Merged into ${x.name}`, sub: 'Used up ' + x.from.join(', ') }),

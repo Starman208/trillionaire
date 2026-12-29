@@ -51,6 +51,7 @@
           <button class="btn primary" data-act="open" data-to="start">${Icon('plus', 18)} Start a business</button>
           <button class="btn" data-act="open" data-to="mergers">${Icon('merge', 18)} Mergers</button>
         </div>
+        ${s.companies.length ? GroupView.card(s, t) : ''}
         <div class="section"><h3>My companies</h3><span class="pills">
           ${s.companies.length ? `<button class="pill blue" data-act="open" data-to="managers">${Icon('user', 12)} Managers</button>` : ''}
           <button class="pill blue" data-act="slots">${Icon('grid', 12)} ${s.companies.length}/${E.slotsTotal(s)} slots</button></span></div>

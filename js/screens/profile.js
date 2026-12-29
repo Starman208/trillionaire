@@ -61,7 +61,8 @@
         { name: 'Headquarters', v: HQ.value(s), c: '#a78bfa' },
         { name: 'Shares', v: Shares.value(s, t), c: '#f472b6' },
       ];
-      const bar = parts.filter(x => x.v > 0).map(x => `<i style="width:${x.v / nw * 100}%;background:${x.c}"></i>`).join('');
+      const whole = parts.reduce((a, x) => a + Math.max(0, x.v), 0);       // more than your fortune when you have loans
+      const bar = parts.filter(x => x.v > 0).map(x => `<i style="width:${x.v / Math.max(nw, whole) * 100}%;background:${x.c}"></i>`).join('');
       const legend = parts.filter(x => x.v > 0 || x.name === 'Real estate').map(x => `<div><i style="background:${x.c}"></i>${x.name}<span class="v">${Fmt.money(x.v, true)}</span></div>`).join('');
       const rank = Weekly.richRank(nw);
       const vehicles = s.companies.filter(c => c.batches).reduce((a, c) => a + E.mechanics.fleet.activeCount(c, t), 0);
@@ -88,6 +89,7 @@
           ${Chart.block(s, t)}
           <div class="stackbar">${bar}</div>
           <div class="legend">${legend}</div>
+          ${Loans.debt(s) ? View.kv('Loans, taken off your fortune', `<span class="red">−${Fmt.money(Loans.debt(s), true)}</span>`) : ''}
         </div>
 
         <button class="card item" style="margin-bottom:10px" data-act="open" data-to="taxes">
@@ -156,7 +158,7 @@
           ${setting('devmode', 'wrench', 'Developer mode', s.dev ? 'On' : 'Off')}
         </div>
         <button class="btn danger" data-act="reset">${Icon('trash', 18)} Start over</button>
-        <p class="hint" style="text-align:center">Version 3.11 · your game is saved on this phone only.</p>`;
+        <p class="hint" style="text-align:center">Version 4.0 beta · your game is saved on this phone only.</p>`;
     },
     live(p, s, t) {
       const due = E.closestTaxDue(s);

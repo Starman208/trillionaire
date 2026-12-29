@@ -113,6 +113,7 @@
       case 'staff': return { icon: 'laptop', tone: 'accent', go: toCompany,
         title: `${plural(x.free, 'person is', 'people are')} free`,
         sub: `${c.name}. ${x.repeat ? `${plural(x.repeat, 'project')} ready to repeat.` : 'Start a project.'}` };
+      default: return GroupView.todo(x, s, t);        // the big systems word their own (js/screens/systems/)
     }
   }
   window.TodoView = { text: todoText };          // the bar uses the same words (screens/round.js)

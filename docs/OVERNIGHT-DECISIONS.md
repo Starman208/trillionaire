@@ -1,0 +1,20 @@
+# Overnight decisions (30 Dec 2026, branch `overnight-dec30`)
+
+Say "change 4 and 9" to have any of these done differently. Numbers never change once given.
+
+## Safety and set-up
+1. **Nothing was uncommitted on main**, so the tag `stable-before-dec30` points at the live v3.11.
+2. **The beta has its own saves, daily copies, photo look-ups and offline cache** (all start with `trillionaire-beta-`). It starts as a new game; bring your real game in with Backup & restore.
+3. **The offline cache only cleans up names starting with `trillionaire-beta-`**, and only reads its own copy.
+4. **All 8 features live on one new page, "Run the group"**, opened from the Business tab. Things that need you also show on Today. No new tab.
+5. **The old checks run without the new systems; the new ones load after them** (like world events did). `tools/pacing.js` measures the pace with everything on.
+
+## Loans and credit rating
+6. **You borrow against one company, one loan each**, paid back in equal daily parts over 3, 7 or 14 days.
+7. **Limit = the smaller of some hours of its income (2 to 24) and part of its worth (20% to 90%)**, depending on your rating. Interest is 2% to 16% a day. Keeps loans useful without skipping the early game ($1M in 12.5h instead of 13h).
+8. **Rating runs 300 to 850 and starts at 620.** On time: up to +6. Paid off: up to +10. Missed: −55 and a 10% fee. Bankruptcy: −180. Tiny loans give fewer points, so you can't farm them.
+9. **Borrowing over half of your limit lowers the rating for as long as it lasts** (up to 60 points).
+10. **Three missed payments in a row bankrupt the company**: the bank sells it. Your last earning company is never taken; the debt is spread over 7 days at the worst rate.
+11. **Payments are automatic by default**, so being away doesn't cost you a company as long as you have the cash.
+12. **Closing or merging a company doesn't cancel its loan**: it becomes a group loan.
+13. **Debt is taken off your net worth.**
