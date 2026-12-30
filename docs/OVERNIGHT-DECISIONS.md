@@ -41,3 +41,10 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 28. **Research is a cost, not something you own**, so your net worth drops by the price when you start.
 29. **The Holding company is in no sector.** Otherwise one step would be worth far too much there. Only "The best minds" (+2%) counts for it.
 30. **Research works on top of the headquarters' Research department**, which still shortens the time.
+
+## Disasters and insurance
+31. **At most one new disaster a day, about one a month per company**, and none while you own fewer than 3 companies or in the first two days. They also happen while you're away.
+32. **A disaster lowers one company's income for 16 to 36 hours.** You can pay to end it at once, or wait. The page shows what each costs, and the to-do list only asks when paying is cheaper.
+33. **Cover: Basic takes 0.4% of a company's income, Full 1.2%.** Full costs a bit less than what a player who never looks would lose, and a bit more than what a careful one would. So it buys peace of mind, not profit.
+34. **Owning an Insurance company makes cover 40% cheaper.**
+35. **The dice are fixed per save**, so opening the game again never changes what happens.

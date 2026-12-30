@@ -232,6 +232,7 @@ const Economy = (() => {
       loans: { score: D.loans ? D.loans.start : 620, auto: true, n: 0, list: [], paid: 0, missed: 0, bankrupt: 0 },   // see systems/loans.js
       reports: null,        // quarterly reports; starts at the first look (see systems/reports.js)
       research: { done: {}, jobs: [] },   // see systems/research.js
+      disasters: { next: 0, n: 0, all: 0, cover: {}, list: [], hits: 0, paid: 0 },   // see systems/disasters.js
       books: { sum: {} },   // money added up by kind (see book above)
       eventGoals: [],       // world event goals: [{ id, from, to, need, have, paid }]
       endlessOn: false,     // true once milestones past the end of a ladder are being counted

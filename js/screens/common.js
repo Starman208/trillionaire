@@ -48,6 +48,7 @@ const View = (() => {
       ${SupplierView.button(c)}
       ${PathView.button(c)}
       ${ExpandView.button(c, t)}
+      ${DisasterView.line(c, t)}
       ${taxLine(c, t)}
     </div>`;
   }

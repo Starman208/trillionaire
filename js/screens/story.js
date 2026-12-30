@@ -239,6 +239,7 @@ const Chart = (() => {
     open:  x => ({ icon: E.type(x.type).icon, color: E.type(x.type).accent, title: `Opened ${x.name}` }),
     quarter: x => ({ icon: 'bar-chart', color: 'var(--accent)', title: `Year ${x.year} closed`, sub: 'Letter to shareholders sent', right: Fmt.money(x.profit, true) }),
     tech: x => { const n = Research.node(x.id); return { icon: 'atom', color: n.sector === 'group' ? 'var(--accent)' : Sectors.byId(n.sector).color, title: `Research finished: ${n.name}`, sub: n.text }; },
+    disaster: x => { const k = Disasters.kind(x.kind); return { icon: k.icon, color: 'var(--red)', title: `${k.name} at ${x.name}`, sub: E.type(x.type).name }; },
     bankrupt: x => ({ icon: 'alert', color: 'var(--red)', title: `${x.name} went bankrupt`, sub: `It owed ${Fmt.money(x.owed, true)}` }),
     close: x => ({ icon: 'trash', color: 'var(--red)', title: `Closed ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
     takeover: x => ({ icon: 'briefcase', color: E.type(x.type).accent, title: `Took over ${x.name}`, sub: `From ${x.from} for ${Fmt.money(x.price, true)}` }),
