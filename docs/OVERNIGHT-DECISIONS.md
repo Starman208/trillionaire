@@ -55,3 +55,10 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 38. **Campaigns cost 0.4 to 1 hour of your income** and give up to 8 points, less when a score is already high. One a day per group.
 39. **A scandal every 5 to 9 days**, once you own 3 companies and have played 4 days. You have 24 hours: own up (costs money, 3 points), deny (free if believed, 18 points if caught) or say nothing (9 points). No answer counts as silence.
 40. **Charity, strikes, late tax, missed loans and bankruptcies count too.** Charity gives at most 10 points a day.
+
+## Licences and lobbying
+41. **Three businesses need a licence: Bank, Telecom and Airline.** It costs 5% of the price once, takes 12 to 16 hours, and you keep it for good. Companies you already own keep theirs, takeovers bring their own, and mergers never need one.
+42. **No luck involved in a licence.** Regulators decide the speed (up to 40% faster or slower) and refuse only when their score is under 25.
+43. **Every 4 to 6 days parliament votes on 30% more or less tax for one sector you earn in**, for 8 days. The odds start at 50%; lobbying adds 20 or 35 points, and regulators up to 10 either way.
+44. **Lobbying costs 0.5 or 1.2 hours of that sector's income.** The page shows what the law would cost or save you, because for a low-tax sector it often isn't worth it. The biggest campaign costs 2 points with customers.
+45. **Licences and laws share one page, "Government".**

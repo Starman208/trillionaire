@@ -107,7 +107,7 @@
         return `<button class="tile" data-act="pick" data-arg="${ty.id}" ${soon ? 'disabled' : ''}>
           ${View.typeIcon(ty.id)}
           <div><div class="name">${ty.name}</div>
-          <div class="sub">${soon ? 'Coming soon' : 'From ' + Fmt.money(ty.from)}</div></div>
+          <div class="sub">${soon ? 'Coming soon' : 'From ' + Fmt.money(ty.from)}${Government.needs(s, ty.id) ? ` ${Icon('lock', 12)}` : ''}</div></div>
         </button>`;
       }).join('');
       return `<p class="hint">You have ${E.slotsFree(s)} free slot${E.slotsFree(s) === 1 ? '' : 's'}. You can own the same kind of business more than once.</p>
@@ -116,6 +116,7 @@
     actions: {
       pick(typeId) {
         const s = UI.state(), ty = E.type(typeId);
+        if (Government.needs(s, typeId)) return GovView.open(typeId);      // first the licence
         if (E.slotsFree(s) <= 0) return noSlot();
         if (D.leveled[typeId]) return UI.open('variants', { type: typeId });
         openConfirmStart(typeId, null);
@@ -303,6 +304,7 @@
     const s = UI.state();
     const why = E.canStart(s, typeId, variantId);
     if (why === 'no-slot') return noSlot();
+    if (why === 'licence') return GovView.open(typeId);
     const c = E.startCompany(s, typeId, variantId, UI.now());
     if (!c) return UI.toast('alert', 'Not enough cash', '', true);
     UI.toast(E.type(typeId).icon, `${c.name} is open`, 'Welcome to the family');
