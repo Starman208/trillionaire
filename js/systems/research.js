@@ -27,7 +27,7 @@ const Research = (() => {
   const job = (s, id) => s.research.jobs.find(x => x.id === id) || null;
   const labs = s => 1 + (has(s, 'group:lab2') ? 1 : 0) + (has(s, 'group:lab3') ? 1 : 0);
   const freeLabs = s => labs(s) - s.research.jobs.length;
-  const hours = (s, x) => E.quick(s, x.hours) * (has(s, 'group:campus') ? K.faster : 1);
+  const hours = (s, x) => E.quick(s, x.hours) * (has(s, 'group:campus') ? K.faster : 1) * (typeof Reputation !== 'undefined' ? Reputation.time(s) : 1);
 
   // Why can't this step start? '' = it can.
   function blocker(s, id) {

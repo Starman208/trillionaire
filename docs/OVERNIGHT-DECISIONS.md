@@ -48,3 +48,10 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 33. **Cover: Basic takes 0.4% of a company's income, Full 1.2%.** Full costs a bit less than what a player who never looks would lose, and a bit more than what a careful one would. So it buys peace of mind, not profit.
 34. **Owning an Insurance company makes cover 40% cheaper.**
 35. **The dice are fixed per save**, so opening the game again never changes what happens.
+
+## Reputation
+36. **Three separate scores from 0 to 100, starting at a neutral 50.** Customers change income (up to 6% either way), regulators change tax (up to 10%), staff change how often strikes happen (up to 60%) and how long research takes (up to 20%).
+37. **Every day each score moves 4% back to 50.** A campaign every two or three days is about the best value; one every day costs almost as much as it brings in.
+38. **Campaigns cost 0.4 to 1 hour of your income** and give up to 8 points, less when a score is already high. One a day per group.
+39. **A scandal every 5 to 9 days**, once you own 3 companies and have played 4 days. You have 24 hours: own up (costs money, 3 points), deny (free if believed, 18 points if caught) or say nothing (9 points). No answer counts as silence.
+40. **Charity, strikes, late tax, missed loans and bankruptcies count too.** Charity gives at most 10 points a day.

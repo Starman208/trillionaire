@@ -44,6 +44,7 @@ const Giving = (() => {
     s.cash -= amount;
     g.given += amount;
     E.book(s, 'charity', amount);
+    if (typeof Reputation !== 'undefined') Reputation.gave(s, amount, t);
     E.deal(s, `Gave to ${id ? cause(id).name.toLowerCase() : 'people everywhere'}`, amount);
     if (!id) {
       const before = Math.floor(g.extra / K.perLife);

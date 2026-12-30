@@ -233,6 +233,7 @@ const Economy = (() => {
       reports: null,        // quarterly reports; starts at the first look (see systems/reports.js)
       research: { done: {}, jobs: [] },   // see systems/research.js
       disasters: { next: 0, n: 0, all: 0, cover: {}, list: [], hits: 0, paid: 0 },   // see systems/disasters.js
+      reputation: { customers: 50, regulators: 50, staff: 50, day: 0, next: 0, n: 0, now: null, ads: {}, gift: 0 },   // see systems/reputation.js
       books: { sum: {} },   // money added up by kind (see book above)
       eventGoals: [],       // world event goals: [{ id, from, to, need, have, paid }]
       endlessOn: false,     // true once milestones past the end of a ladder are being counted
