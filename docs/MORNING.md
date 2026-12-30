@@ -1,7 +1,7 @@
 # Good morning
 
-**Status: paused after 4 of 8 features**, because you asked to pause and review. Everything is on the branch
-`overnight-dec30`, committed and pushed. `main` and the live game were not touched.
+**Status: all 8 features are built.** Everything is on the branch `overnight-dec30`, committed and pushed. `main` and the
+live game were not touched.
 
 ## Play it on your Mac
 From the project folder, with the branch `overnight-dec30` checked out:
@@ -23,15 +23,17 @@ The new page is **Business → Run the group**.
 | Quarterly reports | Every 3 days: profit and loss, cash flow, balance sheet. Every 4th one adds a letter to shareholders. |
 | Supply chains | 11 chains. Owning neighbours cuts the costs of both; a complete chain saves more. |
 | Research | Seven sectors with six steps each, plus four for the whole group. |
-
-## Not built yet, in this order
-Disasters and insurance, Reputation, Licences and lobbying, Global expansion, then polish and balance rounds.
+| Disasters and insurance | Fires, strikes, cyberattacks and storms cut one company's income for a while. Pay to fix it, wait, or insure it (None, Basic, Full). |
+| Reputation | Customers, regulators and staff each have an opinion of you. Campaigns, charity and scandals move it. |
+| Licences and lobbying | Bank, Telecom and Airline need a licence first. Parliament votes on sector taxes, and you can lobby. |
+| Global expansion | Take a sector to ten countries, each with its own tax, tariff and currency. |
 
 ## Good to know
-- **One research step does nothing yet.** The "safe" step in each sector (such as Cyber shield) promises fewer disasters, but
-  disasters aren't built. Its price is still charged, and you need it for the steps after it.
-- A few names in the code already point to later features (insurance share, licences, countries, reputation). They do nothing until those are built.
-- Not tested: an iPhone, the light themes on the new pages, and your real save. Loading an older save is tested with made-up ones only.
+- **Checked with your real backups** of 21 and 22 December (read on this Mac only): they load, the bank keeps its licence, and 15 simulated days run
+  without problems.
+- **All 14 colour themes** were checked on the new pages for readable text, and nothing is wider than an iPhone screen.
+- **Not tested:** a real iPhone, and how it feels over weeks of play.
+- **Restoring a real save:** the first disaster, scandal or vote can come within a few days. Nothing happens in the first 24 hours.
 
 ## Go back to stable-before-dec30
 `main` is still exactly that version, so this one command is enough. Nothing is deleted:
@@ -41,14 +43,12 @@ git switch main
 ```
 
 ## For the next session
-Read this file, `docs/OVERNIGHT-DECISIONS.md`, the comment "The big systems" in `js/economy.js`, and one finished feature
-(`js/data/research.js`, `js/systems/research.js`, `js/screens/systems/research.js`, `tools/tests/research.js`).
-- A new system needs: its script tags in `index.html`, its files in `FILES` in `sw.js`, its data and rules in `tools/systems.js`,
-  its test name in `SYSTEM_TESTS` (tools/test.js), a line in `tools/plays.js`, a tile and to-do words (`GroupView`), history rows
-  in `js/screens/story.js`, new save fields in `Economy.newGame`, and its times moved in `shift`.
-- Hooks waiting to be used: `slow` and `share` (disasters, insurance), `tax` (lobbying), `blocks` (licences), `Research.knows(s, type, 'safe')`,
-  `Reputation.change(s, points, t)` (loans already call it if it exists), a portfolio with id `abroad` and `book(s, 'abroad', …)` (reports show it).
-- Check with `jsc tools/test.js` and `jsc tools/pacing.js`. Never push to `main`; no `tools/publish.sh` on this branch.
+Left from the overnight brief: more polish and balance rounds, and whatever Tushar wants changed. Publishing needs his OK, and before
+that the beta names (`trillionaire-beta-` in js/save.js, js/media.js and sw.js) must go back to the real ones, with the version and cache number raised.
+- A system is: its script tags in `index.html`, its files in `FILES` in `sw.js`, its data and rules in `tools/systems.js`, its test name in
+  `SYSTEM_TESTS` (tools/test.js), a line in `tools/plays.js`, a tile and to-do words (`GroupView`), history rows in `js/screens/story.js`, new save fields
+  in `Economy.newGame`, and its times moved in `shift`. The hooks are explained at "The big systems" in `js/economy.js`.
+- Check with `jsc tools/test.js` and `jsc tools/pacing.js` (they can run at the same time). Never push to `main`; no `tools/publish.sh` on this branch.
 
 ## Decisions
 Say "change 4 and 9" to have any of these done differently.
@@ -91,3 +91,32 @@ Say "change 4 and 9" to have any of these done differently.
 28. **Research is a cost, not something you own**, so your net worth drops by the price when you start.
 29. **The Holding company is in no sector.** Otherwise one step would be worth far too much there. Only "The best minds" (+2%) counts for it.
 30. **Research works on top of the headquarters' Research department**, which still shortens the time.
+
+## Disasters and insurance
+31. **At most one new disaster a day, about one a month per company**, and none while you own fewer than 3 companies or in the first two days. They also happen while you're away.
+32. **A disaster lowers one company's income for 16 to 36 hours.** You can pay to end it at once, or wait. The page shows what each costs, and the to-do list only asks when paying is cheaper.
+33. **Cover: Basic takes 0.4% of a company's income, Full 1.2%.** Full costs a bit less than what a player who never looks would lose, and a bit more than what a careful one would. So it buys peace of mind, not profit.
+34. **Owning an Insurance company makes cover 40% cheaper.**
+35. **The dice are fixed per save**, so opening the game again never changes what happens.
+
+## Reputation
+36. **Three separate scores from 0 to 100, starting at a neutral 50.** Customers change income (up to 6% either way), regulators change tax (up to 10%), staff change how often strikes happen (up to 60%) and how long research takes (up to 20%).
+37. **Every day each score moves 4% back to 50.** A campaign every two or three days is about the best value; one every day costs almost as much as it brings in.
+38. **Campaigns cost 0.2 to 1 hour of your income** and give up to 8 points, less when a score is already high. One a day per group.
+39. **A scandal every 5 to 9 days**, once you own 3 companies and have played 4 days. You have 24 hours: own up (costs money, 3 points), deny (free if believed, 18 points if caught) or say nothing (9 points). No answer counts as silence.
+40. **Charity, strikes, late tax, missed loans and bankruptcies count too.** Charity gives at most 10 points a day.
+
+## Licences and lobbying
+41. **Three businesses need a licence: Bank, Telecom and Airline.** It costs 5% of the price once, takes 12 to 16 hours, and you keep it for good. Companies you already own keep theirs, takeovers bring their own, and mergers never need one.
+42. **No luck involved in a licence.** Regulators decide the speed (up to 40% faster or slower) and refuse only when their score is under 25.
+43. **Every 4 to 6 days parliament votes on 30% more or less tax for one sector you earn in**, for 8 days. The odds start at 50%; lobbying adds 20 or 35 points, and regulators up to 10 either way.
+44. **Lobbying costs 0.5 or 1.2 hours of that sector's income.** The page shows what the law would cost or save you, because for a low-tax sector it often isn't worth it. The biggest campaign costs 2 points with customers.
+45. **Licences and laws share one page, "Government".**
+
+## Global expansion
+46. **Ten countries, from Mexico ($100M) to Australia ($400B).** You take one sector you already own into each and grow it in five steps. No business slot needed, and no tax at home.
+47. **Each country has its own tax, tariff and currency.** Tax is fixed. Tariffs change with a trade deal every 6 days and only hit goods (food & retail, industry, energy). Services pay none but earn 15% less.
+48. **Building a plant ends the tariff for good.** It is a late choice: worth more the bigger you are there.
+49. **Money comes home by itself, or waits until you like the rate.** Currencies swing 5% to 24% around normal and always come back, so waiting pays a little. The Emirates' currency never moves.
+50. **A country pays itself back in 7 to 11 days.** My first version took 4 to 6 days, and on your December backup it made ten times your income in 20 days, so I slowed it down and lowered the prices of the later countries. Now it is about as good as shares, with room for more money.
+51. **Leaving gives back half of what you put in.** Net worth counts all of it, as with companies.

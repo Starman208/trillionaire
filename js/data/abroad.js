@@ -12,16 +12,16 @@
    ===================================================================== */
 GameData.abroad = {
   countries: [
-    { id: 'mx', name: 'Mexico',         price: 100e6, pay: 82, tax: 0.3,  tariff: 0.1,  swing: 0.14, best: ['industry', 'retail'],    money: 'peso',    sign: 'MX$', per: 18 },
-    { id: 'in', name: 'India',          price: 300e6, pay: 80, tax: 0.25, tariff: 0.22, swing: 0.1,  best: ['tech', 'retail'],        money: 'rupee',   sign: '₹',   per: 87 },
-    { id: 'br', name: 'Brazil',         price: 1e9,   pay: 72, tax: 0.34, tariff: 0.18, swing: 0.24, best: ['energy', 'retail'],      money: 'real',    sign: 'R$',  per: 5.5 },
-    { id: 'ca', name: 'Canada',         price: 3e9,   pay: 86, tax: 0.26, tariff: 0.06, swing: 0.07, best: ['energy', 'media'],       money: 'Canadian dollar', sign: 'C$', per: 1.4 },
-    { id: 'ae', name: 'Emirates',       price: 10e9,  pay: 104, tax: 0.09, tariff: 0.05, swing: 0,   best: ['media', 'transport'],    money: 'dirham',  sign: 'AED ', per: 3.67 },
-    { id: 'gb', name: 'United Kingdom', price: 30e9,  pay: 84, tax: 0.25, tariff: 0.1,  swing: 0.1,  best: ['finance', 'media'],      money: 'pound',   sign: '£',   per: 0.77 },
-    { id: 'de', name: 'Germany',        price: 100e9, pay: 80, tax: 0.3,  tariff: 0.1,  swing: 0.08, best: ['industry', 'transport'], money: 'euro',    sign: '€',   per: 0.9 },
-    { id: 'sg', name: 'Singapore',      price: 300e9, pay: 98, tax: 0.17, tariff: 0,    swing: 0.05, best: ['finance', 'transport'],  money: 'Singapore dollar', sign: 'S$', per: 1.3 },
-    { id: 'jp', name: 'Japan',          price: 1e12,  pay: 78, tax: 0.31, tariff: 0.12, swing: 0.18, best: ['tech', 'industry'],      money: 'yen',     sign: '¥',   per: 150 },
-    { id: 'au', name: 'Australia',      price: 4e12,  pay: 78, tax: 0.3,  tariff: 0.08, swing: 0.15, best: ['energy', 'finance'],     money: 'Australian dollar', sign: 'A$', per: 1.5 },
+    { id: 'mx', name: 'Mexico',         price: 100e6,   pay: 148, tax: 0.3,   tariff: 0.1,  swing: 0.14, best: ['industry', 'retail'],    money: 'peso',    sign: 'MX$', per: 18 },
+    { id: 'in', name: 'India',          price: 250e6,   pay: 144, tax: 0.25,  tariff: 0.22, swing: 0.1,  best: ['tech', 'retail'],        money: 'rupee',   sign: '₹',   per: 87 },
+    { id: 'br', name: 'Brazil',         price: 600e6,   pay: 130, tax: 0.34,  tariff: 0.18, swing: 0.24, best: ['energy', 'retail'],      money: 'real',    sign: 'R$',  per: 5.5 },
+    { id: 'ca', name: 'Canada',         price: 1.5e9,   pay: 155, tax: 0.26,  tariff: 0.06, swing: 0.07, best: ['energy', 'media'],       money: 'Canadian dollar', sign: 'C$', per: 1.4 },
+    { id: 'ae', name: 'Emirates',       price: 4e9,     pay: 187, tax: 0.09,  tariff: 0.05, swing: 0,    best: ['media', 'transport'],    money: 'dirham',  sign: 'AED ', per: 3.67 },
+    { id: 'gb', name: 'United Kingdom', price: 10e9,    pay: 151, tax: 0.25,  tariff: 0.1,  swing: 0.1,  best: ['finance', 'media'],      money: 'pound',   sign: '£',   per: 0.77 },
+    { id: 'de', name: 'Germany',        price: 25e9,    pay: 144, tax: 0.3,   tariff: 0.1,  swing: 0.08, best: ['industry', 'transport'], money: 'euro',    sign: '€',   per: 0.9 },
+    { id: 'sg', name: 'Singapore',      price: 60e9,    pay: 176, tax: 0.17,  tariff: 0,    swing: 0.05, best: ['finance', 'transport'],  money: 'Singapore dollar', sign: 'S$', per: 1.3 },
+    { id: 'jp', name: 'Japan',          price: 150e9,   pay: 140, tax: 0.31,  tariff: 0.12, swing: 0.18, best: ['tech', 'industry'],      money: 'yen',     sign: '¥',   per: 150 },
+    { id: 'au', name: 'Australia',      price: 400e9,   pay: 140, tax: 0.3,   tariff: 0.08, swing: 0.15, best: ['energy', 'finance'],     money: 'Australian dollar', sign: 'A$', per: 1.5 },
   ],
   goods: ['retail', 'industry', 'energy'],   // these cross the border, so they pay the tariff…
   services: 0.85,                            // …the others don't, but a service earns 15% less far from home

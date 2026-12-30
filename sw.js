@@ -9,7 +9,7 @@
    ===================================================================== */
 
 const MINE = 'trillionaire-beta-';      // every cache of this beta starts with this
-const CACHE = MINE + 'v6';
+const CACHE = MINE + 'v7';
 const PHOTOS = MINE + 'photos';   // real photos; kept across versions
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',

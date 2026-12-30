@@ -52,7 +52,7 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 ## Reputation
 36. **Three separate scores from 0 to 100, starting at a neutral 50.** Customers change income (up to 6% either way), regulators change tax (up to 10%), staff change how often strikes happen (up to 60%) and how long research takes (up to 20%).
 37. **Every day each score moves 4% back to 50.** A campaign every two or three days is about the best value; one every day costs almost as much as it brings in.
-38. **Campaigns cost 0.4 to 1 hour of your income** and give up to 8 points, less when a score is already high. One a day per group.
+38. **Campaigns cost 0.2 to 1 hour of your income** and give up to 8 points, less when a score is already high. One a day per group.
 39. **A scandal every 5 to 9 days**, once you own 3 companies and have played 4 days. You have 24 hours: own up (costs money, 3 points), deny (free if believed, 18 points if caught) or say nothing (9 points). No answer counts as silence.
 40. **Charity, strikes, late tax, missed loans and bankruptcies count too.** Charity gives at most 10 points a day.
 
@@ -64,9 +64,9 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 45. **Licences and laws share one page, "Government".**
 
 ## Global expansion
-46. **Ten countries, from Mexico ($100M) to Australia ($4T).** You take one sector you already own into each and grow it in five steps. No business slot needed, and no tax at home.
+46. **Ten countries, from Mexico ($100M) to Australia ($400B).** You take one sector you already own into each and grow it in five steps. No business slot needed, and no tax at home.
 47. **Each country has its own tax, tariff and currency.** Tax is fixed. Tariffs change with a trade deal every 6 days and only hit goods (food & retail, industry, energy). Services pay none but earn 15% less.
 48. **Building a plant ends the tariff for good.** It is a late choice: worth more the bigger you are there.
 49. **Money comes home by itself, or waits until you like the rate.** Currencies swing 5% to 24% around normal and always come back, so waiting pays a little. The Emirates' currency never moves.
-50. **A country pays itself back in 4 to 6 days**, like shares and a bit slower than most companies.
+50. **A country pays itself back in 7 to 11 days.** My first version took 4 to 6 days, and on your December backup it made ten times your income in 20 days, so I slowed it down and lowered the prices of the later countries. Now it is about as good as shares, with room for more money.
 51. **Leaving gives back half of what you put in.** Net worth counts all of it, as with companies.

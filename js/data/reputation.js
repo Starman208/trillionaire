@@ -8,8 +8,8 @@ GameData.reputation = {
   drift: 0.04,                     // every day a score moves 4% back towards 50
   groups: [
     { id: 'customers',  name: 'Customers',  icon: 'heart',   color: '#e0699a', most: 0.06, ad: { name: 'Advertise', icon: 'megaphone', hours: 1 } },
-    { id: 'regulators', name: 'Regulators', icon: 'receipt', color: '#5b8def', most: 0.1,  ad: { name: 'Open your books', icon: 'search', hours: 0.4 } },
-    { id: 'staff',      name: 'Staff',      icon: 'users',   color: '#3fb67b', most: 0.2,  ad: { name: 'Throw a staff party', icon: 'star', hours: 0.5 } },
+    { id: 'regulators', name: 'Regulators', icon: 'receipt', color: '#5b8def', most: 0.1,  ad: { name: 'Open your books', icon: 'search', hours: 0.2 } },
+    { id: 'staff',      name: 'Staff',      icon: 'users',   color: '#3fb67b', most: 0.2,  ad: { name: 'Throw a staff party', icon: 'star', hours: 0.25 } },
   ],
   strikes: 0.6,                    // at 100 a strike is 60% less likely, at 0 60% more
   adPoints: 8, adWait: 24,         // what a campaign adds, and hours before the next one for that group
