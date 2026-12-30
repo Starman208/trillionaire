@@ -671,3 +671,21 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 .chain .step:not(.on) { opacity: .55; }
 .chain .link { flex: 1; height: 2px; background: var(--surface-2); }
 .chain .link.on { background: var(--green); }
+
+/* ---------- The research tree ---------- */
+.tree { margin: 6px 0 14px; }
+.tree .one { display: grid; grid-template-columns: 62%; justify-content: center; }
+.tree .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wires { display: block; width: 100%; height: 22px; }
+.wires path { fill: none; stroke: var(--surface-2); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.wires path.on { stroke: var(--green); }
+.node { background: var(--surface); border-radius: var(--radius); padding: 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; line-height: 1.3; box-shadow: inset 0 0 0 1px var(--line); }
+.node b { font-size: 14px; }
+.node .ico { color: var(--accent); }
+.node .foot { margin-top: auto; padding-top: 4px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.node .foot span { display: inline-flex; align-items: center; gap: 4px; }
+.node .foot .on { color: var(--accent); }
+.node.done { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 55%, transparent); }
+.node.done .ico { color: var(--green); }
+.node.busy { box-shadow: inset 0 0 0 1px var(--accent); }
+.node.locked .ico, .node.locked b { color: var(--muted); }

@@ -33,3 +33,11 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 22. **Merged companies can fill a step** (a Food giant counts where a Restaurant does), so merging doesn't break a chain.
 23. **The older "supply another company" deals stay as they are** and come on top.
 24. **Savings count in the weekly race and in the price of hiring directors**, because they are steady income.
+
+## Research (R&D tree)
+25. **Seven sectors with the same six-step tree, plus four steps for the whole group** (46 steps in all). A finished sector earns 19% more, has 4% lower costs and 6% cheaper upgrades.
+26. **One lab at first; the group branch adds a second ($500M) and a third ($300B).**
+27. **Prices run from $2M to $1.5T** ($5T for the last group step), so there is always a next step to save for. In the pacing check the first 26 hours are unchanged; after 96 hours you have less cash (about $1.7B instead of $2.4B) but 9% more income.
+28. **Research is a cost, not something you own**, so your net worth drops by the price when you start.
+29. **The Holding company is in no sector.** Otherwise one step would be worth far too much there. Only "The best minds" (+2%) counts for it.
+30. **Research works on top of the headquarters' Research department**, which still shortens the time.

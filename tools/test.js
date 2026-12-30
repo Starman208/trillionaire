@@ -1793,7 +1793,7 @@ for (const name of TEST_FILES) {
 
 /* ---- The big systems (loans, reports, research…): loaded last, see tools/systems.js ---- */
 load('tools/systems.js');
-const SYSTEM_TESTS = ['loans', 'reports', 'chains'];
+const SYSTEM_TESTS = ['loans', 'reports', 'chains', 'research'];
 for (const name of SYSTEM_TESTS) load(`tools/tests/${name}.js`);
 
 say(fails ? `\n${fails} FAILED (${passes} passed)` : `\nAll checks passed (${passes})`);

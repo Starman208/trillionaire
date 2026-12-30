@@ -22,7 +22,7 @@ code comments in the same "learning mode" style (short is fine).
 |---|---|
 | Live version | v3.11, cache `trillionaire-v3-13` (batch 44: Fairer Finish now, IT desks, faster Shipping) |
 | Not published yet | Nothing |
-| Half-built code | None |
+| Half-built code | Branch `overnight-dec30`: 4 of 8 big systems built. Read `docs/MORNING.md`. Work only on that branch: no publishing, no pushes to main |
 | Tests | All passing |
 | Next | Nothing agreed yet. 45 to 48 are only ideas so far (SPEC.md): agree the details first. Mars colony is parked. Numbers = build order; "build the next batch" = the lowest one that is ready (SPEC.md → "What's next") |
 
