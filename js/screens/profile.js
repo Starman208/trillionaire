@@ -60,6 +60,7 @@
         { name: 'Real estate', v: RealEstate.value(s), c: '#2dd4bf' },
         { name: 'Headquarters', v: HQ.value(s), c: '#a78bfa' },
         { name: 'Shares', v: Shares.value(s, t), c: '#f472b6' },
+        { name: 'Countries', v: E.portfolioValue(s, 'abroad', t), c: '#2fb0a8' },
       ];
       const whole = parts.reduce((a, x) => a + Math.max(0, x.v), 0);       // more than your fortune when you have loans
       const bar = parts.filter(x => x.v > 0).map(x => `<i style="width:${x.v / Math.max(nw, whole) * 100}%;background:${x.c}"></i>`).join('');

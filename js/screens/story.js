@@ -243,6 +243,7 @@ const Chart = (() => {
     scandal: x => ({ icon: 'news', color: 'var(--amber)', title: Reputation.story(x.id).title, sub: `${x.name}. ${{ own: 'You owned up', deny: 'You denied it and were believed', caught: 'You denied it and were caught', quiet: 'You said nothing' }[x.how]}` }),
     licence: x => ({ icon: 'award', color: E.type(x.type).accent, title: `Got the ${Government.licence(x.type).name.toLowerCase()}` }),
     law: x => { const k = Sectors.byId(x.sector); return { icon: k.icon, color: k.color, title: `${Government.lawName(x)} passed`, sub: `${Math.round(E.D.government.change * 100)}% ${x.up ? 'more' : 'less'} tax for ${k.name.toLowerCase()}` }; },
+    country: x => ({ icon: 'globe', color: 'var(--accent)', title: `Opened in ${Abroad.country(x.id).name}`, sub: Sectors.byId(x.sector).name }),
     bankrupt: x => ({ icon: 'alert', color: 'var(--red)', title: `${x.name} went bankrupt`, sub: `It owed ${Fmt.money(x.owed, true)}` }),
     close: x => ({ icon: 'trash', color: 'var(--red)', title: `Closed ${x.name}`, right: '+' + Fmt.money(x.got, true) }),
     takeover: x => ({ icon: 'briefcase', color: E.type(x.type).accent, title: `Took over ${x.name}`, sub: `From ${x.from} for ${Fmt.money(x.price, true)}` }),

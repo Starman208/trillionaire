@@ -235,6 +235,7 @@ const Economy = (() => {
       disasters: { next: 0, n: 0, all: 0, cover: {}, list: [], hits: 0, paid: 0 },   // see systems/disasters.js
       reputation: { customers: 50, regulators: 50, staff: 50, day: 0, next: 0, n: 0, now: null, ads: {}, gift: 0 },   // see systems/reputation.js
       gov: null,            // licences and tax laws; starts at the first look (see systems/government.js)
+      abroad: { auto: true, list: [] },   // other countries (see systems/abroad.js)
       books: { sum: {} },   // money added up by kind (see book above)
       eventGoals: [],       // world event goals: [{ id, from, to, need, have, paid }]
       endlessOn: false,     // true once milestones past the end of a ladder are being counted
@@ -942,7 +943,7 @@ const Economy = (() => {
   }
 
   return {
-    D, HOUR, mechanics, register, registerSystem, sysTodos, sysMult, sysSum, book, taken, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, registerExpansion, extraPerHr, ownPerHr, soldPerHr, usualPerHr, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portfolioValue, type,
+    D, HOUR, mechanics, register, registerSystem, sysTodos, sysMult, sysSum, book, taken, registerPortfolio, registerStory, registerEvents, registerExtra, registerOffice, registerSuppliers, registerTeams, registerOrders, registerBoard, registerExpansion, extraPerHr, ownPerHr, soldPerHr, usualPerHr, board, up, upOf, setUp, quick, callBonus, note, deal, gift, earnedBetween, worthDuring, registerGoals, did, portfolioIncome, portfolioBase, portMult, portfolioValue, type,
     registerManagers, managed, working, cut, netIncomePerHr, mix, perk, givePerk, perkIncome, strength, path, taxPerk, taxHours, adopt, perksFromHistory,
     newGame,
     slotsTotal, slotsFree, nextSlotPrice, buySlot,

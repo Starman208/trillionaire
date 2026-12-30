@@ -689,3 +689,9 @@ details.effect p { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 .node.done .ico { color: var(--green); }
 .node.busy { box-shadow: inset 0 0 0 1px var(--accent); }
 .node.locked .ico, .node.locked b { color: var(--muted); }
+
+/* ---------- Countries: the currency chart ---------- */
+.rate { height: 84px; margin: 12px 0 6px; }
+.rate svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.rate line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rate polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }

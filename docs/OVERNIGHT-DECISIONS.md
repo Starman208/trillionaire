@@ -62,3 +62,11 @@ Say "change 4 and 9" to have any of these done differently. Numbers never change
 43. **Every 4 to 6 days parliament votes on 30% more or less tax for one sector you earn in**, for 8 days. The odds start at 50%; lobbying adds 20 or 35 points, and regulators up to 10 either way.
 44. **Lobbying costs 0.5 or 1.2 hours of that sector's income.** The page shows what the law would cost or save you, because for a low-tax sector it often isn't worth it. The biggest campaign costs 2 points with customers.
 45. **Licences and laws share one page, "Government".**
+
+## Global expansion
+46. **Ten countries, from Mexico ($100M) to Australia ($4T).** You take one sector you already own into each and grow it in five steps. No business slot needed, and no tax at home.
+47. **Each country has its own tax, tariff and currency.** Tax is fixed. Tariffs change with a trade deal every 6 days and only hit goods (food & retail, industry, energy). Services pay none but earn 15% less.
+48. **Building a plant ends the tariff for good.** It is a late choice: worth more the bigger you are there.
+49. **Money comes home by itself, or waits until you like the rate.** Currencies swing 5% to 24% around normal and always come back, so waiting pays a little. The Emirates' currency never moves.
+50. **A country pays itself back in 4 to 6 days**, like shares and a bit slower than most companies.
+51. **Leaving gives back half of what you put in.** Net worth counts all of it, as with companies.

@@ -56,7 +56,7 @@ const Main = (() => {
     const now = Date.now();
     const away = (now - state.lastTick) / 1000;
     const report = Economy.advance(state, now);
-    if (away > 60 && (report.earned > 0 || report.rent > 0 || report.dividends > 0 || report.events.length)) {
+    if (away > 60 && (report.earned > 0 || report.rent > 0 || report.dividends > 0 || report.abroad > 0 || report.events.length)) {
       const worn = report.events.filter(e => e.warn).length;
       const done = report.events.length - worn;
       const frozen = state.companies.filter(c => Economy.isFrozen(c, now)).length;
@@ -69,6 +69,7 @@ const Main = (() => {
             ${worn ? View.kv('Need your attention', `<span class="amber">${worn}</span>`) : ''}
             ${report.rent ? View.kv('Rent collected', `<span class="green">${Fmt.money(report.rent)}</span>`) : ''}
             ${report.dividends ? View.kv('Dividends', `<span class="green">${Fmt.money(report.dividends)}</span>`) : ''}
+            ${report.abroad ? View.kv('From other countries', `<span class="green">${Fmt.money(report.abroad)}</span>`) : ''}
             ${report.wages ? View.kv('Wages paid', `<span class="red">−${Fmt.money(report.wages)}</span>`) : ''}
             ${report.fees ? View.kv('Managers\' share', `<span class="red">−${Fmt.money(report.fees)}</span>`) : ''}
             ${frozen ? View.kv('Stopped by unpaid tax', `<span class="red">${frozen}</span>`) : ''}
